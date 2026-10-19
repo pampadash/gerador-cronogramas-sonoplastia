@@ -7,8 +7,8 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Especificação funcional base:** v1.16, aprovada em 2026-10-19.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch principal:** `main`.
-- **Implementação:** não iniciada no momento desta revisão.
-- **Testes:** nenhum executado.
+- **Implementação:** parcial na branch `feature/backup-criptografado`; o núcleo criptográfico inicial foi implementado.
+- **Testes:** cinco testes unitários do núcleo criptográfico executados localmente; a matriz completa segue pendente.
 
 ## Decisões registradas
 
@@ -45,14 +45,21 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-030 | Aprovar a direção visual A — Clean e funcional, com azul como cor principal e densidade equilibrada. | Priorizar interface limpa, hierarquia visual clara, cartões discretos, responsividade e equilíbrio entre legibilidade e quantidade de conteúdo. No desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. A direção orienta o design, mas não autoriza iniciar implementação. Aprovado pelo usuário em 2026-10-19. |
 | DEC-031 | Selecionar Cloudflare Pages como hospedagem pretendida para o site estático. | Adequado à arquitetura frontend sem backend e compatível com a manutenção do repositório privado. A aprovação é somente da opção pretendida: não autoriza conectar contas, conceder permissões, configurar deploy, criar recursos ou publicar. Antes de qualquer integração, confirmar limites atuais e obter autorização específica. Aprovado pelo usuário em 2026-10-19. |
 | DEC-032 | Considerar tecnicamente viável o backup opcional criptografado no navegador, condicionado à implementação e validação. | Proposta para avaliação: Web Crypto API em contexto seguro (HTTPS), AES-GCM-256 com IV aleatório de 96 bits e tag de autenticação de 128 bits; derivar chave a partir da senha usando PBKDF2-HMAC-SHA-256 com salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, sujeito a benchmark de desempenho nos navegadores suportados. O arquivo deve guardar versão de formato/esquema, parâmetros criptográficos necessários, salt, IV e ciphertext; nunca a senha ou a chave derivada. Validar integridade, senha incorreta, adulteração, compatibilidade e restauração antes de liberar o recurso. A análise documental foi registrada em 2026-10-19. |
-| DEC-033 | Aprovar a proposta técnica do backup criptografado como base para planejar a implementação e os testes. | A aprovação não inicia codificação, não significa que a segurança já foi validada e não libera o recurso para uso. Antes de implementá-lo, definir e revisar o formato de arquivo, limites, UX de senha, tratamento de erros e plano de testes. Aprovado pelo usuário em 2026-10-19. |
+| DEC-033 | Aprovar a proposta técnica do backup criptografado como base para planejar a implementação e os testes. | A aprovação original não significava que a segurança já estava validada nem liberava o recurso para uso. O formato inicial, limites, UX de senha e plano de testes foram usados como base da primeira implementação, ainda incompleta. Aprovado em 2026-10-19. |
 | DEC-029 | Aprovar as classificações pré-selecionadas de todos os blocos dos modelos oficiais de sábado e domingo. | Blocos fixos preservam estrutura/valores protegidos; obrigatórios permanecem presentes e aceitam apenas edição prevista; opcionais seguem suas condições de ocultação/remoção; campos híbridos permitem editar somente o conteúdo explicitamente liberado. Regras específicas de hinos, mensagens musicais, anúncios, regência e cantor(a) do dia prevalecem. Aprovado pelo usuário em 2026-10-19. |
+
+## DEC-034 — Autorizar início da implementação
+
+- **Decisão:** o usuário aprovou prosseguir após a revisão do plano detalhado e autorizou iniciar a implementação do código.
+- **Data:** 2026-10-19.
+- **Impacto:** o trabalho começou isolado na branch `feature/backup-criptografado`; a `main` não foi alterada. A autorização não equivale à aprovação de segurança do recurso, integração com hospedagem, publicação ou mudança de visibilidade do repositório.
 
 ## Pendências abertas
 
-1. Aprovar os detalhes da proposta criptográfica e autorizar sua implementação somente após revisão e plano de testes.
-2. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
-3. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
+1. Concluir validação de esquema, integração segura de importação e atomicidade; executar os testes restantes e benchmark de desempenho antes de liberar o backup criptografado.
+2. Implementar o scaffold e as funções principais do aplicativo; a fatia atual cobre somente o núcleo criptográfico isolado.
+3. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+4. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 
 ## Como alterar uma decisão
 
