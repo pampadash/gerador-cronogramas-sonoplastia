@@ -1,0 +1,12 @@
+{
+  "name": "gerador-cronogramas-sonoplastia",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test:crypto": "node --experimental-strip-types --test tests/backup/crypto.test.ts"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  }
+}
