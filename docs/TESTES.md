@@ -4,7 +4,7 @@
 
 - **Fase:** implementação inicial do núcleo criptográfico.
 - **Implementação:** parcial; ainda não há UI, integração de importação ou persistência.
-- **Testes executados:** sete testes automatizados locais do módulo criptográfico, registrados abaixo.
+- **Testes executados:** nenhum confirmado nesta revisão. A suíte foi escrita, mas sua execução real ainda precisa ser feita no ambiente local do projeto.
 - **Regra de evidência:** nenhum teste pode ser marcado como aprovado sem execução real e registro do resultado.
 
 ## Estados permitidos
@@ -40,22 +40,22 @@
 ## Execução registrada — núcleo criptográfico inicial
 
 - **Data:** 2026-10-19.
-- **Ambiente:** Node.js v22.16.0; script `npm run test:crypto`; sistema de arquivos temporário de trabalho.
+- **Ambiente:** execução local pendente; não há evidência verificável de comando executado nesta etapa.
 - **Código testado:** `src/backup/crypto.ts` e `tests/backup/crypto.test.ts` na branch `feature/backup-criptografado`.
-- **Comando:** `npm run test:crypto`.
-- **Resultado observado:** 7 testes passaram; 0 falharam; duração aproximada de 2,11 s. Node emitiu aviso de que type stripping é experimental.
-- **Cobertura aprovada nesta execução:** criptografar e restaurar payload fictício com Unicode/links/quebras de linha; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext, salt e IV; ciphertext truncado; base64 inválido; tamanhos de salt/IV incorretos; JSON malformado; tipo incorreto; campos extras fora da allowlist; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB.
+- **Comando:** pendente de configuração do projeto local no VS Code.
+- **Resultado observado:** não executado / não verificado.
+- **Cobertura prevista na suíte escrita:** criptografar/restaurar payload fictício; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext, salt e IV; ciphertext truncado; base64 inválido; tamanhos de salt/IV incorretos; JSON malformado; tipo incorreto; campos extras fora da allowlist; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB. Nenhum caso foi confirmado por execução nesta revisão.
 - **Limitação:** estes resultados não cobrem toda a matriz BT-01–BT-15, não validam schema de aplicação e não constituem auditoria de segurança.
 
 ### Estado individual desta execução
 
 | Caso | Estado | Evidência / limite |
 | --- | --- | --- |
-| Núcleo: round-trip e texto privado fora do ciphertext | Aprovado | Teste automatizado local; fixture fictícia. |
-| Núcleo: senha incorreta | Aprovado | Rejeição genérica, sem retorno do payload. |
-| Núcleo: ciphertext adulterado | Aprovado | AES-GCM rejeitou a alteração. |
-| Núcleo: envelope malformado / versão / KDF | Aprovado | JSON malformado, tipo incorreto, versão não suportada e iterações inesperadas rejeitados. |
-| Núcleo: senha curta / payload excessivo | Aprovado | Entradas rejeitadas conforme limites definidos. |\n| Núcleo: salt/IV adulterados, ciphertext truncado e codificação inválida | Aprovado | Erros de autenticação ou envelope inválido foram rejeitados. |
+| Núcleo: round-trip e texto privado fora do ciphertext | Não testado | Teste escrito; execução local pendente. |
+| Núcleo: senha incorreta | Não testado | Teste escrito; execução local pendente. |
+| Núcleo: ciphertext adulterado | Não testado | Teste escrito; execução local pendente. |
+| Núcleo: envelope malformado / versão / KDF | Não testado | Teste escrito; execução local pendente. |
+| Núcleo: senha curta / payload excessivo | Não testado | Teste escrito; execução local pendente. |\n| Núcleo: salt/IV adulterados, ciphertext truncado e codificação inválida | Não testado | Teste escrito; execução local pendente. |
 | BT-01–BT-15 como matriz completa | Não testado | Vários cenários e integração ainda não foram implementados ou executados. |
 
 ## Registro por execução
