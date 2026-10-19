@@ -173,7 +173,7 @@ O usuário autorizou iniciar a implementação após a revisão do plano detalha
 
 ### Entregue nesta primeira fatia
 - `src/backup/crypto.ts`: módulo isolado com Web Crypto API, AES-GCM-256, IV aleatório de 96 bits, tag de 128 bits, PBKDF2-HMAC-SHA-256 com 600.000 iterações e salt aleatório de 16 bytes.
-- Envelope versionado com validação de algoritmo, versão, tipos, parâmetros e limites antes da derivação da chave.
+- Envelope versionado com validação de algoritmo, versão, tipos, lista estrita de campos, parâmetros e limites antes da derivação da chave.
 - Limite de 16 MiB para payload em claro, 24 MiB para envelope e senha de 12 a 1.024 caracteres.
 - Erros genéricos de descriptografia para senha incorreta ou arquivo adulterado.
 - Sete testes automatizados iniciais em `tests/backup/crypto.test.ts` passaram localmente.
