@@ -176,8 +176,8 @@ O usuário autorizou iniciar a implementação após a revisão do plano detalha
 - Envelope versionado com validação de algoritmo, versão, tipos, lista estrita de campos, parâmetros e limites antes da derivação da chave.
 - Limite de 16 MiB para payload em claro, 24 MiB para envelope e senha de 12 a 1.024 caracteres.
 - Erros genéricos de descriptografia para senha incorreta ou arquivo adulterado.
-- Sete testes automatizados iniciais em `tests/backup/crypto.test.ts` passaram localmente.
-- `package.json` mínimo com script `test:crypto`, executado localmente em Node v22.16.0.
+- Suíte inicial escrita em `tests/backup/crypto.test.ts`; execução local ainda não verificada.
+- Nenhum `package.json` foi mantido: o scaffold e a configuração do projeto devem ser preparados no ambiente local do usuário, no VS Code.
 
 ### Limites conhecidos desta fatia
 - Ainda não existe UI de exportação/importação nem integração com IndexedDB ou com o pipeline de conflitos.
