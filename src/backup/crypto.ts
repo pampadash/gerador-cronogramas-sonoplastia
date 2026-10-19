@@ -106,8 +106,17 @@ async function deriveKey(password: string, salt: Uint8Array, usages: KeyUsage[])
   );
 }
 
+function hasExactKeys(value: object, expected: string[]): boolean {
+  const actual = Object.keys(value).sort();
+  const wanted = [...expected].sort();
+  return actual.length === wanted.length && actual.every((key, index) => key === wanted[index]);
+}
+
 function validateEnvelope(value: unknown): EncryptedBackupEnvelope {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new BackupCryptoError("INVALID_ENVELOPE", "O arquivo de backup é inválido ou não é compatível.");
+  }
+  if (!hasExactKeys(value, ["type", "formatVersion", "payloadSchemaVersion", "kdf", "cipher", "ciphertext"])) {
     throw new BackupCryptoError("INVALID_ENVELOPE", "O arquivo de backup é inválido ou não é compatível.");
   }
   const envelope = value as Partial<EncryptedBackupEnvelope>;
@@ -121,10 +130,11 @@ function validateEnvelope(value: unknown): EncryptedBackupEnvelope {
   const kdf = envelope.kdf;
   const cipher = envelope.cipher;
   if (
-    !kdf || typeof kdf !== "object" || kdf.name !== "PBKDF2" || kdf.hash !== "SHA-256" ||
-    kdf.iterations !== KDF_ITERATIONS ||
-    !cipher || typeof cipher !== "object" || cipher.name !== "AES-GCM" || cipher.keyLength !== 256 || cipher.tagLength !== 128
-  ) {
+    !kdf || typeof kdf !== "object" || !hasExactKeys(kdf, ["name", "hash", "iterations", "salt"]) ||
+    kdf.name !== "PBKDF2" || kdf.hash !== "SHA-256" || kdf.iterations !== KDF_ITERATIONS ||
+    !cipher || typeof cipher !== "object" || !hasExactKeys(cipher, ["name", "keyLength", "iv", "tagLength"]) ||
+    cipher.name !== "AES-GCM" || cipher.keyLength !== 256 || cipher.tagLength !== 128
+  )
     throw new BackupCryptoError("INVALID_ENVELOPE", "O arquivo de backup é inválido ou não é compatível.");
   }
 
