@@ -61,3 +61,6 @@ Adicionar uma entrada com:
 - data e aprovação do usuário, quando necessária.
 
 Não apagar o histórico de decisões anteriores.
+
+
+| DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Estrutura adequada para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. A escolha será validada na preparação local antes de criar funcionalidades. |
