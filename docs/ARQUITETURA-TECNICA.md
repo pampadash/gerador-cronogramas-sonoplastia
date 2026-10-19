@@ -72,7 +72,34 @@ Fontes técnicas de referência:
 - MDN SubtleCrypto.deriveKey: https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey
 - OWASP Password Storage Cheat Sheet (parâmetros PBKDF2; orientação originalmente voltada à proteção de senhas): https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 
-**Estado:** proposta documentada, ainda não aprovada para implementação; nenhuma rotina criptográfica foi codificada ou testada.
+**Estado:** proposta técnica aprovada como base de planejamento (DEC-033) em 2026-10-19. Nenhuma rotina criptográfica foi codificada ou testada. O recurso não deve ser liberado até a conclusão dos testes definidos.
+
+### Plano de implementação do backup (ainda não iniciado)
+
+1. **Contrato e envelope:** definir um formato versionado com campos explícitos para tipo, versão do formato, versão do esquema de dados, KDF, hash, contagem de iterações, tamanho do salt, algoritmo de cifra, IV e ciphertext codificados. Rejeitar campos ausentes, tipos inesperados, parâmetros fora dos limites e versões não suportadas.
+2. **Criptografia isolada:** criar módulo sem dependência de UI, por exemplo `backup/crypto.ts`, com funções separadas para derivar chave, criptografar, descriptografar e validar envelope. Usar Web Crypto API; não implementar primitivas criptográficas próprias.
+3. **Serialização:** serializar somente o payload de backup necessário; cifrar o payload inteiro. Garantir que nomes, links, cronogramas e histórico não apareçam em metadados externos ao ciphertext.
+4. **Senha e experiência:** solicitar senha e confirmação na exportação; na importação solicitar senha sem persistir. Mostrar explicitamente que senha perdida não pode ser recuperada. Evitar incluir senha em logs, mensagens de erro, URL ou telemetria.
+5. **Descriptografia e validação:** primeiro validar envelope, limites de tamanho e parâmetros permitidos; depois descriptografar e validar o esquema, registros, IDs e invariantes; por último mostrar resumo de importação/conflitos e pedir confirmação. Nenhuma alteração deve ser aplicada antes da confirmação.
+6. **Integração com importador existente:** reutilizar o pipeline de importação/preview/resolução manual de conflitos do JSON comum; erros de autenticação, formato ou validação devem terminar sem alterar o banco local.
+7. **Compatibilidade e desempenho:** medir o tempo de derivação em navegadores-alvo e ajustar a configuração antes de fechar a implementação. Não reduzir parâmetros silenciosamente; versionar mudanças e validar limites ao importar.
+8. **Revisão e liberação:** revisar o diff, executar toda a suíte de testes, conferir que não há segredos nem dados de exemplo reais, e liberar o recurso apenas se todos os critérios obrigatórios passarem. Se a implementação não puder ser validada, manter somente o backup JSON comum.
+
+### Plano detalhado de testes
+
+- **Criptografia correta:** exportar dados fictícios, verificar que o envelope não contém campos privados em texto claro e restaurar o conteúdo integral após fornecer a senha correta.
+- **Senha errada:** a descriptografia deve falhar com mensagem genérica e sem alterar qualquer dado.
+- **Integridade:** alterar, truncar ou corromper bytes do ciphertext/IV/salt e confirmar rejeição segura.
+- **Envelope hostil:** testar JSON malformado, versão desconhecida, campos ausentes, tipos errados, tamanho excessivo e parâmetros de KDF absurdos; rejeitar antes de consumir recursos excessivos.
+- **Validação do payload:** payload descriptografado com esquema inválido, IDs duplicados, versão de esquema não suportada ou templates oficiais adulterados deve ser rejeitado ou encaminhado ao fluxo de migração explicitamente definido; nunca sobrescrever automaticamente modelos oficiais.
+- **Atomicidade:** erros em qualquer fase não devem alterar rascunhos, versões, lixeira, preferências ou modelos existentes.
+- **Portabilidade:** exportar num navegador e importar noutro dispositivo/navegador suportado, verificando conteúdo, caracteres Unicode, links e quebras de linha.
+- **Privacidade:** verificar ausência de senha/chave em localStorage, IndexedDB, logs, URL e mensagens de erro; conteúdo de cronogramas não pode aparecer fora do ciphertext.
+- **Desempenho:** medir a derivação de chave em dispositivos modestos e confirmar que a interface permanece compreensível durante a operação; usar limite de tamanho para evitar travamentos.
+- **Regressão:** executar os testes de JSON comum, detecção de duplicados/conflitos, restauração e cópias de segurança para confirmar que o modo criptografado não altera os fluxos existentes.
+- **UX/acessibilidade:** validar rótulos, aviso de perda da senha, erros legíveis, teclado, leitor de tela e alternativa manual para salvar o arquivo.
+
+Critério de saída: nenhum bug crítico de integridade/privacidade; todos os casos de rejeição não alteram dados; exportação/importação corretas em navegadores suportados; e revisão técnica concluída. Todos os testes permanecem **Não testado** até execução real.
 
 ## 5. Limites de arquitetura
 
