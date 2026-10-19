@@ -40,16 +40,16 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-024 | Versões finalizadas não podem ser excluídas individualmente. | Remoção definitiva exige excluir o cronograma inteiro e depois removê-lo da lixeira, com confirmação. |
 | DEC-025 | A hospedagem será escolhida somente após comparação de opções e aprovação. | Nenhuma publicação ou alteração de infraestrutura sem autorização explícita. |
 | DEC-026 | O repositório de código será privado inicialmente. | Torná-lo público exige nova decisão explícita. |
-| DEC-027 | A especificação funcional v1.15 foi aprovada como base. | As pendências listadas na especificação continuam abertas e precisam ser resolvidas antes da implementação dos recursos afetados. |
+| DEC-027 | A especificação funcional v1.15 foi aprovada como base inicial. | Atualizada posteriormente para v1.16 após a aprovação das classificações dos modelos oficiais. |
 | DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Adequado para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. Validar a escolha durante a preparação local antes de criar funcionalidades. |
+| DEC-030 | Aprovar a direção visual A — Clean e funcional, com azul como cor principal e densidade equilibrada. | Priorizar interface limpa, hierarquia visual clara, cartões discretos, responsividade e equilíbrio entre legibilidade e quantidade de conteúdo. No desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. A direção orienta o design, mas não autoriza iniciar implementação. Aprovado pelo usuário em 2026-10-19. |
 | DEC-029 | Aprovar as classificações pré-selecionadas de todos os blocos dos modelos oficiais de sábado e domingo. | Blocos fixos preservam estrutura/valores protegidos; obrigatórios permanecem presentes e aceitam apenas edição prevista; opcionais seguem suas condições de ocultação/remoção; campos híbridos permitem editar somente o conteúdo explicitamente liberado. Regras específicas de hinos, mensagens musicais, anúncios, regência e cantor(a) do dia prevalecem. Aprovado pelo usuário em 2026-10-19. |
 
 ## Pendências abertas
 
-1. Definir a direção visual antes de implementar a interface.
-2. Comparar opções de hospedagem gratuita e seus limites.
-3. Confirmar a viabilidade e a segurança do backup criptografado.
-4. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+1. Comparar opções de hospedagem gratuita e seus limites.
+2. Confirmar a viabilidade e a segurança do backup criptografado.
+3. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
 
 ## Como alterar uma decisão
 
