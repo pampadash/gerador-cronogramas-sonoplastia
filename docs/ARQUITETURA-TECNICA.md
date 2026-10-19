@@ -3,7 +3,13 @@
 - **Estado:** proposta técnica inicial; sem código de aplicação implementado.
 - **Stack base escolhida:** React + Vite + TypeScript.
 - **Branch de referência:** `main`.
-- **Data:** 2026-10-19.
+- **Data:** 2026-10-19
+- **Direção visual aprovada:** A — Clean e funcional; azul; densidade equilibrada.
+- **Implementação:** não iniciada; decisão visual documentada, sem scaffold ou código de interface..
+
+## 1.1 Direção visual
+
+A interface seguirá a direção **Clean e funcional**, com azul como cor principal e densidade equilibrada. Usar hierarquia visual clara, cartões discretos, controles consistentes e layout responsivo. Priorizar a experiência móvel para revisar/copiar o resultado do WhatsApp; em desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. Esta orientação não define ainda valores exatos de design tokens nem escolhe Tailwind. Não iniciar a implementação sem a próxima autorização do usuário.
 
 ## 1. Objetivo técnico
 
