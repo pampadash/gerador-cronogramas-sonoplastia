@@ -43,8 +43,8 @@
 - **Ambiente:** Node.js v22.16.0; script `npm run test:crypto`; sistema de arquivos temporário de trabalho.
 - **Código testado:** `src/backup/crypto.ts` e `tests/backup/crypto.test.ts` na branch `feature/backup-criptografado`.
 - **Comando:** `npm run test:crypto`.
-- **Resultado observado:** 5 testes passaram; 0 falharam; duração aproximada de 1,38 s. Node emitiu aviso de que type stripping é experimental.
-- **Cobertura aprovada nesta execução:** criptografar e restaurar payload fictício com Unicode/links/quebras de linha; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext; JSON malformado; tipo incorreto; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB.
+- **Resultado observado:** 7 testes passaram; 0 falharam; duração aproximada de 1,88 s. Node emitiu aviso de que type stripping é experimental.
+- **Cobertura aprovada nesta execução:** criptografar e restaurar payload fictício com Unicode/links/quebras de linha; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext, salt e IV; ciphertext truncado; base64 inválido; tamanhos de salt/IV incorretos; JSON malformado; tipo incorreto; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB.
 - **Limitação:** estes resultados não cobrem toda a matriz BT-01–BT-15, não validam schema de aplicação e não constituem auditoria de segurança.
 
 ### Estado individual desta execução
@@ -55,7 +55,7 @@
 | Núcleo: senha incorreta | Aprovado | Rejeição genérica, sem retorno do payload. |
 | Núcleo: ciphertext adulterado | Aprovado | AES-GCM rejeitou a alteração. |
 | Núcleo: envelope malformado / versão / KDF | Aprovado | JSON malformado, tipo incorreto, versão não suportada e iterações inesperadas rejeitados. |
-| Núcleo: senha curta / payload excessivo | Aprovado | Entradas rejeitadas conforme limites definidos. |
+| Núcleo: senha curta / payload excessivo | Aprovado | Entradas rejeitadas conforme limites definidos. |\n| Núcleo: salt/IV adulterados, ciphertext truncado e codificação inválida | Aprovado | Erros de autenticação ou envelope inválido foram rejeitados. |
 | BT-01–BT-15 como matriz completa | Não testado | Vários cenários e integração ainda não foram implementados ou executados. |
 
 ## Registro por execução
