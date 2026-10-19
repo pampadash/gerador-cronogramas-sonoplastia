@@ -184,7 +184,7 @@ export async function decryptBackup(input: string | unknown, password: string): 
   const api = cryptoApi();
   let parsed: unknown = input;
   if (typeof input === "string") {
-    if (new TextEncoder().encode(input).byteLength > MAX_ENVELOPE_BYTES) {
+    if (input.length > MAX_ENVELOPE_BYTES || new TextEncoder().encode(input).byteLength > MAX_ENVELOPE_BYTES) {
       throw new BackupCryptoError("INVALID_ENVELOPE", "O arquivo de backup é inválido ou não é compatível.");
     }
     try {
