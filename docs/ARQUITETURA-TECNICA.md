@@ -28,7 +28,29 @@ Preparar um frontend estático, responsivo e local-first para editar e gerar cro
 | Testes | Escolher após scaffold | Priorizar testes unitários das regras de formatação e armazenamento; não registrar resultados antes de executar. |
 | PWA/offline | Service worker e cache | Implementar depois de a funcionalidade central estar estável. |
 
-## 3. Limites de arquitetura
+## 3. Comparação preliminar de hospedagem (2026-10-19)
+
+**Estado: análise concluída; escolha pendente de aprovação do usuário. Nenhuma conta, integração ou publicação foi criada.**
+
+| Plataforma | Adequação | Limites e observações relevantes |
+| --- | --- | --- |
+| Cloudflare Pages | Recomendação preliminar para o site estático e o repositório privado. | Plano Free: até 500 builds/mês, 1 build simultâneo, 20.000 arquivos por site e 25 MiB por arquivo. Requisições a assets estáticos são gratuitas e ilimitadas; funções dinâmicas seguem limites próprios. |
+| Netlify | Alternativa viável com deploy e prévias integrados. | Plano Free baseado em 300 créditos mensais com limite rígido; consumo depende das funcionalidades utilizadas. |
+| Vercel Hobby | Boa experiência para frameworks frontend. | Plano Hobby é restrito a uso pessoal/não comercial; revisar a adequação se a finalidade do projeto mudar. |
+| GitHub Pages | Simples para sites estáticos de repositórios públicos. | No GitHub Free, requer repositório público; limite flexível de 100 GB/mês de largura de banda. Não tornar o repositório público apenas para obter hospedagem. |
+
+Fontes consultadas:
+- Cloudflare Pages: https://developers.cloudflare.com/pages/platform/limits/
+- Cloudflare static assets: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+- Netlify: https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
+- Vercel Hobby: https://vercel.com/docs/plans/hobby
+- GitHub Pages: https://docs.github.com/pt/pages/getting-started-with-github-pages/github-pages-limits
+
+**Recomendação a deliberar:** Cloudflare Pages, por compatibilidade com repositório privado e hospedagem estática sem cobrança por requisição de asset estático. Isso não equivale a operação ilimitada: builds, arquivos, tamanho de arquivo e funções mantêm limites. A hospedagem não fornece backup dos dados locais do usuário.
+
+**Próximo passo:** obter aprovação explícita antes de conectar o repositório, criar projeto de hospedagem, configurar deploy ou publicar. A escolha permanece pendente.
+
+## 4. Limites de arquitetura
 
 - Nenhum servidor de aplicação ou banco de dados remoto na primeira versão.
 - Nenhuma API de IA, sincronização automática ou envio automático ao WhatsApp.
@@ -38,7 +60,7 @@ Preparar um frontend estático, responsivo e local-first para editar e gerar cro
 - A criptografia de backup é um recurso opcional condicionado à revisão e validação técnica.
 - A publicação e a escolha de hospedagem ficam fora desta etapa e exigem aprovação separada.
 
-## 4. Domínio e modelos de dados previstos
+## 5. Domínio e modelos de dados previstos
 
 As estruturas serão definidas e testadas antes da implementação das telas:
 - **Schedule:** identidade estável, nome, data, tipo e referências a versões.
