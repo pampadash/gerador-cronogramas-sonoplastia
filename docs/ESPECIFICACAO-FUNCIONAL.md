@@ -1,6 +1,6 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.16
+- **Versão:** 1.17
 - **Estado:** base funcional e classificações dos modelos oficiais aprovadas; pendências técnicas restantes estão listadas ao final.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
 - **Última consolidação:** 2026-10-19
@@ -52,7 +52,7 @@ Princípios:
 
 No desktop, editor e prévia podem aparecer lado a lado; em telas menores, empilhados. A prévia deve representar fielmente o texto que será copiado. A ação de copiar precisa indicar sucesso ou falha e oferecer alternativa manual de seleção/cópia.
 
-O design visual definitivo será definido antes de implementar a interface.
+Direção visual aprovada (DEC-030): A — Clean e funcional, cor principal azul e densidade equilibrada. Usar hierarquia visual clara, cartões discretos e controles consistentes. Priorizar uso móvel sem prejudicar o fluxo de trabalho em desktop. No desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. Esta decisão define a direção visual, não autoriza por si só o início da implementação.
 
 ## 4. Formato de saída para WhatsApp
 
@@ -357,4 +357,4 @@ Comparar opções gratuitas antes de selecionar hospedagem. Avaliar limites de t
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais também foram aprovadas na versão 1.16. As pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16 e a direção visual foi aprovada na versão 1.17. As pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
