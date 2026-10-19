@@ -338,7 +338,7 @@ Registrar mudanças, evidências e pendências por etapa. Classificar testes com
 
 ## 15. Hospedagem
 
-Comparar opções gratuitas antes de selecionar hospedagem. Avaliar limites de tráfego/armazenamento, domínio personalizado, restrições de plano, atualizações, PWA, privacidade, risco de cobrança e suspensão por limites. “Gratuito” não significa ilimitado. Não publicar nem alterar infraestrutura sem aprovação explícita.
+Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após comparação preliminar. “Gratuito” não significa ilimitado. Antes de conectar o repositório, criar o projeto, configurar deploy ou publicar, confirmar os limites atuais e obter autorização explícita específica.
 
 ## 16. Registro de decisões
 
