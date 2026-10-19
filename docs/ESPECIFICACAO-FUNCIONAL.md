@@ -1,6 +1,6 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.18
+- **Versão:** 1.19
 - **Estado:** base funcional e classificações dos modelos oficiais aprovadas; pendências técnicas restantes estão listadas ao final.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
 - **Última consolidação:** 2026-10-19
@@ -283,7 +283,7 @@ Após primeira carga/preparação online, recursos essenciais deverão funcionar
 
 ## 11. Backup e restauração
 
-Oferecer exportação JSON comum. Como proposta técnica ainda sujeita a aprovação e testes, a opção criptografada poderá usar Web Crypto API: AES-GCM-256 com IV aleatório de 96 bits e tag de 128 bits; chave derivada da senha por PBKDF2-HMAC-SHA-256, salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, a calibrar com benchmark nos navegadores suportados. O arquivo deve conter versão de formato/esquema e parâmetros necessários para recuperação, salt, IV e ciphertext; nunca senha nem chave derivada.
+Oferecer exportação JSON comum. A proposta técnica foi aprovada como base de planejamento (DEC-033), mas ainda depende de implementação e testes antes de disponibilizar o recurso. A opção criptografada usará Web Crypto API: AES-GCM-256 com IV aleatório de 96 bits e tag de 128 bits; chave derivada da senha por PBKDF2-HMAC-SHA-256, salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, a calibrar com benchmark nos navegadores suportados. O arquivo deve conter versão de formato/esquema e parâmetros necessários para recuperação, salt, IV e ciphertext; nunca senha nem chave derivada.
 
 Importação:
 1. Selecionar arquivo.
@@ -351,10 +351,10 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 
 ## 17. Pendências antes da implementação
 
-1. Aprovar os detalhes técnicos propostos para backup criptografado e o plano de testes antes de implementar esse recurso.
+1. Revisar e aprovar o plano detalhado de implementação e testes antes de iniciar a codificação do backup criptografado.
 2. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
 3. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18. A proposta não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
