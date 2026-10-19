@@ -41,6 +41,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-025 | A hospedagem será escolhida somente após comparação de opções e aprovação. | Nenhuma publicação ou alteração de infraestrutura sem autorização explícita. |
 | DEC-026 | O repositório de código será privado inicialmente. | Torná-lo público exige nova decisão explícita. |
 | DEC-027 | A especificação funcional v1.15 foi aprovada como base. | As pendências listadas na especificação continuam abertas e precisam ser resolvidas antes da implementação dos recursos afetados. |
+| DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Adequado para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. Validar a escolha durante a preparação local antes de criar funcionalidades. |
 
 ## Pendências abertas
 
@@ -62,5 +63,3 @@ Adicionar uma entrada com:
 
 Não apagar o histórico de decisões anteriores.
 
-
-| DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Estrutura adequada para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. A escolha será validada na preparação local antes de criar funcionalidades. |
