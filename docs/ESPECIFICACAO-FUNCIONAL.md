@@ -1,7 +1,7 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.15
-- **Estado:** aprovada como base funcional; pendências técnicas e classificações de campos ainda precisam ser resolvidas.
+- **Versão:** 1.16
+- **Estado:** base funcional e classificações dos modelos oficiais aprovadas; pendências técnicas restantes estão listadas ao final.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
 - **Última consolidação:** 2026-10-19
 - **Implementação:** não iniciada.
@@ -105,7 +105,7 @@ A seção oficial não pode ser removida dos modelos oficiais.
 
 ## 5. Modelos oficiais
 
-A estrutura oficial é protegida. A classificação precisa de cada bloco como fixo, obrigatório, editável ou opcional deve ser validada antes da implementação; não presumir classificações ambíguas.
+A estrutura oficial é protegida. As classificações abaixo foram aprovadas pelo usuário em 2026-10-19. A classificação do bloco não elimina as regras específicas de seus campos.
 
 ### 5.1 Sábado — estrutura proposta
 1. Momentos Prévios 1
@@ -154,6 +154,59 @@ A estrutura oficial é protegida. A classificação precisa de cada bloco como f
 - A seção de anúncios permanece no modelo oficial.
 - Valores protegidos “Quero Ofertar” e “Permaneça Em Mim” não podem ser alterados.
 - Criar cronograma não modifica o modelo original.
+
+### 5.4 Classificações aprovadas
+
+Legenda:
+- **Fixo:** bloco/estrutura protegidos; os valores definidos como fixos não podem ser editados.
+- **Obrigatório + conteúdo editável:** o bloco permanece no modelo oficial, mas seu conteúdo pode ser preenchido/alterado conforme as regras específicas.
+- **Opcional:** pode ser ocultado ou removido somente nos casos expressamente permitidos.
+- **Fixo + conteúdo editável:** a estrutura e os valores protegidos permanecem intactos; apenas campos expressamente editáveis podem ser alterados.
+
+**Sábado**
+
+| Bloco | Classificação aprovada | Regra específica |
+| --- | --- | --- |
+| Momentos Prévios 1 | Fixo | Preservar o bloco oficial. |
+| Hinos Congregacionais (E.S.) | Opcional | De zero a três; ocultar a seção se houver zero. |
+| Hino Inicial (E.S.) | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
+| Oração Inicial | Fixo | Preservar o bloco oficial. |
+| Informativo Mundial das Missões | Obrigatório + conteúdo editável | Conteúdo preenchível conforme o formato do modelo. |
+| Mensagem Musical (após Informativo) | Obrigatório + conteúdo editável | Música, responsável e link opcionais conforme as regras da mensagem musical. |
+| Estudo da Lição | Fixo | Preservar o bloco oficial. |
+| Hino Final (E.S.) | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
+| Anúncios | Obrigatório + conteúdo editável | Seção não removível; lista dinâmica e tipos conforme as regras de anúncios. |
+| Momentos Prévios 2 | Opcional | Grupo pode ser removido de uma cópia. |
+| Hinos Congregacionais (Culto) | Opcional | De zero a três; ocultar a seção se houver zero. |
+| Hino Inicial (Culto) | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
+| Oração Intercessora | Fixo | Preservar o bloco oficial. |
+| Provai e Vede | Obrigatório + conteúdo editável | Conteúdo preenchível; preservar rótulo e formato oficial. |
+| Dízimos e Ofertas (Recolhimento): Quero Ofertar | Fixo | Rótulo e valor “Quero Ofertar” protegidos. |
+| Mensagem Musical (após Dízimos e Ofertas) | Obrigatório + conteúdo editável | Música, responsável e link opcionais conforme as regras da mensagem musical. |
+| Sermão | Fixo | Preservar o título/bloco oficial. |
+| Hino Final (Culto) | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
+| Oração Final | Fixo | Preservar o bloco oficial. |
+| Música de Saída: Permaneça Em Mim | Fixo | Rótulo e valor “Permaneça Em Mim” protegidos. |
+| Regência | Obrigatório + conteúdo editável | Pessoa editável; vazio gera “Indefinido”. |
+| Cantor(a) do Dia | Obrigatório + conteúdo editável | Pessoa editável; vazio gera “Indefinido”. |
+
+**Domingo**
+
+| Bloco | Classificação aprovada | Regra específica |
+| --- | --- | --- |
+| Momentos Prévios | Fixo | Preservar o bloco oficial. |
+| Hinos Congregacionais | Opcional | De zero a três; ocultar a seção se houver zero. |
+| Hino Inicial | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
+| Oração Inicial Intercessora | Fixo | Preservar o bloco oficial. |
+| Provai e Vede (Ano Passado) | Obrigatório + conteúdo editável | Conteúdo preenchível; preservar rótulo e formato oficial. |
+| Dízimos e Ofertas (Recolhimento): Quero Ofertar | Fixo | Rótulo e valor “Quero Ofertar” protegidos. |
+| Mensagem Musical | Obrigatório + conteúdo editável | Música, responsável e link opcionais conforme as regras da mensagem musical. |
+| Sermão | Fixo | Preservar o título/bloco oficial. |
+| Hino Final | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
+| Oração Final | Fixo | Preservar o bloco oficial. |
+| Música de Saída: Permaneça Em Mim | Fixo | Rótulo e valor “Permaneça Em Mim” protegidos. |
+| Regência | Obrigatório + conteúdo editável | Pessoa editável; vazio gera “Indefinido”. |
+| Cantor(a) do Dia | Obrigatório + conteúdo editável | Pessoa editável; vazio gera “Indefinido”. |
 
 ## 6. Editor visual e texto livre
 
@@ -298,12 +351,10 @@ Comparar opções gratuitas antes de selecionar hospedagem. Avaliar limites de t
 
 ## 17. Pendências antes da implementação
 
-1. Validar, bloco por bloco, quais elementos oficiais são fixos, obrigatórios, editáveis ou opcionais.
-2. Confirmar detalhes finais de comportamento dos campos vazios, respeitando as regras específicas já definidas.
-3. Definir direcionamento visual antes da implementação da interface.
-4. Comparar e aprovar hospedagem antes de publicar.
-5. Validar viabilidade e segurança do backup criptografado.
+1. Definir direcionamento visual antes da implementação da interface.
+2. Comparar e aprovar hospedagem antes de publicar.
+3. Validar viabilidade e segurança do backup criptografado.
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19. As pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais também foram aprovadas na versão 1.16. As pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
