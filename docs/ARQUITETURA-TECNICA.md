@@ -176,7 +176,7 @@ O usuário autorizou iniciar a implementação após a revisão do plano detalha
 - Envelope versionado com validação de algoritmo, versão, tipos, parâmetros e limites antes da derivação da chave.
 - Limite de 16 MiB para payload em claro, 24 MiB para envelope e senha de 12 a 1.024 caracteres.
 - Erros genéricos de descriptografia para senha incorreta ou arquivo adulterado.
-- Testes automatizados iniciais em `tests/backup/crypto.test.ts`.
+- Sete testes automatizados iniciais em `tests/backup/crypto.test.ts` passaram localmente.
 - `package.json` mínimo com script `test:crypto`, executado localmente em Node v22.16.0.
 
 ### Limites conhecidos desta fatia
@@ -184,7 +184,7 @@ O usuário autorizou iniciar a implementação após a revisão do plano detalha
 - O payload descriptografado ainda precisa passar por validação de esquema de aplicação antes de qualquer importação.
 - 600.000 iterações é parâmetro inicial, não valor validado em dispositivos modestos; o benchmark continua pendente.
 - O projeto ainda não tem o scaffold completo React + Vite + TypeScript, build de aplicação ou PWA.
-- Os testes executados cobrem apenas os casos descritos em `docs/TESTES.md`; não equivalem a auditoria de segurança.
+- Os testes executados cobrem apenas um subconjunto dos casos descritos em `docs/TESTES.md`; não equivalem a auditoria de segurança.
 
 ### Próximas etapas
 1. Ampliar testes de limites, adulteração de salt/IV e payload inválido.
