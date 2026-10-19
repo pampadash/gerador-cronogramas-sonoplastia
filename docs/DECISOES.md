@@ -43,13 +43,14 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-027 | A especificação funcional v1.15 foi aprovada como base inicial. | Atualizada posteriormente para v1.16 após a aprovação das classificações dos modelos oficiais. |
 | DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Adequado para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. Validar a escolha durante a preparação local antes de criar funcionalidades. |
 | DEC-030 | Aprovar a direção visual A — Clean e funcional, com azul como cor principal e densidade equilibrada. | Priorizar interface limpa, hierarquia visual clara, cartões discretos, responsividade e equilíbrio entre legibilidade e quantidade de conteúdo. No desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. A direção orienta o design, mas não autoriza iniciar implementação. Aprovado pelo usuário em 2026-10-19. |
+| DEC-031 | Selecionar Cloudflare Pages como hospedagem pretendida para o site estático. | Adequado à arquitetura frontend sem backend e compatível com a manutenção do repositório privado. A aprovação é somente da opção pretendida: não autoriza conectar contas, conceder permissões, configurar deploy, criar recursos ou publicar. Antes de qualquer integração, confirmar limites atuais e obter autorização específica. Aprovado pelo usuário em 2026-10-19. |
 | DEC-029 | Aprovar as classificações pré-selecionadas de todos os blocos dos modelos oficiais de sábado e domingo. | Blocos fixos preservam estrutura/valores protegidos; obrigatórios permanecem presentes e aceitam apenas edição prevista; opcionais seguem suas condições de ocultação/remoção; campos híbridos permitem editar somente o conteúdo explicitamente liberado. Regras específicas de hinos, mensagens musicais, anúncios, regência e cantor(a) do dia prevalecem. Aprovado pelo usuário em 2026-10-19. |
 
 ## Pendências abertas
 
-1. Aprovar ou rejeitar a recomendação preliminar de Cloudflare Pages; nenhuma integração/publicação autorizada.
-2. Confirmar a viabilidade e a segurança do backup criptografado.
-3. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+1. Confirmar a viabilidade e a segurança do backup criptografado.
+2. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+3. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 
 ## Como alterar uma decisão
 
