@@ -95,7 +95,7 @@ As estruturas serão definidas e testadas antes da implementação das telas:
 
 Estes são conceitos iniciais, não interfaces TypeScript finais. Os campos concretos dependerão do fechamento da especificação.
 
-## 6. Separação recomendada de módulos
+## 7. Separação recomendada de módulos
 
 Proposta inicial, sujeita à estrutura do projeto após o scaffold:
 - `domain/`: tipos, regras e validações sem dependência de UI.
@@ -109,7 +109,7 @@ Proposta inicial, sujeita à estrutura do projeto após o scaffold:
 
 Não criar todos os módulos antecipadamente se ainda não houver necessidade; a estrutura deve crescer por etapa e manter responsabilidade clara.
 
-## 6. Falhas e integridade de dados
+## 8. Falhas e integridade de dados
 
 - Toda gravação deve tratar erros de armazenamento.
 - A interface só confirma salvamento após sucesso real.
@@ -119,7 +119,7 @@ Não criar todos os módulos antecipadamente se ainda não houver necessidade; a
 - Rascunho, versão final, restauração e lixeira devem ser operações distintas.
 - Migrações de dados locais devem preservar compatibilidade quando o esquema mudar.
 
-## 7. Estratégia de testes
+## 9. Estratégia de testes
 
 Primeiro testar regras puras e previsíveis:
 1. Formatação literal e regras de campos vazios.
@@ -131,7 +131,7 @@ Primeiro testar regras puras e previsíveis:
 
 Todos os testes estão **Não testados** até execução real. O arquivo `docs/TESTES.md` é a fonte do plano e do registro de resultados.
 
-## 8. Critérios para começar a implementação funcional
+## 10. Critérios para começar a implementação funcional
 
 Antes de implementar as regras de cronograma:
 - Validar a classificação de cada bloco oficial como fixo, obrigatório, editável ou opcional.
@@ -140,6 +140,6 @@ Antes de implementar as regras de cronograma:
 - Preparar o ambiente local e confirmar que instalação, servidor e build funcionam.
 - Registrar as evidências no plano de testes.
 
-## 9. Próxima etapa técnica
+## 11. Próxima etapa técnica
 
 Depois de resolver as pendências de especificação, criar o scaffold React + Vite + TypeScript, revisar os arquivos gerados, configurar scripts de verificação e executar os primeiros testes de fundação. Nenhuma hospedagem será configurada nesta etapa.
