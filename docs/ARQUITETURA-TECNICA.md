@@ -1,15 +1,15 @@
 # Arquitetura Técnica Inicial — Gerador de Cronogramas para Sonoplastia
 
-- **Estado:** proposta técnica inicial; sem código de aplicação implementado.
+- **Estado:** implementação inicial em andamento; o núcleo criptográfico do backup foi criado em branch isolada.
 - **Stack base escolhida:** React + Vite + TypeScript.
 - **Branch de referência:** `main`.
 - **Data:** 2026-10-19
 - **Direção visual aprovada:** A — Clean e funcional; azul; densidade equilibrada.
-- **Implementação:** não iniciada; decisão visual documentada, sem scaffold ou código de interface..
+- **Implementação:** núcleo de criptografia do backup implementado de forma isolada; interface, importador, armazenamento e scaffold completo ainda não implementados.
 
 ## 1.1 Direção visual
 
-A interface seguirá a direção **Clean e funcional**, com azul como cor principal e densidade equilibrada. Usar hierarquia visual clara, cartões discretos, controles consistentes e layout responsivo. Priorizar a experiência móvel para revisar/copiar o resultado do WhatsApp; em desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. Esta orientação não define ainda valores exatos de design tokens nem escolhe Tailwind. Não iniciar a implementação sem a próxima autorização do usuário.
+A interface seguirá a direção **Clean e funcional**, com azul como cor principal e densidade equilibrada. Usar hierarquia visual clara, cartões discretos, controles consistentes e layout responsivo. Priorizar a experiência móvel para revisar/copiar o resultado do WhatsApp; em desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. Esta orientação não define ainda valores exatos de design tokens nem escolhe Tailwind.
 
 ## 1. Objetivo técnico
 
@@ -167,6 +167,29 @@ Antes de implementar as regras de cronograma:
 - Preparar o ambiente local e confirmar que instalação, servidor e build funcionam.
 - Registrar as evidências no plano de testes.
 
-## 11. Próxima etapa técnica
+## 11. Implementação em andamento — 2026-10-19
 
-Depois de resolver as pendências de especificação, criar o scaffold React + Vite + TypeScript, revisar os arquivos gerados, configurar scripts de verificação e executar os primeiros testes de fundação. Nenhuma hospedagem será configurada nesta etapa.
+O usuário autorizou iniciar a implementação após a revisão do plano detalhado. O trabalho está isolado na branch `feature/backup-criptografado`; não foi integrado à `main` nem publicado.
+
+### Entregue nesta primeira fatia
+- `src/backup/crypto.ts`: módulo isolado com Web Crypto API, AES-GCM-256, IV aleatório de 96 bits, tag de 128 bits, PBKDF2-HMAC-SHA-256 com 600.000 iterações e salt aleatório de 16 bytes.
+- Envelope versionado com validação de algoritmo, versão, tipos, parâmetros e limites antes da derivação da chave.
+- Limite de 16 MiB para payload em claro, 24 MiB para envelope e senha de 12 a 1.024 caracteres.
+- Erros genéricos de descriptografia para senha incorreta ou arquivo adulterado.
+- Testes automatizados iniciais em `tests/backup/crypto.test.ts`.
+- `package.json` mínimo com script `test:crypto`, executado localmente em Node v22.16.0.
+
+### Limites conhecidos desta fatia
+- Ainda não existe UI de exportação/importação nem integração com IndexedDB ou com o pipeline de conflitos.
+- O payload descriptografado ainda precisa passar por validação de esquema de aplicação antes de qualquer importação.
+- 600.000 iterações é parâmetro inicial, não valor validado em dispositivos modestos; o benchmark continua pendente.
+- O projeto ainda não tem o scaffold completo React + Vite + TypeScript, build de aplicação ou PWA.
+- Os testes executados cobrem apenas os casos descritos em `docs/TESTES.md`; não equivalem a auditoria de segurança.
+
+### Próximas etapas
+1. Ampliar testes de limites, adulteração de salt/IV e payload inválido.
+2. Implementar validação de esquema de backup e integração com o fluxo de prévia/conflitos, garantindo atomicidade.
+3. Preparar o scaffold de aplicação e ligar a funcionalidade à UI sem alterar o backup JSON comum.
+4. Executar benchmark e testes de compatibilidade, acessibilidade e regressão.
+
+Nenhuma hospedagem será configurada nesta etapa.
