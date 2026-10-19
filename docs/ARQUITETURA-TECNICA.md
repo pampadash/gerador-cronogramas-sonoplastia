@@ -50,7 +50,31 @@ Fontes consultadas:
 
 **Limite de autorização:** o usuário aprovou somente registrar Cloudflare Pages como opção pretendida. Não conectar contas, conceder permissões, criar projeto, configurar deploy ou publicar sem autorização específica posterior.
 
-## 4. Limites de arquitetura
+## 4. Avaliação técnica do backup criptografado
+
+**Conclusão documental:** viável em princípio no navegador, sem enviar o conteúdo a um servidor, usando Web Crypto API em contexto seguro (HTTPS). Isso não é uma auditoria de segurança e não demonstra que o recurso já está seguro.
+
+Proposta para revisão antes da implementação:
+- Criptografar o payload JSON inteiro com AES-GCM de 256 bits.
+- Gerar um IV/nonce aleatório de 96 bits por operação de criptografia; nunca reutilizar um IV com a mesma chave.
+- Usar tag de autenticação de 128 bits para detectar senha incorreta e alterações no ciphertext.
+- Derivar a chave da senha por PBKDF2-HMAC-SHA-256, com salt aleatório de pelo menos 16 bytes. Usar 600.000 iterações como ponto inicial de avaliação, sujeito a benchmark de tempo e compatibilidade nos navegadores suportados.
+- Incluir no envelope versão do formato/esquema, identificadores dos algoritmos e parâmetros, salt, IV e ciphertext. Não incluir senha, chave derivada nem dados do cronograma fora do ciphertext.
+- Validar limites de tamanho, estrutura do envelope, versão e esquema após descriptografia, antes de importar qualquer registro.
+- Não guardar senha ou chave derivada em armazenamento local, logs, URL ou telemetria.
+- Exibir aviso claro: senha perdida não pode ser recuperada; manter uma cópia segura da senha é responsabilidade do usuário.
+- Manter JSON sem criptografia como opção independente, identificando-o claramente como não protegido por senha.
+- Testar senha incorreta, arquivo adulterado/truncado, payload inválido, restauração em outro dispositivo/navegador, desempenho, compatibilidade e garantia de que uma falha não altera dados existentes.
+
+Fontes técnicas de referência:
+- MDN Web Crypto API: https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API
+- MDN SubtleCrypto.encrypt (AES-GCM autenticado): https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt
+- MDN SubtleCrypto.deriveKey: https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey
+- OWASP Password Storage Cheat Sheet (parâmetros PBKDF2; orientação originalmente voltada à proteção de senhas): https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+
+**Estado:** proposta documentada, ainda não aprovada para implementação; nenhuma rotina criptográfica foi codificada ou testada.
+
+## 5. Limites de arquitetura
 
 - Nenhum servidor de aplicação ou banco de dados remoto na primeira versão.
 - Nenhuma API de IA, sincronização automática ou envio automático ao WhatsApp.
@@ -60,7 +84,7 @@ Fontes consultadas:
 - A criptografia de backup é um recurso opcional condicionado à revisão e validação técnica.
 - A publicação e a escolha de hospedagem ficam fora desta etapa e exigem aprovação separada.
 
-## 5. Domínio e modelos de dados previstos
+## 6. Domínio e modelos de dados previstos
 
 As estruturas serão definidas e testadas antes da implementação das telas:
 - **Schedule:** identidade estável, nome, data, tipo e referências a versões.
@@ -71,7 +95,7 @@ As estruturas serão definidas e testadas antes da implementação das telas:
 
 Estes são conceitos iniciais, não interfaces TypeScript finais. Os campos concretos dependerão do fechamento da especificação.
 
-## 5. Separação recomendada de módulos
+## 6. Separação recomendada de módulos
 
 Proposta inicial, sujeita à estrutura do projeto após o scaffold:
 - `domain/`: tipos, regras e validações sem dependência de UI.
