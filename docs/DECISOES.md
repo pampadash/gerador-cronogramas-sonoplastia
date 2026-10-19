@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.15, aprovada em 2026-10-19.
+- **Especificação funcional base:** v1.16, aprovada em 2026-10-19.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch principal:** `main`.
 - **Implementação:** não iniciada no momento desta revisão.
@@ -42,15 +42,14 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-026 | O repositório de código será privado inicialmente. | Torná-lo público exige nova decisão explícita. |
 | DEC-027 | A especificação funcional v1.15 foi aprovada como base. | As pendências listadas na especificação continuam abertas e precisam ser resolvidas antes da implementação dos recursos afetados. |
 | DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Adequado para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. Validar a escolha durante a preparação local antes de criar funcionalidades. |
+| DEC-029 | Aprovar as classificações pré-selecionadas de todos os blocos dos modelos oficiais de sábado e domingo. | Blocos fixos preservam estrutura/valores protegidos; obrigatórios permanecem presentes e aceitam apenas edição prevista; opcionais seguem suas condições de ocultação/remoção; campos híbridos permitem editar somente o conteúdo explicitamente liberado. Regras específicas de hinos, mensagens musicais, anúncios, regência e cantor(a) do dia prevalecem. Aprovado pelo usuário em 2026-10-19. |
 
 ## Pendências abertas
 
-1. Classificar todos os blocos dos modelos oficiais como fixos, obrigatórios, editáveis ou opcionais.
-2. Validar o comportamento final dos campos vazios sem contradizer as regras específicas já aprovadas.
-3. Definir a direção visual antes de implementar a interface.
-4. Comparar opções de hospedagem gratuita e seus limites.
-5. Confirmar a viabilidade e a segurança do backup criptografado.
-6. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+1. Definir a direção visual antes de implementar a interface.
+2. Comparar opções de hospedagem gratuita e seus limites.
+3. Confirmar a viabilidade e a segurança do backup criptografado.
+4. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
 
 ## Como alterar uma decisão
 
