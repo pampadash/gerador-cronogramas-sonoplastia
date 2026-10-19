@@ -49,3 +49,18 @@ test("rejects short passwords and oversized plaintext", async () => {
   await assert.rejects(() => encryptBackup(fixture, "curta"), { code: "INVALID_PASSWORD" });
   await assert.rejects(() => encryptBackup({ text: "x".repeat(16 * 1024 * 1024) }, password), { code: "PAYLOAD_TOO_LARGE" });
 });
+
+test("rejects altered salt, IV, and truncated ciphertext", async () => {
+  const envelope = await encryptBackup(fixture, password);
+  const alterFirst = (value: string) => (value[0] === "A" ? "B" : "A") + value.slice(1);
+  await assert.rejects(() => decryptBackup({ ...envelope, kdf: { ...envelope.kdf, salt: alterFirst(envelope.kdf.salt) } }, password), { code: "DECRYPTION_FAILED" });
+  await assert.rejects(() => decryptBackup({ ...envelope, cipher: { ...envelope.cipher, iv: alterFirst(envelope.cipher.iv) } }, password), { code: "DECRYPTION_FAILED" });
+  await assert.rejects(() => decryptBackup({ ...envelope, ciphertext: envelope.ciphertext.slice(0, -4) }, password), { code: "DECRYPTION_FAILED" });
+});
+
+test("rejects invalid base64 and malformed cryptographic field lengths", async () => {
+  const envelope = await encryptBackup(fixture, password);
+  await assert.rejects(() => decryptBackup({ ...envelope, ciphertext: "***not-base64***" }, password), { code: "INVALID_ENVELOPE" });
+  await assert.rejects(() => decryptBackup({ ...envelope, cipher: { ...envelope.cipher, iv: "AA==" } }, password), { code: "INVALID_ENVELOPE" });
+  await assert.rejects(() => decryptBackup({ ...envelope, kdf: { ...envelope.kdf, salt: "AA==" } }, password), { code: "INVALID_ENVELOPE" });
+});
