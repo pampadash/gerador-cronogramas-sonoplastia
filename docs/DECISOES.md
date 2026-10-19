@@ -47,7 +47,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Pendências abertas
 
-1. Comparar opções de hospedagem gratuita e seus limites.
+1. Aprovar ou rejeitar a recomendação preliminar de Cloudflare Pages; nenhuma integração/publicação autorizada.
 2. Confirmar a viabilidade e a segurança do backup criptografado.
 3. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
 
