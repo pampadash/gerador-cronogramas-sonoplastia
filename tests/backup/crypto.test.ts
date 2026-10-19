@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { decryptBackup, encryptBackup, serializeEncryptedBackup, BackupCryptoError } from "../../src/backup/crypto.ts";
+
+const password = "senha-de-teste-segura-2026";
+const fixture = {
+  schedules: [{ id: "schedule-1", title: "Culto sábado", text: "Hino: ação — fé\nhttps://example.test" }],
+  metadata: { schemaVersion: 1 },
+};
+
+test("encrypts the full payload and restores it with the correct password", async () => {
+  const envelope = await encryptBackup(fixture, password);
+  const serialized = serializeEncryptedBackup(envelope);
+  assert.equal(envelope.type, "sonoplastia-encrypted-backup");
+  assert.equal(envelope.kdf.iterations, 600_000);
+  assert.equal(envelope.cipher.keyLength, 256);
+  assert.equal(serialized.includes("Culto sábado"), false);
+  assert.equal(serialized.includes("example.test"), false);
+  assert.deepEqual(await decryptBackup(serialized, password), fixture);
+});
+
+test("rejects an incorrect password without returning plaintext", async () => {
+  const envelope = await encryptBackup(fixture, password);
+  await assert.rejects(() => decryptBackup(envelope, "outra-senha-incorreta"), (error: unknown) => {
+    assert.ok(error instanceof BackupCryptoError);
+    assert.equal(error.code, "DECRYPTION_FAILED");
+    assert.equal(error.message.includes("senha-de-teste"), false);
+    return true;
+  });
+});
+
+test("rejects ciphertext tampering", async () => {
+  const envelope = await encryptBackup(fixture, password);
+  const ciphertext = envelope.ciphertext;
+  const first = ciphertext[0] === "A" ? "B" : "A";
+  const altered = { ...envelope, ciphertext: first + ciphertext.slice(1) };
+  await assert.rejects(() => decryptBackup(altered, password), { code: "DECRYPTION_FAILED" });
+});
+
+test("rejects malformed and unsupported envelopes before key derivation", async () => {
+  await assert.rejects(() => decryptBackup("{not json", password), { code: "INVALID_ENVELOPE" });
+  await assert.rejects(() => decryptBackup({ type: "wrong" }, password), { code: "INVALID_ENVELOPE" });
+  const envelope = await encryptBackup(fixture, password);
+  await assert.rejects(() => decryptBackup({ ...envelope, formatVersion: 999 }, password), { code: "UNSUPPORTED_VERSION" });
+  await assert.rejects(() => decryptBackup({ ...envelope, kdf: { ...envelope.kdf, iterations: 9_999_999_999 } }, password), { code: "INVALID_ENVELOPE" });
+});
+
+test("rejects short passwords and oversized plaintext", async () => {
+  await assert.rejects(() => encryptBackup(fixture, "curta"), { code: "INVALID_PASSWORD" });
+  await assert.rejects(() => encryptBackup({ text: "x".repeat(16 * 1024 * 1024) }, password), { code: "PAYLOAD_TOO_LARGE" });
+});
