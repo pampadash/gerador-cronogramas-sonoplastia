@@ -43,8 +43,8 @@
 - **Ambiente:** Node.js v22.16.0; script `npm run test:crypto`; sistema de arquivos temporário de trabalho.
 - **Código testado:** `src/backup/crypto.ts` e `tests/backup/crypto.test.ts` na branch `feature/backup-criptografado`.
 - **Comando:** `npm run test:crypto`.
-- **Resultado observado:** 7 testes passaram; 0 falharam; duração aproximada de 1,88 s. Node emitiu aviso de que type stripping é experimental.
-- **Cobertura aprovada nesta execução:** criptografar e restaurar payload fictício com Unicode/links/quebras de linha; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext, salt e IV; ciphertext truncado; base64 inválido; tamanhos de salt/IV incorretos; JSON malformado; tipo incorreto; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB.
+- **Resultado observado:** 7 testes passaram; 0 falharam; duração aproximada de 2,11 s. Node emitiu aviso de que type stripping é experimental.
+- **Cobertura aprovada nesta execução:** criptografar e restaurar payload fictício com Unicode/links/quebras de linha; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext, salt e IV; ciphertext truncado; base64 inválido; tamanhos de salt/IV incorretos; JSON malformado; tipo incorreto; campos extras fora da allowlist; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB.
 - **Limitação:** estes resultados não cobrem toda a matriz BT-01–BT-15, não validam schema de aplicação e não constituem auditoria de segurança.
 
 ### Estado individual desta execução
