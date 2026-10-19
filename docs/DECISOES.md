@@ -8,7 +8,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch principal:** `main`.
 - **Implementação:** parcial na branch `feature/backup-criptografado`; o núcleo criptográfico inicial foi implementado.
-- **Testes:** cinco testes unitários do núcleo criptográfico executados localmente; a matriz completa segue pendente.
+- **Testes:** sete testes unitários do núcleo criptográfico executados localmente; a matriz completa segue pendente.
 
 ## Decisões registradas
 
