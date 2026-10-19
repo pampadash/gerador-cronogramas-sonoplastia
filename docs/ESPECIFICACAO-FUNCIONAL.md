@@ -1,6 +1,6 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.17
+- **Versão:** 1.18
 - **Estado:** base funcional e classificações dos modelos oficiais aprovadas; pendências técnicas restantes estão listadas ao final.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
 - **Última consolidação:** 2026-10-19
@@ -283,7 +283,7 @@ Após primeira carga/preparação online, recursos essenciais deverão funcionar
 
 ## 11. Backup e restauração
 
-Oferecer exportação JSON comum e, se implementada com segurança verificável, exportação criptografada por senha.
+Oferecer exportação JSON comum. Como proposta técnica ainda sujeita a aprovação e testes, a opção criptografada poderá usar Web Crypto API: AES-GCM-256 com IV aleatório de 96 bits e tag de 128 bits; chave derivada da senha por PBKDF2-HMAC-SHA-256, salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, a calibrar com benchmark nos navegadores suportados. O arquivo deve conter versão de formato/esquema e parâmetros necessários para recuperação, salt, IV e ciphertext; nunca senha nem chave derivada.
 
 Importação:
 1. Selecionar arquivo.
@@ -293,7 +293,7 @@ Importação:
 5. Pedir confirmação explícita.
 6. Aplicar alterações apenas após confirmação.
 
-Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. Criptografia precisa de implementação reconhecida, derivação de chave adequada e tratamento seguro de senha; se não for possível validar, não anunciar o recurso como seguro nem disponibilizá-lo como concluído.
+Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. A criptografia ainda não foi implementada nem validada. Exigir teste de senha incorreta, arquivo adulterado, integridade, recuperação em outro navegador/dispositivo, incompatibilidade de formato e preservação dos dados locais quando a importação falhar. A senha esquecida não pode ser recuperada; informar isso claramente. Se não for possível validar, não disponibilizar o recurso.
 
 ## 12. PWA, navegadores e acessibilidade
 
@@ -351,10 +351,10 @@ Comparar opções gratuitas antes de selecionar hospedagem. Avaliar limites de t
 
 ## 17. Pendências antes da implementação
 
-1. Definir direcionamento visual antes da implementação da interface.
-2. Comparar e aprovar hospedagem antes de publicar.
-3. Validar viabilidade e segurança do backup criptografado.
+1. Aprovar os detalhes técnicos propostos para backup criptografado e o plano de testes antes de implementar esse recurso.
+2. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+3. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16 e a direção visual foi aprovada na versão 1.17. As pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18. A proposta não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
