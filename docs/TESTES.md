@@ -4,7 +4,7 @@
 
 - **Fase:** implementação inicial do núcleo criptográfico.
 - **Implementação:** parcial; ainda não há UI, integração de importação ou persistência.
-- **Testes executados:** cinco testes automatizados locais do módulo criptográfico, registrados abaixo.
+- **Testes executados:** sete testes automatizados locais do módulo criptográfico, registrados abaixo.
 - **Regra de evidência:** nenhum teste pode ser marcado como aprovado sem execução real e registro do resultado.
 
 ## Estados permitidos
@@ -84,9 +84,9 @@ Para cada execução, registrar:
 
 Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quando qualquer exceção estiver documentada e explicitamente aceita. Testes bloqueados ou reprovados devem ter causa e plano de resolução registrados.
 
-## Plano específico — backup criptografado (pré-implementação)
+## Plano específico — backup criptografado
 
-**Estado:** plano preparado; código não iniciado; todos os testes abaixo estão Não testado.
+**Estado:** implementação parcial do núcleo criptográfico; testes iniciais executados conforme o registro acima. Os casos BT-01–BT-15 como matriz completa continuam Não testado até execução individual.
 
 ### Sequência de implementação proposta
 1. Congelar o contrato do envelope versionado e os limites de tamanho/parâmetros aceitos.
