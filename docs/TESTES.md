@@ -31,7 +31,7 @@
 | T-11 | Finalização e versões | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação de versões e recuperação não destrutiva. | Não testado |
 | T-12 | Histórico e lixeira | Pesquisa, filtros, duplicação, exclusão, restauração, exclusão definitiva e bloqueio da exclusão individual de versão final. | Não testado |
 | T-13 | Backup JSON | Exportar, importar, validar arquivo inválido, detectar duplicados/conflitos e confirmar que análise não altera os dados. | Não testado |
-| T-14 | Backup criptografado | Senha incorreta, arquivo alterado, integridade, recuperação e ausência de segredos no código. Executar apenas se o recurso for aprovado e implementado. | Não testado |
+| T-14 | Backup criptografado | Senha incorreta; ciphertext alterado/truncado; integridade AES-GCM; metadados e versão inválidos; recuperação em outro dispositivo/navegador; ausência de senha/chave em arquivo, logs e armazenamento; falha sem alteração de dados existentes; desempenho e compatibilidade. Executar somente após aprovação e implementação. | Não testado |
 | T-15 | PWA/offline | Preparação online, desligar internet, recarregar, fechar e reabrir; verificar recursos essenciais e atualizações. | Não testado |
 | T-16 | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, mensagens de erro e alternativa manual de cópia. | Não testado |
 | T-17 | Compatibilidade | Verificações nos navegadores e versões selecionados para suporte. | Não testado |
