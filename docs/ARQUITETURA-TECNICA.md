@@ -30,7 +30,7 @@ Preparar um frontend estático, responsivo e local-first para editar e gerar cro
 
 ## 3. Comparação preliminar de hospedagem (2026-10-19)
 
-**Estado: análise concluída; escolha pendente de aprovação do usuário. Nenhuma conta, integração ou publicação foi criada.**
+**Estado: Cloudflare Pages aprovado como hospedagem pretendida em 2026-10-19. Nenhuma conta foi conectada e nenhuma publicação foi realizada.**
 
 | Plataforma | Adequação | Limites e observações relevantes |
 | --- | --- | --- |
@@ -46,9 +46,9 @@ Fontes consultadas:
 - Vercel Hobby: https://vercel.com/docs/plans/hobby
 - GitHub Pages: https://docs.github.com/pt/pages/getting-started-with-github-pages/github-pages-limits
 
-**Recomendação a deliberar:** Cloudflare Pages, por compatibilidade com repositório privado e hospedagem estática sem cobrança por requisição de asset estático. Isso não equivale a operação ilimitada: builds, arquivos, tamanho de arquivo e funções mantêm limites. A hospedagem não fornece backup dos dados locais do usuário.
+**Decisão aprovada:** Cloudflare Pages é a hospedagem pretendida, por compatibilidade com repositório privado e hospedagem estática sem cobrança por requisição de asset estático. Isso não equivale a operação ilimitada: builds, arquivos, tamanho de arquivo e funções mantêm limites. A hospedagem não fornece backup dos dados locais do usuário.
 
-**Próximo passo:** obter aprovação explícita antes de conectar o repositório, criar projeto de hospedagem, configurar deploy ou publicar. A escolha permanece pendente.
+**Limite de autorização:** o usuário aprovou somente registrar Cloudflare Pages como opção pretendida. Não conectar contas, conceder permissões, criar projeto, configurar deploy ou publicar sem autorização específica posterior.
 
 ## 4. Limites de arquitetura
 
