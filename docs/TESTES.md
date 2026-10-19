@@ -31,7 +31,7 @@
 | T-11 | Finalização e versões | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação de versões e recuperação não destrutiva. | Não testado |
 | T-12 | Histórico e lixeira | Pesquisa, filtros, duplicação, exclusão, restauração, exclusão definitiva e bloqueio da exclusão individual de versão final. | Não testado |
 | T-13 | Backup JSON | Exportar, importar, validar arquivo inválido, detectar duplicados/conflitos e confirmar que análise não altera os dados. | Não testado |
-| T-14 | Backup criptografado | Senha incorreta; ciphertext alterado/truncado; integridade AES-GCM; metadados e versão inválidos; recuperação em outro dispositivo/navegador; ausência de senha/chave em arquivo, logs e armazenamento; falha sem alteração de dados existentes; desempenho e compatibilidade. Executar somente após aprovação e implementação. | Não testado |
+| T-14 | Backup criptografado | Senha correta/incorreta; ciphertext/IV/salt alterados ou truncados; envelope malformado, versão desconhecida, campos/tipos inválidos, arquivo excessivo e parâmetros KDF fora dos limites; payload inválido/IDs duplicados; portabilidade; ausência de senha/chave e dados privados fora do ciphertext; atomicidade em falhas; desempenho, acessibilidade e compatibilidade. Executar após implementação. | Não testado |
 | T-15 | PWA/offline | Preparação online, desligar internet, recarregar, fechar e reabrir; verificar recursos essenciais e atualizações. | Não testado |
 | T-16 | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, mensagens de erro e alternativa manual de cópia. | Não testado |
 | T-17 | Compatibilidade | Verificações nos navegadores e versões selecionados para suporte. | Não testado |
@@ -62,3 +62,37 @@ Para cada execução, registrar:
 ## Regra de saída de etapa
 
 Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quando qualquer exceção estiver documentada e explicitamente aceita. Testes bloqueados ou reprovados devem ter causa e plano de resolução registrados.
+
+## Plano específico — backup criptografado (pré-implementação)
+
+**Estado:** plano preparado; código não iniciado; todos os testes abaixo estão Não testado.
+
+### Sequência de implementação proposta
+1. Congelar o contrato do envelope versionado e os limites de tamanho/parâmetros aceitos.
+2. Implementar funções criptográficas isoladas usando exclusivamente Web Crypto API: derivação de chave, AES-GCM, serialização do envelope e validação de formato.
+3. Integrar exportação criptografada sem alterar o exportador JSON comum.
+4. Integrar importação com descriptografia, validação integral, prévia, detecção de conflitos e confirmação antes de gravar.
+5. Implementar mensagens de erro que não revelem detalhes sensíveis; não persistir senha/chave e não registrar conteúdo do backup.
+6. Executar testes unitários dos módulos criptográficos e de validação; usar fixtures artificiais, sem dados pessoais.
+7. Executar testes de integração e atomicidade, verificando que erros não alteram nenhum dado local.
+8. Testar portabilidade e desempenho nos navegadores e dispositivos-alvo; ajustar o parâmetro inicial da KDF antes de fixá-lo.
+9. Revisar segurança, acessibilidade e regressão; liberar apenas após aprovação dos critérios de saída.
+
+### Casos de teste detalhados
+- **BT-01** Exportar backup fictício com senha válida; verificar envelope versionado e conteúdo privado não legível fora do ciphertext.
+- **BT-02** Importar com senha correta; confirmar restauração fiel de Unicode, links, ordem e quebras de linha.
+- **BT-03** Importar com senha incorreta; rejeitar e manter banco intacto.
+- **BT-04** Alterar um byte do ciphertext; rejeitar pela autenticação AES-GCM.
+- **BT-05** Truncar arquivo, IV, salt ou tag; rejeitar sem travar a interface.
+- **BT-06** Testar arquivo JSON inválido, versão desconhecida, campos obrigatórios ausentes, tipo incorreto e codificação inválida.
+- **BT-07** Testar parâmetros KDF não permitidos, contagem extrema de iterações e tamanho excessivo; rejeitar antes de operação cara.
+- **BT-08** Testar payload válido criptograficamente, mas inválido no esquema de dados; não importar.
+- **BT-09** Testar IDs duplicados e conflitos; mostrar prévia e exigir resolução/confirmar, nunca sobrescrever automaticamente.
+- **BT-10** Injetar falha antes/durante a aplicação da importação; confirmar atomicidade e preservação dos dados anteriores.
+- **BT-11** Verificar ausência de senha/chave em storage local, logs, URL, mensagens e arquivo exportado.
+- **BT-12** Exportar num navegador suportado e importar noutro dispositivo; confirmar interoperabilidade.
+- **BT-13** Medir tempo de derivação e memória em dispositivos modestos; confirmar experiência aceitável e registrar resultados.
+- **BT-14** Validar teclado, foco, rótulos, leitor de tela e aviso de senha irrecuperável.
+- **BT-15** Reexecutar testes do backup JSON comum e de importação/conflitos como regressão.
+
+Nenhum caso será marcado como aprovado por inspeção ou expectativa: cada resultado exige execução real, ambiente, versão/commit e evidência.
