@@ -1,0 +1,309 @@
+# Especificação Funcional — Gerador de Cronogramas para Sonoplastia
+
+- **Versão:** 1.15
+- **Estado:** aprovada como base funcional; pendências técnicas e classificações de campos ainda precisam ser resolvidas.
+- **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
+- **Última consolidação:** 2026-10-19
+- **Implementação:** não iniciada.
+- **Testes:** não executados.
+
+## 1. Objetivo
+
+Criar um site responsivo para montar, editar, organizar, salvar e gerar cronogramas de programação de sonoplastia em texto pronto para copiar e enviar pelo WhatsApp. O produto será um site, com possibilidade de instalação como PWA, e não um aplicativo Android nativo.
+
+Princípios:
+- Simplicidade e interface clara.
+- Controle explícito do usuário sobre finalização, restauração, importação e exclusão definitiva.
+- Preservação de conteúdo e versões.
+- Privacidade por padrão e armazenamento local na primeira versão.
+- Backups portáveis.
+- Comportamento previsível, sem geração por IA nem APIs de IA.
+
+## 2. Escopo da primeira versão
+
+### Incluído
+- Modelos oficiais de sábado e domingo.
+- Editor visual e editor de texto livre.
+- Modelos personalizados.
+- Geração de texto para WhatsApp.
+- Salvamento automático de rascunhos.
+- Histórico, versões, duplicação e lixeira.
+- Exportação e importação JSON.
+- Backup opcional protegido por senha, condicionado à implementação e validação criptográfica adequadas.
+- PWA e modo offline, se tecnicamente viáveis e testados.
+- Layout responsivo e acessibilidade básica.
+
+### Fora do escopo inicial
+- Login ou contas.
+- Backend, banco de dados remoto ou sincronização automática.
+- Envio automático para WhatsApp.
+- Integração com Louvor JA.
+- Geração de conteúdo por IA.
+- Publicação ou hospedagem escolhida antes da comparação de opções e aprovação.
+
+## 3. Interface proposta
+
+Áreas principais:
+1. Início.
+2. Criar cronograma.
+3. Meus modelos.
+4. Meus cronogramas.
+5. Configurações e backup.
+
+No desktop, editor e prévia podem aparecer lado a lado; em telas menores, empilhados. A prévia deve representar fielmente o texto que será copiado. A ação de copiar precisa indicar sucesso ou falha e oferecer alternativa manual de seleção/cópia.
+
+O design visual definitivo será definido antes de implementar a interface.
+
+## 4. Formato de saída para WhatsApp
+
+### 4.1 Cabeçalho
+Usar nome da programação e data no formato `dd/mm/aaaa`, delimitados por três crases literais. Exemplo:
+
+```
+```Culto de Sábado (17/10/2026)```
+```
+
+### 4.2 Campos e seções
+- Rótulos com valor usam asteriscos literais ao redor do rótulo e dos dois-pontos; o valor fica fora do negrito. Exemplo: `*Hino Inicial (E.S.):* Nome do Hino - 15`.
+- Títulos sem dois-pontos preservam seu formato, por exemplo `*● Sermão*`.
+- Preservar asteriscos, crases, símbolos, links e quebras de linha literalmente.
+- Uma linha em branco entre seções.
+- Não adicionar linhas em branco no começo ou no final.
+- Preservar a ordem definida no modelo.
+- O marcador genérico vazio é `indefinido`; nos campos especiais Regência, Cantor(a) do Dia e Mensagem Musical completamente vazia, usar `Indefinido`.
+- Campos opcionais vazios são omitidos quando a regra do modelo determinar.
+- Campos obrigatórios vazios geram o marcador definido pela regra do campo e aviso na revisão.
+
+### 4.3 Hinos
+Cada hino possui dois campos independentes: **Nome do Hino/Música** e **Nº no NHA/Nome da Coletânea**.
+
+| Entrada | Saída |
+| --- | --- |
+| Nome e identificador | `Nome do Hino - 15` |
+| Só nome | `Nome do Hino - indefinido` |
+| Só identificador | `indefinido - 15` |
+| Ambos vazios | `indefinido` |
+
+Hinos congregacionais aceitam de zero a três itens; se houver zero, a seção inteira é ocultada. Hinos iniciais e finais permanecem no modelo mesmo quando seus campos estão vazios. A consulta de dados de hinos é manual nesta versão; sem integração com Louvor JA.
+
+### 4.4 Mensagem musical
+Cada item permite música, responsável (cantor, compositor, grupo ou artista) e link opcional.
+- Música + responsável: `Nome da Música - Nome do Artista`.
+- Só música: nome da música.
+- Só responsável: nome do responsável.
+- Link preenchido: em linha própria, sem prefixo `Link:`.
+- Todos os campos vazios: `Indefinido`.
+
+Regência e Cantor(a) do Dia são campos independentes; quando vazios, ambos geram `Indefinido`. Cantor(a) do Dia identifica a pessoa responsável pelas mensagens musicais.
+
+### 4.5 Anúncios
+Lista dinâmica sem limite artificial de itens. Cada anúncio tem nome e tipo: Imagem, Vídeo, Áudio ou Indefinido. O tipo inicial é Indefinido.
+- Item preenchido: `• Nome do Anúncio - Tipo`.
+- Nome vazio em item ativo: `• indefinido - Indefinido`.
+- Nenhum anúncio: manter a seção e gerar `• indefinido`.
+A seção oficial não pode ser removida dos modelos oficiais.
+
+## 5. Modelos oficiais
+
+A estrutura oficial é protegida. A classificação precisa de cada bloco como fixo, obrigatório, editável ou opcional deve ser validada antes da implementação; não presumir classificações ambíguas.
+
+### 5.1 Sábado — estrutura proposta
+1. Momentos Prévios 1
+2. Hinos Congregacionais (E.S.) — zero a três; ocultar seção se vazia.
+3. Hino Inicial (E.S.)
+4. Oração Inicial
+5. Informativo Mundial das Missões
+6. Mensagem Musical
+7. Estudo da Lição
+8. Hino Final (E.S.)
+9. Anúncios — seção obrigatória.
+10. Momentos Prévios 2 — grupo opcional, removível na cópia.
+11. Hinos Congregacionais (Culto) — zero a três; ocultar seção se vazia.
+12. Hino Inicial (Culto)
+13. Oração Intercessora
+14. Provai e Vede
+15. Dízimos e Ofertas (Recolhimento): Quero Ofertar — valor protegido.
+16. Mensagem Musical
+17. Sermão
+18. Hino Final (Culto)
+19. Oração Final
+20. Música de Saída: Permaneça Em Mim — valor protegido.
+21. Regência
+22. Cantor(a) do Dia
+
+### 5.2 Domingo — estrutura proposta
+1. Momentos Prévios
+2. Hinos Congregacionais — zero a três; ocultar seção se vazia.
+3. Hino Inicial
+4. Oração Inicial Intercessora
+5. Provai e Vede (Ano Passado)
+6. Dízimos e Ofertas (Recolhimento): Quero Ofertar — valor protegido.
+7. Mensagem Musical
+8. Sermão
+9. Hino Final
+10. Oração Final
+11. Música de Saída: Permaneça Em Mim — valor protegido.
+12. Regência
+13. Cantor(a) do Dia
+
+### 5.3 Proteções
+- Não alterar diretamente a estrutura oficial.
+- Campos fixos preservam seus valores em cópias.
+- Momentos Prévios 2 do sábado pode ser removido da cópia.
+- Hinos congregacionais aceitam zero a três itens.
+- A seção de anúncios permanece no modelo oficial.
+- Valores protegidos “Quero Ofertar” e “Permaneça Em Mim” não podem ser alterados.
+- Criar cronograma não modifica o modelo original.
+
+## 6. Editor visual e texto livre
+
+### Editor visual
+Apresentar campos conforme o modelo. Listas podem permitir adicionar, remover e reordenar itens conforme as regras do modelo.
+
+### Editor de texto livre
+Permitir texto arbitrário, mantendo conteúdo literal, ordem, símbolos, links, espaços e quebras de linha.
+
+### Conversão de texto livre para visual
+- Reconhecimento completo: apresentar estrutura detectada para revisão.
+- Reconhecimento parcial: mostrar trechos reconhecidos e não reconhecidos e exigir confirmação explícita.
+- Sem reconhecimento confiável: permanecer em texto livre.
+- Não descartar conteúdo silenciosamente.
+- Permitir comparar original e resultado.
+- Preservar trechos não reconhecidos como blocos de texto livre.
+- Manter o original como versão separada; conversão não pode substituir irreversivelmente o conteúdo.
+
+## 7. Modelos personalizados
+
+Permitir criar, duplicar e organizar modelos próprios; adicionar, remover, duplicar e reordenar blocos; definir campos fixos, editáveis, obrigatórios e opcionais; personalizar rótulos, pontuação, marcadores literais, posição do valor, comportamento de campo vazio e ocultação de campos opcionais vazios.
+
+Configuração por controles da interface, sem execução de código arbitrário. Alterar um modelo não modifica cronogramas existentes criados a partir dele.
+
+## 8. Salvamento e finalização
+
+### 8.1 Salvamento automático
+- Tentar salvar após 0,5 a 1 segundo sem novas alterações.
+- Fazer tentativas adicionais em momentos apropriados do ciclo de vida da página, sem depender exclusivamente de eventos de fechamento.
+- Mostrar “Salvo” apenas após confirmar a gravação.
+- Avisar em caso de falha, preservar dados em memória quando possível, tentar novamente com segurança e oferecer exportação de emergência dos dados recuperáveis.
+- Não prometer recuperação absoluta.
+
+### 8.2 Finalização
+1. Preencher ou editar.
+2. Conferir prévia completa.
+3. Destacar campos obrigatórios vazios.
+4. Pedir confirmação explícita antes de registrar a versão final.
+O usuário pode voltar para editar. Campos vazios podem ser avisos, não bloqueios, quando houver marcador de substituição definido.
+
+### 8.3 Identificadores e versões
+- Cada cronograma possui identificador estável.
+- Cada versão possui identificador único.
+- Versões finalizadas não são sobrescritas nem excluídas individualmente.
+- Editar uma versão finalizada cria novo rascunho.
+- Um novo rascunho pode partir de qualquer versão anterior.
+- Restaurar versão antiga cria novo rascunho e preserva versões posteriores.
+- Cronograma criado a partir de modelo não altera o modelo.
+
+## 9. Histórico, duplicação e lixeira
+
+Histórico com ordenação cronológica pela data da programação, pesquisa por nome/data, filtro por tipo, visualização de versões, duplicação, criação de nova versão e exclusão com confirmação. Nomes e datas duplicados são permitidos.
+
+Duplicar cria registro independente com sufixo inicial `(Cópia)`, novo identificador e original intacto.
+
+Regras da lixeira:
+- Excluir cronograma move todo o conjunto de versões para a lixeira.
+- Permanecer na lixeira até esvaziamento manual; sem exclusão automática por tempo.
+- Versões finalizadas não podem ser excluídas individualmente.
+- Para remover histórico definitivamente, excluir o cronograma inteiro e depois excluí-lo permanentemente da lixeira, com confirmação.
+- Restaurar recupera conjunto completo de versões e identificadores.
+
+## 10. Armazenamento, privacidade e offline
+
+Arquitetura proposta:
+- IndexedDB: cronogramas, versões, modelos e histórico.
+- localStorage: preferências pequenas.
+- JSON: exportação/importação.
+- Service worker/cache: recursos essenciais offline.
+
+Sem login, sincronização automática ou envio remoto de cronogramas na primeira versão. Dados locais não são automaticamente criptografados. Limpar dados do navegador, perder o dispositivo ou falha de armazenamento pode causar perda; backups externos são importantes. Backup pode conter nomes, links e conteúdo dos cronogramas e deve ser armazenado com cuidado.
+
+Após primeira carga/preparação online, recursos essenciais deverão funcionar offline na medida permitida pelo navegador. Atualizações podem exigir internet. Recursos críticos não devem depender exclusivamente de CDNs externas.
+
+## 11. Backup e restauração
+
+Oferecer exportação JSON comum e, se implementada com segurança verificável, exportação criptografada por senha.
+
+Importação:
+1. Selecionar arquivo.
+2. Validar esquema, estrutura, campos obrigatórios, compatibilidade e integridade.
+3. Comparar itens novos, duplicados e conflitos.
+4. Permitir resolução manual.
+5. Pedir confirmação explícita.
+6. Aplicar alterações apenas após confirmação.
+
+Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. Criptografia precisa de implementação reconhecida, derivação de chave adequada e tratamento seguro de senha; se não for possível validar, não anunciar o recurso como seguro nem disponibilizá-lo como concluído.
+
+## 12. PWA, navegadores e acessibilidade
+
+Priorizar versões estáveis atuais e versões anteriores recentes, quando viável, de Chrome, Edge, Samsung Internet, Firefox e Safari. Diferenças entre navegadores devem ser testadas, não presumidas como equivalentes.
+
+Testar funcionamento offline após preparação, inclusive desativando internet, fechando e reabrindo o navegador. Testar instalação PWA quando suportada.
+
+Acessibilidade: navegação por teclado, rótulos claros, suporte a leitores de tela, foco visível, contraste adequado, mensagens de erro claras, confirmações destrutivas, layout responsivo e alternativa manual de cópia.
+
+## 13. Critérios de aceitação
+
+Todos começam como **Não testado**; nenhum teste é considerado aprovado sem execução e evidência.
+
+| ID | Critério |
+| --- | --- |
+| CA-01 | Cabeçalho, símbolos e marcadores gerados exatamente como especificado. |
+| CA-02 | Pontuação, links, símbolos e quebras de linha preservados. |
+| CA-03 | Regras de campos vazios dos hinos corretas. |
+| CA-04 | Regras de mensagens musicais corretas. |
+| CA-05 | Estrutura e valores protegidos dos modelos preservados. |
+| CA-06 | Salvamento de rascunho e falhas indicados corretamente. |
+| CA-07 | Versão final criada apenas após confirmação explícita. |
+| CA-08 | Versões anteriores preservadas. |
+| CA-09 | Exclusão, restauração e esvaziamento da lixeira corretos. |
+| CA-10 | Backup importado sem sobrescrita automática. |
+| CA-11 | Recursos essenciais funcionam offline após preparação. |
+| CA-12 | Interface utilizável em celular, tablet e computador. |
+| CA-13 | Nenhum envio automático de dados a servidores. |
+| CA-14 | Exportação e recuperação consistentes. |
+
+## 14. Etapas de desenvolvimento
+
+1. Fundação: estrutura, interface inicial, configuração e compilação.
+2. Modelos oficiais e geração de texto.
+3. Editores, modelos personalizados e conversão revisável.
+4. Armazenamento, histórico, versões e lixeira.
+5. Backup, importação e criptografia.
+6. PWA e funcionamento offline.
+7. Regressão, acessibilidade, responsividade e compatibilidade.
+
+Registrar mudanças, evidências e pendências por etapa. Classificar testes como Aprovado, Reprovado ou Não testado. Usar dados de teste em operações destrutivas. Não alegar testes sem executá-los.
+
+## 15. Hospedagem
+
+Comparar opções gratuitas antes de selecionar hospedagem. Avaliar limites de tráfego/armazenamento, domínio personalizado, restrições de plano, atualizações, PWA, privacidade, risco de cobrança e suspensão por limites. “Gratuito” não significa ilimitado. Não publicar nem alterar infraestrutura sem aprovação explícita.
+
+## 16. Registro de decisões
+
+- **DEC-019:** backup JSON comum e opção criptografada por senha, condicionada à validação.
+- **DEC-020:** priorizar navegadores estáveis atuais e versões anteriores recentes.
+- **DEC-021:** salvamento automático com confirmação real de sucesso e tratamento de falhas.
+- **DEC-022:** prévia completa, avisos de campos vazios e confirmação explícita antes da finalização.
+- **DEC-023:** itens permanecem na lixeira até esvaziamento manual.
+- **DEC-024:** versões finalizadas não podem ser excluídas individualmente; remoção definitiva exige excluir o cronograma inteiro e esvaziá-lo da lixeira com confirmação.
+
+## 17. Pendências antes da implementação
+
+1. Validar, bloco por bloco, quais elementos oficiais são fixos, obrigatórios, editáveis ou opcionais.
+2. Confirmar detalhes finais de comportamento dos campos vazios, respeitando as regras específicas já definidas.
+3. Definir direcionamento visual antes da implementação da interface.
+4. Comparar e aprovar hospedagem antes de publicar.
+5. Validar viabilidade e segurança do backup criptografado.
+
+## 18. Estado do projeto
+
+Esta especificação foi aprovada como base funcional em 2026-10-19. As pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
