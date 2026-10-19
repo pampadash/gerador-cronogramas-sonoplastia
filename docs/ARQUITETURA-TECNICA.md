@@ -1,0 +1,93 @@
+# Arquitetura Técnica Inicial — Gerador de Cronogramas para Sonoplastia
+
+- **Estado:** proposta técnica inicial; sem código de aplicação implementado.
+- **Stack base escolhida:** React + Vite + TypeScript.
+- **Branch de referência:** `main`.
+- **Data:** 2026-10-19.
+
+## 1. Objetivo técnico
+
+Preparar um frontend estático, responsivo e local-first para editar e gerar cronogramas, mantendo os dados no navegador. A arquitetura deve suportar a evolução para PWA e uso offline sem exigir backend na primeira versão.
+
+## 2. Stack
+
+| Camada | Escolha inicial | Observações |
+| --- | --- | --- |
+| UI | React | Componentes para formulários, blocos de cronograma, editores e prévia. |
+| Build/dev server | Vite | Servidor local de desenvolvimento e build estático. |
+| Tipagem | TypeScript | Tipos explícitos para cronogramas, modelos, versões e backups. |
+| Estilo | CSS modular ou CSS global organizado | Tailwind ainda não decidido; evitar dependência desnecessária antes do design. |
+| Persistência | IndexedDB | Dados estruturados e históricos locais. |
+| Preferências | localStorage | Apenas configurações pequenas, não o conteúdo principal. |
+| Testes | Escolher após scaffold | Priorizar testes unitários das regras de formatação e armazenamento; não registrar resultados antes de executar. |
+| PWA/offline | Service worker e cache | Implementar depois de a funcionalidade central estar estável. |
+
+## 3. Limites de arquitetura
+
+- Nenhum servidor de aplicação ou banco de dados remoto na primeira versão.
+- Nenhuma API de IA, sincronização automática ou envio automático ao WhatsApp.
+- Não armazenar segredos no código, no repositório ou em arquivos de exemplo.
+- Não carregar dependências críticas exclusivamente por CDN.
+- O armazenamento local não equivale a criptografia.
+- A criptografia de backup é um recurso opcional condicionado à revisão e validação técnica.
+- A publicação e a escolha de hospedagem ficam fora desta etapa e exigem aprovação separada.
+
+## 4. Domínio e modelos de dados previstos
+
+As estruturas serão definidas e testadas antes da implementação das telas:
+- **Schedule:** identidade estável, nome, data, tipo e referências a versões.
+- **ScheduleVersion:** identidade única, conteúdo/estrutura, estado de rascunho ou finalizado, data de criação e origem.
+- **ScheduleTemplate:** identidade, tipo oficial ou personalizado, estrutura e regras dos campos.
+- **TrashEntry:** cronograma removido e metadados necessários para restauração.
+- **BackupEnvelope:** versão do esquema, metadados e registros exportados; conteúdo criptografado apenas se o modo protegido for usado.
+
+Estes são conceitos iniciais, não interfaces TypeScript finais. Os campos concretos dependerão do fechamento da especificação.
+
+## 5. Separação recomendada de módulos
+
+Proposta inicial, sujeita à estrutura do projeto após o scaffold:
+- `domain/`: tipos, regras e validações sem dependência de UI.
+- `templates/`: modelos oficiais e modelos personalizados.
+- `formatting/`: geração de texto literal para WhatsApp.
+- `storage/`: IndexedDB, migrações e tratamento de falhas.
+- `backup/`: exportação, importação, validação e eventual criptografia.
+- `components/`: elementos reutilizáveis da interface.
+- `features/`: editor, histórico, modelos e configurações.
+- `tests/`: testes automatizados das regras e casos de regressão.
+
+Não criar todos os módulos antecipadamente se ainda não houver necessidade; a estrutura deve crescer por etapa e manter responsabilidade clara.
+
+## 6. Falhas e integridade de dados
+
+- Toda gravação deve tratar erros de armazenamento.
+- A interface só confirma salvamento após sucesso real.
+- A importação deve validar e preparar alterações antes de aplicar.
+- Conflitos devem ser apresentados para resolução manual.
+- Operações destrutivas exigem confirmação e devem ser cobertas por testes.
+- Rascunho, versão final, restauração e lixeira devem ser operações distintas.
+- Migrações de dados locais devem preservar compatibilidade quando o esquema mudar.
+
+## 7. Estratégia de testes
+
+Primeiro testar regras puras e previsíveis:
+1. Formatação literal e regras de campos vazios.
+2. Modelos oficiais e campos protegidos.
+3. Criação de rascunhos, finalização e versões.
+4. Serialização, validação e importação de backups.
+5. Persistência local e comportamento diante de falhas.
+6. Interface, responsividade, acessibilidade e modo offline.
+
+Todos os testes estão **Não testados** até execução real. O arquivo `docs/TESTES.md` é a fonte do plano e do registro de resultados.
+
+## 8. Critérios para começar a implementação funcional
+
+Antes de implementar as regras de cronograma:
+- Validar a classificação de cada bloco oficial como fixo, obrigatório, editável ou opcional.
+- Fechar as regras de campos vazios e de finalização.
+- Definir a direção visual mínima para a primeira interface.
+- Preparar o ambiente local e confirmar que instalação, servidor e build funcionam.
+- Registrar as evidências no plano de testes.
+
+## 9. Próxima etapa técnica
+
+Depois de resolver as pendências de especificação, criar o scaffold React + Vite + TypeScript, revisar os arquivos gerados, configurar scripts de verificação e executar os primeiros testes de fundação. Nenhuma hospedagem será configurada nesta etapa.
