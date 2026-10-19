@@ -41,6 +41,8 @@ test("rejects malformed and unsupported envelopes before key derivation", async 
   await assert.rejects(() => decryptBackup("{not json", password), { code: "INVALID_ENVELOPE" });
   await assert.rejects(() => decryptBackup({ type: "wrong" }, password), { code: "INVALID_ENVELOPE" });
   const envelope = await encryptBackup(fixture, password);
+  await assert.rejects(() => decryptBackup({ ...envelope, schedules: fixture.schedules }, password), { code: "INVALID_ENVELOPE" });
+  await assert.rejects(() => decryptBackup({ ...envelope, kdf: { ...envelope.kdf, privateData: "not allowed" } }, password), { code: "INVALID_ENVELOPE" });
   await assert.rejects(() => decryptBackup({ ...envelope, formatVersion: 999 }, password), { code: "UNSUPPORTED_VERSION" });
   await assert.rejects(() => decryptBackup({ ...envelope, kdf: { ...envelope.kdf, iterations: 9_999_999_999 } }, password), { code: "INVALID_ENVELOPE" });
 });
