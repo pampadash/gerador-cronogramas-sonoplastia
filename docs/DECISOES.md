@@ -4,11 +4,14 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.16, aprovada em 2026-10-19.
+- **Especificação funcional base:** v1.19, aprovada; decisões históricas anteriores permanecem preservadas.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch principal:** `main`.
-- **Implementação:** parcial na branch `feature/backup-criptografado`; o núcleo criptográfico inicial foi implementado.
-- **Testes:** suíte inicial escrita, mas execução local não confirmada; a matriz completa segue pendente.
+- **Branch de trabalho:** `feature/backup-criptografado`.
+- **Implementação:** scaffold React + Vite + TypeScript, modelos oficiais, formatador para WhatsApp, interface inicial e validação local de links de vídeo implementados.
+- **Backup criptografado:** módulo inicial implementado, mas integração completa, testes de integração e revisão de segurança permanecem pendentes.
+- **Verificações locais registradas:** 38 testes automatizados aprovados, build aprovado e lint aprovado na execução relatada em 2026-10-21, após os testes adicionais de criptografia. Revalidar após novas alterações.
+- **Hospedagem:** Cloudflare Pages é a opção pretendida, mas ainda não foi integrada nem publicada.
 
 ## Decisões registradas
 
@@ -56,10 +59,11 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Pendências abertas
 
-1. Concluir validação de esquema, integração segura de importação e atomicidade; executar os testes restantes e benchmark de desempenho antes de liberar o backup criptografado.
-2. Implementar o scaffold e as funções principais do aplicativo; a fatia atual cobre somente o núcleo criptográfico isolado.
-3. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
-4. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
+1. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e o benchmark de desempenho antes de liberar o backup criptografado.
+2. Implementar e validar as funcionalidades restantes da especificação v1.19, incluindo persistência, histórico e versões, lixeira, modelos personalizados, importação/exportação e experiência PWA, conforme a sequência de implementação aprovada.
+3. Manter a documentação técnica e a matriz de testes sincronizadas com as alterações, distinguindo verificações executadas de cenários ainda pendentes.
+4. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+5. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 
 ## Como alterar uma decisão
 
@@ -71,4 +75,3 @@ Adicionar uma entrada com:
 - data e aprovação do usuário, quando necessária.
 
 Não apagar o histórico de decisões anteriores.
-

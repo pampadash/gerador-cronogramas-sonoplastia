@@ -2,118 +2,171 @@
 
 ## Estado atual
 
-- **Fase:** implementação inicial do núcleo criptográfico.
-- **Implementação:** parcial; ainda não há UI, integração de importação ou persistência.
-- **Testes executados:** nenhum confirmado nesta revisão. A suíte foi escrita, mas sua execução real ainda precisa ser feita no ambiente local do projeto.
-- **Regra de evidência:** nenhum teste pode ser marcado como aprovado sem execução real e registro do resultado.
+- **Especificação funcional:** versão 1.19, aprovada.
+- **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial e validação local de links de vídeo implementados.
+- **Suítes automatizadas configuradas:** criptografia, modelos oficiais, formatação para WhatsApp e validação de links de vídeo.
+- **Cobertura automatizada escrita:** 38 testes distribuídos em quatro arquivos. Essa contagem descreve os testes definidos, não garante por si só que a execução mais recente passou.
+- **Última execução relatada:** em 2026-10-21, após a inclusão dos testes adicionais de criptografia: 38 testes aprovados, 0 falhas; build aprovado; lint aprovado; `git diff --check` aprovado.
+- **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.19, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
 
-- **Não testado:** ainda não executado.
-- **Aprovado:** executado e todos os resultados esperados foram observados.
-- **Reprovado:** executado e pelo menos um resultado esperado falhou.
+- **Não testado:** não há execução confirmada para o cenário.
+- **Aprovado:** cenário executado e resultados esperados observados.
+- **Reprovado:** cenário executado e pelo menos um resultado esperado falhou.
 - **Bloqueado:** não foi possível executar por dependência ou ambiente indisponível; registrar o motivo.
+- **Parcial:** existe implementação ou cobertura para parte dos critérios, mas a área ou o conjunto de cenários ainda não foi integralmente validado.
+
+Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seus critérios foram executados.
 
 ## Plano por etapa
 
 | Etapa | Área | Verificações planejadas | Estado |
 | --- | --- | --- | --- |
-| T-01 | Fundação e compilação | Instalação de dependências, inicialização local, compilação e verificações configuradas. | Não testado |
-| T-02 | Formatação | Cabeçalho com três crases literais, asteriscos, símbolos, links, pontuação, linhas em branco e ausência de espaços extras no começo/fim. | Não testado |
-| T-03 | Hinos | Todas as quatro combinações de nome/identificador; de zero a três hinos congregacionais; ocultação da seção vazia. | Não testado |
-| T-04 | Mensagem musical | Música e responsável juntos, cada um isolado, link isolado, todos vazios, Regência e Cantor(a) do Dia vazios. | Não testado |
-| T-05 | Anúncios | Cada tipo de apresentação, nome vazio, lista sem itens e lista com muitos itens. | Não testado |
-| T-06 | Modelos oficiais | Ordem de blocos, valores protegidos, campos permitidos e impossibilidade de alterar a estrutura oficial. | Não testado |
+| T-01 | Fundação e compilação | Dependências, inicialização local, compilação e verificações configuradas. | Aprovado na última execução conhecida; revalidar |
+| T-02 | Formatação | Cabeçalho com três crases literais, asteriscos, símbolos, links, pontuação, linhas em branco e espaços extras no início/fim. | Parcial |
+| T-03 | Hinos | Combinações de nome/identificador; zero a três hinos congregacionais; ocultação de seções vazias. | Parcial |
+| T-04 | Mensagem musical | Música e responsável juntos ou isolados, link isolado, campos vazios, Regência e Cantor(a) do Dia. | Parcial |
+| T-05 | Anúncios | Tipos de apresentação, nome vazio, lista sem itens e lista extensa. | Parcial |
+| T-06 | Modelos oficiais | Ordem dos blocos, valores protegidos, campos e regras estruturais. | Parcial |
 | T-07 | Editor de texto livre | Preservação literal de espaços, links, símbolos, ordem e quebras de linha. | Não testado |
-| T-08 | Conversão | Reconhecimento completo, parcial e nulo; revisão; preservação de trechos não reconhecidos e do original. | Não testado |
-| T-09 | Modelos personalizados | Criar, duplicar, reordenar e editar blocos; verificar que modelos alterados não mudam cronogramas já existentes. | Não testado |
-| T-10 | Salvamento | Persistência de rascunhos, confirmação somente após gravação e tratamento de falhas. | Não testado |
-| T-11 | Finalização e versões | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação de versões e recuperação não destrutiva. | Não testado |
-| T-12 | Histórico e lixeira | Pesquisa, filtros, duplicação, exclusão, restauração, exclusão definitiva e bloqueio da exclusão individual de versão final. | Não testado |
-| T-13 | Backup JSON | Exportar, importar, validar arquivo inválido, detectar duplicados/conflitos e confirmar que análise não altera os dados. | Não testado |
-| T-14 | Backup criptografado | Senha correta/incorreta; ciphertext/IV/salt alterados ou truncados; envelope malformado, versão desconhecida, campos/tipos inválidos, arquivo excessivo e parâmetros KDF fora dos limites; payload inválido/IDs duplicados; portabilidade; ausência de senha/chave e dados privados fora do ciphertext; atomicidade em falhas; desempenho, acessibilidade e compatibilidade. Executar após implementação. | Não testado |
-| T-15 | PWA/offline | Preparação online, desligar internet, recarregar, fechar e reabrir; verificar recursos essenciais e atualizações. | Não testado |
-| T-16 | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, mensagens de erro e alternativa manual de cópia. | Não testado |
-| T-17 | Compatibilidade | Verificações nos navegadores e versões selecionados para suporte. | Não testado |
-| T-18 | Regressão | Reexecutar testes afetados após mudanças e confirmar que os critérios anteriormente aprovados continuam válidos. | Não testado |
+| T-08 | Conversão | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos. | Não testado |
+| T-09 | Modelos personalizados | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes. | Não testado |
+| T-10 | Salvamento | Persistência de rascunhos, confirmação após gravação e tratamento de falhas. | Não testado |
+| T-11 | Finalização e versões | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação e recuperação de versões. | Não testado |
+| T-12 | Histórico e lixeira | Pesquisa, filtros, duplicação, exclusão, restauração e proteção de versões finais. | Não testado |
+| T-13 | Backup JSON | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise. | Não testado |
+| T-14 | Backup criptografado | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial |
+| T-15 | PWA/offline | Preparação online, recarga offline, reabertura e atualização dos recursos. | Não testado |
+| T-16 | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual. | Não testado |
+| T-17 | Compatibilidade | Navegadores e versões definidos para suporte. | Não testado |
+| T-18 | Regressão | Reexecutar os testes afetados e confirmar a manutenção dos critérios anteriormente aprovados. | Parcial |
 
-## Execução registrada — núcleo criptográfico inicial
+Os estados acima descrevem a cobertura conhecida, não uma aprovação integral de cada área. Os resultados devem ser atualizados após novas execuções.
 
-- **Data:** 2026-10-19.
-- **Ambiente:** execução local pendente; não há evidência verificável de comando executado nesta etapa.
-- **Código testado:** `src/backup/crypto.ts` e `tests/backup/crypto.test.ts` na branch `feature/backup-criptografado`.
-- **Comando:** pendente de configuração do projeto local no VS Code.
-- **Resultado observado:** não executado / não verificado.
-- **Cobertura prevista na suíte escrita:** criptografar/restaurar payload fictício; ausência de conteúdo privado legível no envelope; senha incorreta; alteração de ciphertext, salt e IV; ciphertext truncado; base64 inválido; tamanhos de salt/IV incorretos; JSON malformado; tipo incorreto; campos extras fora da allowlist; versão desconhecida; iterações KDF fora do valor aceito; senha curta; payload acima de 16 MiB. Nenhum caso foi confirmado por execução nesta revisão.
-- **Limitação:** estes resultados não cobrem toda a matriz BT-01–BT-15, não validam schema de aplicação e não constituem auditoria de segurança.
+## Suítes automatizadas existentes
 
-### Estado individual desta execução
+| Arquivo | Quantidade de testes | Escopo conhecido |
+| --- | ---: | --- |
+| `tests/backup/crypto.test.ts` | 13 | Criptografia e descriptografia, senha incorreta, adulteração, envelope inválido, limites e campos criptográficos. |
+| `tests/formatter/whatsappFormatter.test.ts` | 12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias. |
+| `tests/templates/officialTemplates.test.ts` | 9 | Modelos de sábado e domingo, ordem e unicidade dos blocos, limites e valores protegidos. |
+| `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
+| **Total** | **38** | **Quatro arquivos de teste configurados no comando `npm test`.** |
 
-| Caso | Estado | Evidência / limite |
+Os testes acima cobrem funções específicas. Eles não substituem testes de interface, persistência, integração, importação real, acessibilidade ou compatibilidade.
+
+## Execução registrada — suíte automatizada
+
+- **Data da execução relatada:** 2026-10-21, após a inclusão dos testes adicionais de criptografia.
+- **Branch:** `feature/backup-criptografado`.
+- **Comando de testes:** `npm test`.
+- **Resultado relatado:** 38 testes aprovados, 0 falhas, nenhum cancelado ou ignorado.
+- **Build:** `npm run build` aprovado (código de saída 0).
+- **Lint:** `npm run lint` aprovado (código de saída 0).
+- **Verificação adicional:** `git diff --check -- README.md docs/DECISOES.md docs/TESTES.md docs/ARQUITETURA-TECNICA.md` aprovado (código de saída 0) na mesma revisão.
+- **Escopo:** testes automatizados das quatro suítes listadas acima. A aprovação não implica que todos os cenários da matriz estejam implementados ou aprovados.
+
+## Cobertura do núcleo criptográfico
+
+O arquivo `tests/backup/crypto.test.ts` contém 13 testes automatizados:
+
+1. Criptografar e restaurar um payload fictício com a senha correta, verificando propriedades do envelope e ausência de alguns valores privados legíveis no JSON externo.
+2. Rejeitar senha incorreta sem retornar o conteúdo em texto claro.
+3. Rejeitar adulteração do ciphertext.
+4. Rejeitar JSON malformado, envelope inválido, campos extras e versões ou parâmetros incompatíveis.
+5. Rejeitar senha curta e payload acima do limite de 16 MiB.
+6. Rejeitar alterações no salt e no IV, além de ciphertext truncado.
+7. Rejeitar base64 inválido e comprimentos incorretos de campos criptográficos.
+8. Rejeitar payloads que não podem ser representados em JSON, incluindo undefined, BigInt e referências circulares.
+9. Rejeitar senhas vazias, abaixo do mínimo e acima do limite permitido.
+10. Aceitar uma senha no comprimento mínimo permitido.
+11. Rejeitar versões incompatíveis do esquema do payload.
+12. Rejeitar envelopes serializados que ultrapassem o limite de entrada.
+13. Validar o envelope antes de serializá-lo.
+
+A suíte testa o módulo isoladamente. Ela não demonstra, por si só, que os dados de aplicação são validados integralmente, que a importação é atômica ou que nenhum dado é alterado em caso de falha. Também não constitui auditoria de segurança.
+
+### Estado individual da cobertura criptográfica
+
+| Área | Estado | Limite conhecido |
 | --- | --- | --- |
-| Núcleo: round-trip e texto privado fora do ciphertext | Não testado | Teste escrito; execução local pendente. |
-| Núcleo: senha incorreta | Não testado | Teste escrito; execução local pendente. |
-| Núcleo: ciphertext adulterado | Não testado | Teste escrito; execução local pendente. |
-| Núcleo: envelope malformado / versão / KDF | Não testado | Teste escrito; execução local pendente. |
-| Núcleo: senha curta / payload excessivo | Não testado | Teste escrito; execução local pendente. |\n| Núcleo: salt/IV adulterados, ciphertext truncado e codificação inválida | Não testado | Teste escrito; execução local pendente. |
-| BT-01–BT-15 como matriz completa | Não testado | Vários cenários e integração ainda não foram implementados ou executados. |
+| Criptografar e restaurar payload fictício | Parcial | Existe teste automatizado; revalidar execução recente. |
+| Senha incorreta | Parcial | Existe teste automatizado; não equivale a validar todo o fluxo de importação. |
+| Adulteração do ciphertext | Parcial | Existe teste automatizado. |
+| Envelope malformado e versão desconhecida | Parcial | Há cenários cobertos; a matriz completa continua pendente. |
+| Parâmetros KDF fora do valor aceito | Parcial | Há cenário de iterações incompatíveis; não equivale a testar todos os limites e entradas extremas. |
+| Senha curta e payload excessivo | Parcial | Existem testes unitários; outros limites e condições de ambiente permanecem pendentes. |
+| Salt, IV, ciphertext truncado e base64 | Parcial | Há cenários cobertos; falta validar toda a matriz prevista. |
+| Esquema de dados da aplicação | Não testado | O chamador ainda precisa validar o esquema antes da importação. |
+| Atomicidade da importação | Não testado | A integração e as falhas durante a gravação precisam ser testadas. |
+| Ausência de segredos em armazenamento e logs | Não testado | Exige verificação do fluxo integrado. |
+| Portabilidade entre navegadores/dispositivos | Não testado | Não há evidência registrada de teste cruzado. |
+| Desempenho em dispositivos modestos | Não testado | Benchmark pendente. |
+| Acessibilidade do fluxo criptografado | Não testado | Fluxo integrado e testes de acessibilidade pendentes. |
+| BT-01–BT-15 como matriz completa | Não testado | A suíte unitária não cobre todos os cenários de integração. |
 
 ## Registro por execução
 
-Para cada execução, registrar:
-- ID do teste e versão/commit testado;
-- data;
-- ambiente (sistema, navegador e versão quando relevante);
-- passos executados;
-- resultado esperado;
-- resultado observado;
+Para cada execução relevante, registrar:
+
+- ID do teste e versão ou commit avaliado;
+- data e ambiente;
+- comando ou passos executados;
+- resultado esperado e resultado observado;
 - estado;
 - evidência ou referência ao log;
-- defeitos e próximos passos.
+- defeitos identificados e próximos passos.
+
+Manter separadas as evidências da suíte automatizada e dos testes manuais.
 
 ## Segurança dos testes
 
-- Usar dados fictícios para testes de exclusão, restauração e conflitos.
+- Usar dados fictícios para exclusão, restauração, importação e conflitos.
 - Não usar dados pessoais reais desnecessários.
 - Não colocar senhas, tokens, chaves ou backups privados no repositório.
 - Não executar ações destrutivas sobre dados reais para validar fluxos.
 - Não marcar como aprovado com base apenas em leitura de código ou expectativa.
-- Testar a importação inválida em cópia/ambiente de teste e confirmar que os dados anteriores permanecem intactos.
+- Testar importação inválida em ambiente ou cópia de teste e confirmar que os dados anteriores permanecem intactos.
+- Não considerar a criptografia isolada como prova de segurança do backup completo.
+- Não publicar nem integrar serviços externos sem a autorização específica necessária.
 
 ## Regra de saída de etapa
 
-Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quando qualquer exceção estiver documentada e explicitamente aceita. Testes bloqueados ou reprovados devem ter causa e plano de resolução registrados.
+Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quando uma exceção estiver documentada e explicitamente aceita. Testes bloqueados ou reprovados devem ter causa e plano de resolução registrados. A conclusão de uma suíte unitária não libera automaticamente funcionalidades que dependam de integração, persistência, testes manuais ou revisão de segurança.
 
 ## Plano específico — backup criptografado
 
-**Estado:** implementação parcial do núcleo criptográfico; testes iniciais executados conforme o registro acima. Os casos BT-01–BT-15 como matriz completa continuam Não testado até execução individual.
+**Estado:** módulo criptográfico inicial implementado, com suíte unitária existente. A integração de importação/exportação, validação do esquema da aplicação e matriz completa de segurança continuam pendentes.
 
-### Sequência de implementação proposta
-1. Congelar o contrato do envelope versionado e os limites de tamanho/parâmetros aceitos.
-2. Implementar funções criptográficas isoladas usando exclusivamente Web Crypto API: derivação de chave, AES-GCM, serialização do envelope e validação de formato.
-3. Integrar exportação criptografada sem alterar o exportador JSON comum.
-4. Integrar importação com descriptografia, validação integral, prévia, detecção de conflitos e confirmação antes de gravar.
-5. Implementar mensagens de erro que não revelem detalhes sensíveis; não persistir senha/chave e não registrar conteúdo do backup.
-6. Executar testes unitários dos módulos criptográficos e de validação; usar fixtures artificiais, sem dados pessoais.
-7. Executar testes de integração e atomicidade, verificando que erros não alteram nenhum dado local.
-8. Testar portabilidade e desempenho nos navegadores e dispositivos-alvo; ajustar o parâmetro inicial da KDF antes de fixá-lo.
-9. Revisar segurança, acessibilidade e regressão; liberar apenas após aprovação dos critérios de saída.
+### Sequência de implementação
 
-### Casos de teste detalhados
-- **BT-01** Exportar backup fictício com senha válida; verificar envelope versionado e conteúdo privado não legível fora do ciphertext.
-- **BT-02** Importar com senha correta; confirmar restauração fiel de Unicode, links, ordem e quebras de linha.
-- **BT-03** Importar com senha incorreta; rejeitar e manter banco intacto.
-- **BT-04** Alterar um byte do ciphertext; rejeitar pela autenticação AES-GCM.
-- **BT-05** Truncar arquivo, IV, salt ou tag; rejeitar sem travar a interface.
-- **BT-06** Testar arquivo JSON inválido, versão desconhecida, campos obrigatórios ausentes, tipo incorreto e codificação inválida.
-- **BT-07** Testar parâmetros KDF não permitidos, contagem extrema de iterações e tamanho excessivo; rejeitar antes de operação cara.
-- **BT-08** Testar payload válido criptograficamente, mas inválido no esquema de dados; não importar.
-- **BT-09** Testar IDs duplicados e conflitos; mostrar prévia e exigir resolução/confirmar, nunca sobrescrever automaticamente.
-- **BT-10** Injetar falha antes/durante a aplicação da importação; confirmar atomicidade e preservação dos dados anteriores.
-- **BT-11** Verificar ausência de senha/chave em storage local, logs, URL, mensagens e arquivo exportado.
-- **BT-12** Exportar num navegador suportado e importar noutro dispositivo; confirmar interoperabilidade.
-- **BT-13** Medir tempo de derivação e memória em dispositivos modestos; confirmar experiência aceitável e registrar resultados.
-- **BT-14** Validar teclado, foco, rótulos, leitor de tela e aviso de senha irrecuperável.
-- **BT-15** Reexecutar testes do backup JSON comum e de importação/conflitos como regressão.
+1. Confirmar o contrato do envelope versionado e os limites aceitos.
+2. Manter funções criptográficas isoladas com Web Crypto API, derivação de chave, AES-GCM, serialização e validação do formato.
+3. Integrar a exportação criptografada sem alterar o exportador JSON comum.
+4. Integrar a importação com descriptografia, validação integral do esquema, prévia, detecção de conflitos e confirmação antes de gravar.
+5. Evitar mensagens que revelem detalhes sensíveis; não persistir senha ou chave nem registrar conteúdo do backup.
+6. Executar testes unitários criptográficos e de validação com dados artificiais.
+7. Executar testes de integração e atomicidade, verificando que falhas não alteram dados locais.
+8. Testar portabilidade e desempenho nos navegadores e dispositivos-alvo.
+9. Revisar segurança, acessibilidade e regressão antes de considerar a funcionalidade pronta.
 
-Nenhum caso será marcado como aprovado por inspeção ou expectativa: cada resultado exige execução real, ambiente, versão/commit e evidência.
+### Matriz de casos BT-01–BT-15
+
+- **BT-01:** exportar backup fictício com senha válida; verificar envelope versionado e ausência de conteúdo privado legível fora do ciphertext.
+- **BT-02:** importar com senha correta; confirmar restauração fiel de Unicode, links, ordem e quebras de linha.
+- **BT-03:** importar com senha incorreta; rejeitar e preservar os dados existentes.
+- **BT-04:** alterar o ciphertext; rejeitar pela autenticação AES-GCM.
+- **BT-05:** truncar arquivo, IV, salt ou tag; rejeitar sem travar a interface.
+- **BT-06:** rejeitar JSON inválido, versão desconhecida, campos ausentes, tipos incorretos e codificação inválida.
+- **BT-07:** rejeitar parâmetros KDF não permitidos, contagens extremas e arquivos excessivos antes de operações caras.
+- **BT-08:** rejeitar payload criptograficamente válido, mas inválido no esquema de dados da aplicação.
+- **BT-09:** detectar IDs duplicados e conflitos; mostrar prévia e exigir resolução sem sobrescrita automática.
+- **BT-10:** provocar falha antes ou durante a importação; confirmar atomicidade e preservação dos dados anteriores.
+- **BT-11:** verificar ausência de senha ou chave em armazenamento local, logs, URLs, mensagens e arquivo exportado.
+- **BT-12:** exportar em um navegador suportado e importar em outro dispositivo; confirmar interoperabilidade.
+- **BT-13:** medir tempo de derivação e memória em dispositivos modestos e registrar resultados.
+- **BT-14:** validar teclado, foco, rótulos, leitor de tela e aviso de senha irrecuperável.
+- **BT-15:** reexecutar os testes do backup JSON comum e dos fluxos de importação e conflitos como regressão.
+
+**Nenhum caso BT será considerado aprovado por inferência:** cada resultado exige execução real, ambiente, versão avaliada e evidência. Os testes unitários existentes representam cobertura parcial dessa matriz.

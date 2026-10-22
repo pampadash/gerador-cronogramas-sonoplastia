@@ -1,195 +1,255 @@
-# Arquitetura Técnica Inicial — Gerador de Cronogramas para Sonoplastia
+# Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
-- **Estado:** implementação inicial em andamento; o núcleo criptográfico do backup foi criado em branch isolada.
-- **Stack base escolhida:** React + Vite + TypeScript.
-- **Branch de referência:** `main`.
-- **Data:** 2026-10-19
-- **Direção visual aprovada:** A — Clean e funcional; azul; densidade equilibrada.
-- **Implementação:** núcleo de criptografia do backup implementado de forma isolada; interface, importador, armazenamento e scaffold completo ainda não implementados.
+- **Estado:** implementação inicial em andamento.
+- **Especificação funcional de referência:** v1.19, aprovada.
+- **Stack implementada:** React, Vite e TypeScript.
+- **Branch de trabalho:** `feature/backup-criptografado`.
+- **Data desta revisão documental:** 2026-10-21.
+- **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
+- **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
-## 1.1 Direção visual
+Este documento distingue a implementação existente das decisões arquiteturais e funcionalidades ainda planejadas. A especificação funcional aprovada e o histórico em `docs/DECISOES.md` continuam sendo as referências para requisitos e decisões.
 
-A interface seguirá a direção **Clean e funcional**, com azul como cor principal e densidade equilibrada. Usar hierarquia visual clara, cartões discretos, controles consistentes e layout responsivo. Priorizar a experiência móvel para revisar/copiar o resultado do WhatsApp; em desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. Esta orientação não define ainda valores exatos de design tokens nem escolhe Tailwind.
+## 1. Estado real da implementação
 
-## 1. Objetivo técnico
+### 1.1 Implementado
 
-Preparar um frontend estático, responsivo e local-first para editar e gerar cronogramas, mantendo os dados no navegador. A arquitetura deve suportar a evolução para PWA e uso offline sem exigir backend na primeira versão.
+- Scaffold da aplicação React + Vite + TypeScript.
+- Interface inicial com navegação, visão geral, criação, modelos, cronogramas e configurações.
+- Dois modelos oficiais: sábado e domingo.
+- Editor inicial de blocos, com campos de texto, hinos, mensagens musicais e anúncios.
+- Formatação do cronograma em texto para WhatsApp, com prévia e ação de copiar.
+- Validação local de URLs HTTP(S) para os campos de links de vídeo previstos.
+- Módulo criptográfico isolado em `src/backup/crypto.ts`.
+- Testes automatizados para criptografia, modelos oficiais, formatação e validação de URLs.
 
-## 2. Stack
+### 1.2 Ainda não implementado ou integrado
 
-| Camada | Escolha inicial | Observações |
-| --- | --- | --- |
-| UI | React | Componentes para formulários, blocos de cronograma, editores e prévia. |
-| Build/dev server | Vite | Servidor local de desenvolvimento e build estático. |
-| Tipagem | TypeScript | Tipos explícitos para cronogramas, modelos, versões e backups. |
-| Estilo | CSS modular ou CSS global organizado | Tailwind ainda não decidido; evitar dependência desnecessária antes do design. |
-| Persistência | IndexedDB | Dados estruturados e históricos locais. |
-| Preferências | localStorage | Apenas configurações pequenas, não o conteúdo principal. |
-| Testes | Escolher após scaffold | Priorizar testes unitários das regras de formatação e armazenamento; não registrar resultados antes de executar. |
-| PWA/offline | Service worker e cache | Implementar depois de a funcionalidade central estar estável. |
+- Persistência de cronogramas no IndexedDB.
+- Histórico, versões, finalização de cronogramas e lixeira.
+- Criação e edição de modelos personalizados.
+- Exportação e importação de backups pela interface.
+- Validação do esquema completo da aplicação durante a importação.
+- Prévia de importação, resolução de conflitos e aplicação atômica das alterações.
+- PWA, service worker e experiência offline validada.
+- Integração com hospedagem e publicação.
 
-## 3. Comparação preliminar de hospedagem (2026-10-19)
+A presença de telas ou controles de apresentação não significa que a funcionalidade correspondente esteja implementada. A interface informa explicitamente quando determinados recursos ainda estão em desenvolvimento.
 
-**Estado: Cloudflare Pages aprovado como hospedagem pretendida em 2026-10-19. Nenhuma conta foi conectada e nenhuma publicação foi realizada.**
+## 2. Stack e ferramentas
 
-| Plataforma | Adequação | Limites e observações relevantes |
-| --- | --- | --- |
-| Cloudflare Pages | Recomendação preliminar para o site estático e o repositório privado. | Plano Free: até 500 builds/mês, 1 build simultâneo, 20.000 arquivos por site e 25 MiB por arquivo. Requisições a assets estáticos são gratuitas e ilimitadas; funções dinâmicas seguem limites próprios. |
-| Netlify | Alternativa viável com deploy e prévias integrados. | Plano Free baseado em 300 créditos mensais com limite rígido; consumo depende das funcionalidades utilizadas. |
-| Vercel Hobby | Boa experiência para frameworks frontend. | Plano Hobby é restrito a uso pessoal/não comercial; revisar a adequação se a finalidade do projeto mudar. |
-| GitHub Pages | Simples para sites estáticos de repositórios públicos. | No GitHub Free, requer repositório público; limite flexível de 100 GB/mês de largura de banda. Não tornar o repositório público apenas para obter hospedagem. |
+| Camada | Implementação ou decisão |
+| --- | --- |
+| Interface | React |
+| Linguagem | TypeScript |
+| Desenvolvimento e build | Vite |
+| Estilização | CSS em `src/App.css` e `src/index.css` |
+| Modelos oficiais | `src/templates/officialTemplates.ts` |
+| Formatação | `src/formatter/whatsappFormatter.ts` |
+| Validação de links | `src/validation/videoUrl.ts` |
+| Criptografia | `src/backup/crypto.ts`, com Web Crypto API |
+| Testes | Test runner nativo do Node.js, via `node:test` |
+| Persistência futura | IndexedDB, ainda não integrado |
+| Preferências futuras | localStorage somente para configurações pequenas, conforme os requisitos |
+| PWA/offline | Planejado; ainda não validado |
 
-Fontes consultadas:
-- Cloudflare Pages: https://developers.cloudflare.com/pages/platform/limits/
-- Cloudflare static assets: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
-- Netlify: https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
-- Vercel Hobby: https://vercel.com/docs/plans/hobby
-- GitHub Pages: https://docs.github.com/pt/pages/getting-started-with-github-pages/github-pages-limits
+O projeto contém `package.json`, `package-lock.json`, configurações TypeScript, `vite.config.ts` e `eslint.config.js`. A instalação efetiva das dependências e os resultados de validação devem ser confirmados por execução local.
 
-**Decisão aprovada:** Cloudflare Pages é a hospedagem pretendida, por compatibilidade com repositório privado e hospedagem estática sem cobrança por requisição de asset estático. Isso não equivale a operação ilimitada: builds, arquivos, tamanho de arquivo e funções mantêm limites. A hospedagem não fornece backup dos dados locais do usuário.
+Não introduzir bibliotecas ou camadas arquiteturais antecipadamente sem necessidade demonstrada.
 
-**Limite de autorização:** o usuário aprovou somente registrar Cloudflare Pages como opção pretendida. Não conectar contas, conceder permissões, criar projeto, configurar deploy ou publicar sem autorização específica posterior.
+## 3. Estrutura atual do código
 
-## 4. Avaliação técnica do backup criptografado
+```text
+src/
+├── App.tsx
+├── App.css
+├── index.css
+├── main.tsx
+├── backup/
+│   └── crypto.ts
+├── formatter/
+│   └── whatsappFormatter.ts
+├── templates/
+│   └── officialTemplates.ts
+└── validation/
+    └── videoUrl.ts
 
-**Conclusão documental:** viável em princípio no navegador, sem enviar o conteúdo a um servidor, usando Web Crypto API em contexto seguro (HTTPS). Isso não é uma auditoria de segurança e não demonstra que o recurso já está seguro.
+tests/
+├── backup/
+│   └── crypto.test.ts
+├── formatter/
+│   └── whatsappFormatter.test.ts
+├── templates/
+│   └── officialTemplates.test.ts
+└── validation/
+    └── videoUrl.test.ts
+```
 
-Proposta para revisão antes da implementação:
-- Criptografar o payload JSON inteiro com AES-GCM de 256 bits.
-- Gerar um IV/nonce aleatório de 96 bits por operação de criptografia; nunca reutilizar um IV com a mesma chave.
-- Usar tag de autenticação de 128 bits para detectar senha incorreta e alterações no ciphertext.
-- Derivar a chave da senha por PBKDF2-HMAC-SHA-256, com salt aleatório de pelo menos 16 bytes. Usar 600.000 iterações como ponto inicial de avaliação, sujeito a benchmark de tempo e compatibilidade nos navegadores suportados.
-- Incluir no envelope versão do formato/esquema, identificadores dos algoritmos e parâmetros, salt, IV e ciphertext. Não incluir senha, chave derivada nem dados do cronograma fora do ciphertext.
-- Validar limites de tamanho, estrutura do envelope, versão e esquema após descriptografia, antes de importar qualquer registro.
-- Não guardar senha ou chave derivada em armazenamento local, logs, URL ou telemetria.
-- Exibir aviso claro: senha perdida não pode ser recuperada; manter uma cópia segura da senha é responsabilidade do usuário.
-- Manter JSON sem criptografia como opção independente, identificando-o claramente como não protegido por senha.
-- Testar senha incorreta, arquivo adulterado/truncado, payload inválido, restauração em outro dispositivo/navegador, desempenho, compatibilidade e garantia de que uma falha não altera dados existentes.
+Esta é a estrutura observada durante a revisão, não uma estrutura definitiva. Os módulos de persistência, domínio, importação e componentes reutilizáveis devem ser criados conforme as etapas aprovadas da implementação.
 
-Fontes técnicas de referência:
-- MDN Web Crypto API: https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API
-- MDN SubtleCrypto.encrypt (AES-GCM autenticado): https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt
-- MDN SubtleCrypto.deriveKey: https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey
-- OWASP Password Storage Cheat Sheet (parâmetros PBKDF2; orientação originalmente voltada à proteção de senhas): https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+`src/App.tsx` ainda concentra grande parte da interface. A extração gradual de componentes e funcionalidades pode reduzir o acoplamento, desde que preserve o comportamento validado.
 
-**Estado:** proposta técnica aprovada como base de planejamento (DEC-033) em 2026-10-19. Nenhuma rotina criptográfica foi codificada ou testada. O recurso não deve ser liberado até a conclusão dos testes definidos.
+## 4. Interface e fluxo atual
 
-### Plano de implementação do backup (ainda não iniciado)
+### 4.1 Navegação
 
-1. **Contrato e envelope:** definir um formato versionado com campos explícitos para tipo, versão do formato, versão do esquema de dados, KDF, hash, contagem de iterações, tamanho do salt, algoritmo de cifra, IV e ciphertext codificados. Rejeitar campos ausentes, tipos inesperados, parâmetros fora dos limites e versões não suportadas.
-2. **Criptografia isolada:** criar módulo sem dependência de UI, por exemplo `backup/crypto.ts`, com funções separadas para derivar chave, criptografar, descriptografar e validar envelope. Usar Web Crypto API; não implementar primitivas criptográficas próprias.
-3. **Serialização:** serializar somente o payload de backup necessário; cifrar o payload inteiro. Garantir que nomes, links, cronogramas e histórico não apareçam em metadados externos ao ciphertext.
-4. **Senha e experiência:** solicitar senha e confirmação na exportação; na importação solicitar senha sem persistir. Mostrar explicitamente que senha perdida não pode ser recuperada. Evitar incluir senha em logs, mensagens de erro, URL ou telemetria.
-5. **Descriptografia e validação:** primeiro validar envelope, limites de tamanho e parâmetros permitidos; depois descriptografar e validar o esquema, registros, IDs e invariantes; por último mostrar resumo de importação/conflitos e pedir confirmação. Nenhuma alteração deve ser aplicada antes da confirmação.
-6. **Integração com importador existente:** reutilizar o pipeline de importação/preview/resolução manual de conflitos do JSON comum; erros de autenticação, formato ou validação devem terminar sem alterar o banco local.
-7. **Compatibilidade e desempenho:** medir o tempo de derivação em navegadores-alvo e ajustar a configuração antes de fechar a implementação. Não reduzir parâmetros silenciosamente; versionar mudanças e validar limites ao importar.
-8. **Revisão e liberação:** revisar o diff, executar toda a suíte de testes, conferir que não há segredos nem dados de exemplo reais, e liberar o recurso apenas se todos os critérios obrigatórios passarem. Se a implementação não puder ser validada, manter somente o backup JSON comum.
+A interface contém cinco áreas: início, criação de cronograma, modelos, cronogramas e configurações/backup.
 
-### Plano detalhado de testes
+A navegação é controlada pelo estado React. O histórico e as configurações ainda são áreas de apresentação, não um sistema persistente de gerenciamento de dados.
 
-- **Criptografia correta:** exportar dados fictícios, verificar que o envelope não contém campos privados em texto claro e restaurar o conteúdo integral após fornecer a senha correta.
-- **Senha errada:** a descriptografia deve falhar com mensagem genérica e sem alterar qualquer dado.
-- **Integridade:** alterar, truncar ou corromper bytes do ciphertext/IV/salt e confirmar rejeição segura.
-- **Envelope hostil:** testar JSON malformado, versão desconhecida, campos ausentes, tipos errados, tamanho excessivo e parâmetros de KDF absurdos; rejeitar antes de consumir recursos excessivos.
-- **Validação do payload:** payload descriptografado com esquema inválido, IDs duplicados, versão de esquema não suportada ou templates oficiais adulterados deve ser rejeitado ou encaminhado ao fluxo de migração explicitamente definido; nunca sobrescrever automaticamente modelos oficiais.
-- **Atomicidade:** erros em qualquer fase não devem alterar rascunhos, versões, lixeira, preferências ou modelos existentes.
-- **Portabilidade:** exportar num navegador e importar noutro dispositivo/navegador suportado, verificando conteúdo, caracteres Unicode, links e quebras de linha.
-- **Privacidade:** verificar ausência de senha/chave em localStorage, IndexedDB, logs, URL e mensagens de erro; conteúdo de cronogramas não pode aparecer fora do ciphertext.
-- **Desempenho:** medir a derivação de chave em dispositivos modestos e confirmar que a interface permanece compreensível durante a operação; usar limite de tamanho para evitar travamentos.
-- **Regressão:** executar os testes de JSON comum, detecção de duplicados/conflitos, restauração e cópias de segurança para confirmar que o modo criptografado não altera os fluxos existentes.
-- **UX/acessibilidade:** validar rótulos, aviso de perda da senha, erros legíveis, teclado, leitor de tela e alternativa manual para salvar o arquivo.
+### 4.2 Editor e prévia
 
-Critério de saída: nenhum bug crítico de integridade/privacidade; todos os casos de rejeição não alteram dados; exportação/importação corretas em navegadores suportados; e revisão técnica concluída. Todos os testes permanecem **Não testado** até execução real.
+O fluxo implementado permite:
 
-## 5. Limites de arquitetura
+1. Selecionar o modelo oficial de sábado ou domingo.
+2. Informar a data.
+3. Editar os campos disponíveis.
+4. Adicionar ou remover itens repetíveis dentro dos limites definidos pela interface.
+5. Omitir determinados blocos da cópia, quando permitido.
+6. Visualizar o texto formatado.
+7. Copiar a prévia para a área de transferência.
 
-- Nenhum servidor de aplicação ou banco de dados remoto na primeira versão.
-- Nenhuma API de IA, sincronização automática ou envio automático ao WhatsApp.
-- Não armazenar segredos no código, no repositório ou em arquivos de exemplo.
-- Não carregar dependências críticas exclusivamente por CDN.
-- O armazenamento local não equivale a criptografia.
-- A criptografia de backup é um recurso opcional condicionado à revisão e validação técnica.
-- A publicação e a escolha de hospedagem ficam fora desta etapa e exigem aprovação separada.
+O conteúdo do editor permanece no estado da interface. Não há salvamento automático persistente. O usuário deve copiar o texto antes de sair da tela.
 
-## 6. Domínio e modelos de dados previstos
+### 4.3 Validação de links
 
-As estruturas serão definidas e testadas antes da implementação das telas:
-- **Schedule:** identidade estável, nome, data, tipo e referências a versões.
-- **ScheduleVersion:** identidade única, conteúdo/estrutura, estado de rascunho ou finalizado, data de criação e origem.
-- **ScheduleTemplate:** identidade, tipo oficial ou personalizado, estrutura e regras dos campos.
-- **TrashEntry:** cronograma removido e metadados necessários para restauração.
-- **BackupEnvelope:** versão do esquema, metadados e registros exportados; conteúdo criptografado apenas se o modo protegido for usado.
+`src/validation/videoUrl.ts` verifica localmente se o valor corresponde a uma URL absoluta com protocolo HTTP ou HTTPS e hostname.
 
-Estes são conceitos iniciais, não interfaces TypeScript finais. Os campos concretos dependerão do fechamento da especificação.
+A validação não consulta o destino, não comprova que o vídeo existe e não verifica sua disponibilidade. Ela não faz requisições externas.
 
-## 7. Separação recomendada de módulos
+Os avisos dos campos de vídeo não bloqueiam a edição nem a geração da prévia. Portanto, a interface ainda não garante que todos os links estejam preenchidos e válidos antes do compartilhamento.
 
-Proposta inicial, sujeita à estrutura do projeto após o scaffold:
-- `domain/`: tipos, regras e validações sem dependência de UI.
-- `templates/`: modelos oficiais e modelos personalizados.
-- `formatting/`: geração de texto literal para WhatsApp.
-- `storage/`: IndexedDB, migrações e tratamento de falhas.
-- `backup/`: exportação, importação, validação e eventual criptografia.
-- `components/`: elementos reutilizáveis da interface.
-- `features/`: editor, histórico, modelos e configurações.
-- `tests/`: testes automatizados das regras e casos de regressão.
+## 5. Arquitetura pretendida
 
-Não criar todos os módulos antecipadamente se ainda não houver necessidade; a estrutura deve crescer por etapa e manter responsabilidade clara.
+A evolução deve seguir a sequência funcional aprovada, sem antecipar toda a arquitetura:
 
-## 8. Falhas e integridade de dados
+1. Consolidar modelos oficiais, regras de campos e formatação.
+2. Evoluir editores, modelos personalizados e conversão revisável.
+3. Implementar persistência, histórico, versões e lixeira.
+4. Integrar exportação, importação, validação e criptografia de backups.
+5. Implementar e validar PWA, offline, acessibilidade, responsividade e regressões.
 
-- Toda gravação deve tratar erros de armazenamento.
-- A interface só confirma salvamento após sucesso real.
-- A importação deve validar e preparar alterações antes de aplicar.
-- Conflitos devem ser apresentados para resolução manual.
-- Operações destrutivas exigem confirmação e devem ser cobertas por testes.
-- Rascunho, versão final, restauração e lixeira devem ser operações distintas.
-- Migrações de dados locais devem preservar compatibilidade quando o esquema mudar.
+### 5.1 Persistência local
 
-## 9. Estratégia de testes
+O IndexedDB é a opção prevista para armazenar estruturas, cronogramas, versões e itens da lixeira. O localStorage poderá ser usado para pequenas preferências.
 
-Primeiro testar regras puras e previsíveis:
-1. Formatação literal e regras de campos vazios.
-2. Modelos oficiais e campos protegidos.
-3. Criação de rascunhos, finalização e versões.
-4. Serialização, validação e importação de backups.
-5. Persistência local e comportamento diante de falhas.
-6. Interface, responsividade, acessibilidade e modo offline.
+Essa arquitetura ainda precisa ser implementada. Até sua conclusão, não afirmar que os dados da aplicação são salvos automaticamente no dispositivo.
 
-Todos os testes estão **Não testados** até execução real. O arquivo `docs/TESTES.md` é a fonte do plano e do registro de resultados.
+A implementação futura deve considerar falhas de gravação, migrações, integridade referencial, recuperação e limites de armazenamento do navegador.
 
-## 10. Critérios para começar a implementação funcional
+### 5.2 Separação de responsabilidades
 
-Antes de implementar as regras de cronograma:
-- Validar a classificação de cada bloco oficial como fixo, obrigatório, editável ou opcional.
-- Fechar as regras de campos vazios e de finalização.
-- Definir a direção visual mínima para a primeira interface.
-- Preparar o ambiente local e confirmar que instalação, servidor e build funcionam.
-- Registrar as evidências no plano de testes.
+A separação pode evoluir gradualmente para módulos de domínio, persistência, funcionalidades e componentes compartilhados. Os diretórios e contratos definitivos devem ser estabelecidos conforme as necessidades reais do código.
 
-## 11. Implementação em andamento — 2026-10-19
+Regras de negócio, validações e formatação devem permanecer testáveis sem depender da interface quando isso for viável.
 
-O usuário autorizou iniciar a implementação após a revisão do plano detalhado. O trabalho está isolado na branch `feature/backup-criptografado`; não foi integrado à `main` nem publicado.
+## 6. Backup criptografado
 
-### Entregue nesta primeira fatia
-- `src/backup/crypto.ts`: módulo isolado com Web Crypto API, AES-GCM-256, IV aleatório de 96 bits, tag de 128 bits, PBKDF2-HMAC-SHA-256 com 600.000 iterações e salt aleatório de 16 bytes.
-- Envelope versionado com validação de algoritmo, versão, tipos, lista estrita de campos, parâmetros e limites antes da derivação da chave.
-- Limite de 16 MiB para payload em claro, 24 MiB para envelope e senha de 12 a 1.024 caracteres.
-- Erros genéricos de descriptografia para senha incorreta ou arquivo adulterado.
-- Suíte inicial escrita em `tests/backup/crypto.test.ts`; execução local ainda não verificada.
-- Nenhum `package.json` foi mantido: o scaffold e a configuração do projeto devem ser preparados no ambiente local do usuário, no VS Code.
+### 6.1 Implementação existente
 
-### Limites conhecidos desta fatia
-- Ainda não existe UI de exportação/importação nem integração com IndexedDB ou com o pipeline de conflitos.
-- O payload descriptografado ainda precisa passar por validação de esquema de aplicação antes de qualquer importação.
-- 600.000 iterações é parâmetro inicial, não valor validado em dispositivos modestos; o benchmark continua pendente.
-- O projeto ainda não tem o scaffold completo React + Vite + TypeScript, build de aplicação ou PWA.
-- Os testes executados cobrem apenas um subconjunto dos casos descritos em `docs/TESTES.md`; não equivalem a auditoria de segurança.
+O módulo `src/backup/crypto.ts` contém uma implementação criptográfica isolada que utiliza a Web Crypto API:
 
-### Próximas etapas
-1. Ampliar testes de limites, adulteração de salt/IV e payload inválido.
-2. Implementar validação de esquema de backup e integração com o fluxo de prévia/conflitos, garantindo atomicidade.
-3. Preparar o scaffold de aplicação e ligar a funcionalidade à UI sem alterar o backup JSON comum.
-4. Executar benchmark e testes de compatibilidade, acessibilidade e regressão.
+- AES-GCM com chave de 256 bits.
+- IV aleatório de 12 bytes.
+- Tag de autenticação de 128 bits.
+- PBKDF2 com HMAC-SHA-256 e 600.000 iterações.
+- Salt aleatório de 16 bytes.
+- Senha entre 12 e 1.024 caracteres.
+- Limite de 16 MiB para o payload em claro.
+- Limite de 24 MiB para o envelope.
+- Envelope versionado, com validação estrita dos campos, parâmetros e tamanhos suportados.
 
-Nenhuma hospedagem será configurada nesta etapa.
+Os parâmetros implementados não devem ser tratados como garantia de segurança ou compatibilidade universal. O benchmark em dispositivos modestos e a revisão de segurança permanecem pendentes.
+
+### 6.2 Limites da implementação
+
+O módulo não está conectado à interface de configurações, a um fluxo de exportação/importação ou a um banco local.
+
+A descriptografia produz dados que ainda precisam passar pela validação do esquema da aplicação. A validação do envelope criptográfico, por si só, não torna o payload válido para importação.
+
+Antes de liberar o recurso, será necessário implementar e testar:
+
+- Validação integral do esquema e das invariantes dos registros.
+- Prévia dos dados a importar e resolução explícita de conflitos.
+- Garantia de que falhas não alterem dados existentes.
+- Tratamento seguro de senha incorreta, arquivos adulterados e dados inválidos.
+- Privacidade de senha, chave derivada e conteúdo dos cronogramas.
+- Compatibilidade entre navegadores e dispositivos suportados.
+- Desempenho, acessibilidade e regressões.
+
+Não considerar o backup criptografado pronto para uso em produção até a conclusão das verificações e da revisão técnica. A existência de testes unitários não substitui testes integrados nem uma auditoria de segurança.
+
+## 7. Estratégia de testes e validação
+
+O script de testes configurado utiliza os seguintes arquivos:
+
+| Suíte | Testes definidos |
+| --- | ---: |
+| `tests/backup/crypto.test.ts` | 13 |
+| `tests/formatter/whatsappFormatter.test.ts` | 12 |
+| `tests/templates/officialTemplates.test.ts` | 9 |
+| `tests/validation/videoUrl.test.ts` | 4 |
+| **Total** | **38** |
+
+Em 2026-10-21, após a inclusão dos testes adicionais de criptografia, foram executados novamente os testes, o build, o lint e a verificação de whitespace. O resultado observado foi: 38 testes aprovados (0 falhas), build aprovado, lint aprovado e `git diff --check` aprovado. Essa execução não valida a matriz funcional completa nem substitui testes de integração ou revisão de segurança.
+
+A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes os testes integrados de persistência, importação, atomicidade, PWA, acessibilidade e compatibilidade.
+
+Comandos de validação local:
+
+```powershell
+npm test
+npm run build
+npm run lint
+```
+
+Registrar somente resultados realmente observados. O plano detalhado e o estado dos casos de teste estão em `docs/TESTES.md`.
+
+## 8. Integridade e tratamento de falhas
+
+As futuras operações de gravação devem confirmar sucesso somente depois da conclusão efetiva da persistência.
+
+A importação deve validar e preparar as alterações antes de modificar os dados existentes. Conflitos precisam de resolução explícita; erros em qualquer fase não devem causar perda ou sobrescrita silenciosa.
+
+Rascunhos, versões finalizadas, restauração da lixeira e importação devem ter responsabilidades distintas. Migrações precisam preservar a compatibilidade dos dados já armazenados.
+
+Esses requisitos são critérios arquiteturais para implementação e testes, não garantias já fornecidas pelo código atual.
+
+## 9. Privacidade e segurança
+
+- Priorizar o armazenamento local, conforme a especificação aprovada.
+- Não introduzir envio automático de cronogramas, sincronização remota ou APIs de IA no escopo inicial.
+- Não incluir senhas, chaves ou segredos no código, nos logs ou em arquivos versionados.
+- Não tratar armazenamento local como backup ou como proteção criptográfica.
+- Não considerar criptografia isolada suficiente para validar a segurança de uma importação.
+- Solicitar autorização antes de integrar serviços externos, transmitir dados, publicar ou alterar a visibilidade do repositório.
+
+A hospedagem estática não fornece backup dos dados locais dos usuários.
+
+## 10. Hospedagem e publicação
+
+Cloudflare Pages permanece como opção pretendida para a futura hospedagem estática. Nenhuma conta foi conectada, nenhum projeto foi configurado e nenhuma publicação foi autorizada nesta etapa.
+
+Antes de qualquer implantação, será necessário revisar os limites atuais do serviço, a compatibilidade do projeto, as configurações de build e as implicações de privacidade. A autorização para registrar uma preferência de hospedagem não autoriza a integração ou publicação.
+
+## 11. Referências do projeto
+
+- Especificação funcional aprovada: `docs/ESPECIFICACAO-FUNCIONAL.md`.
+- Histórico de decisões: `docs/DECISOES.md`.
+- Plano e resultados de testes: `docs/TESTES.md`.
+- Estado geral e comandos de desenvolvimento: `README.md`.
+
+As decisões históricas devem ser preservadas. Mudanças de arquitetura que afetem requisitos, segurança, dados ou infraestrutura devem ser registradas em `docs/DECISOES.md`, com os motivos e impactos correspondentes.
+
+## 12. Critérios para avançar
+
+Antes de considerar uma etapa concluída:
+
+1. Conferir o comportamento contra a especificação funcional aprovada.
+2. Implementar testes adequados ao escopo da etapa.
+3. Executar os testes, o build e o lint aplicáveis.
+4. Revisar o diff e preservar cópias de segurança necessárias.
+5. Atualizar a documentação com o estado efetivamente verificado.
+6. Obter aprovação antes de commits, mudanças de infraestrutura, transmissão de dados ou publicação, quando aplicável.
+
+**Estado final desta revisão:** documentação alinhada à estrutura de código observada; funcionalidades ainda planejadas continuam explicitamente identificadas como pendentes.

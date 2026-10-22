@@ -1,0 +1,171 @@
+
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { officialTemplates } from '../../src/templates/officialTemplates.ts'
+
+const saturday = officialTemplates.saturday
+const sunday = officialTemplates.sunday
+
+const saturdayIds = [
+  'pre-moments-1',
+  'congregational-hymns-sabbath-school',
+  'opening-hymn-sabbath-school',
+  'opening-prayer',
+  'world-mission-report',
+  'musical-message-1',
+  'lesson-study',
+  'closing-hymn-sabbath-school',
+  'announcements',
+  'pre-moments-2',
+  'congregational-hymns-worship',
+  'opening-hymn-worship',
+  'intercessory-prayer',
+  'prove-and-see',
+  'tithes-and-offerings',
+  'musical-message-2',
+  'sermon',
+  'closing-hymn-worship',
+  'closing-prayer',
+  'exit-music',
+  'conductor',
+  'singer-of-the-day',
+]
+
+const sundayIds = [
+  'pre-moments',
+  'congregational-hymns',
+  'opening-hymn',
+  'opening-intercessory-prayer',
+  'last-year-prove-and-see',
+  'tithes-and-offerings',
+  'musical-message',
+  'sermon',
+  'closing-hymn',
+  'closing-prayer',
+  'exit-music',
+  'conductor',
+  'singer-of-the-day',
+]
+
+test('defines Saturday and Sunday official templates', () => {
+  assert.equal(saturday.id, 'saturday')
+  assert.equal(sunday.id, 'sunday')
+  assert.equal(saturday.blocks.length, 22)
+  assert.equal(sunday.blocks.length, 13)
+})
+
+test('preserves the exact official block order', () => {
+  assert.deepEqual(
+    saturday.blocks.map((block) => block.id),
+    saturdayIds,
+  )
+
+  assert.deepEqual(
+    sunday.blocks.map((block) => block.id),
+    sundayIds,
+  )
+})
+
+test('keeps every block ID unique within each template', () => {
+  for (const template of [saturday, sunday]) {
+    const ids = template.blocks.map((block) => block.id)
+
+    assert.equal(new Set(ids).size, ids.length)
+  }
+})
+
+test('limits optional congregational hymn groups to three items', () => {
+  const groups = [
+    saturday.blocks.find(
+      (block) => block.id === 'congregational-hymns-sabbath-school',
+    ),
+    saturday.blocks.find(
+      (block) => block.id === 'congregational-hymns-worship',
+    ),
+    sunday.blocks.find(
+      (block) => block.id === 'congregational-hymns',
+    ),
+  ]
+
+  for (const group of groups) {
+    assert.ok(group)
+    assert.equal(group.kind, 'hymn-group')
+    assert.equal(group.required, false)
+    assert.equal(group.maxItems, 3)
+  }
+})
+
+test('keeps required hymns and musical messages in the official templates', () => {
+  for (const template of [saturday, sunday]) {
+    for (const block of template.blocks) {
+      if (block.kind === 'hymn' || block.kind === 'music-message') {
+        assert.equal(block.required, true, `${template.id}: ${block.id}`)
+      }
+    }
+  }
+})
+
+test('preserves required announcements and their default presentation type', () => {
+  const announcements = saturday.blocks.find(
+    (block) => block.id === 'announcements',
+  )
+
+  assert.ok(announcements)
+  assert.equal(announcements.kind, 'announcements')
+  assert.equal(announcements.required, true)
+
+  assert.deepEqual(
+    announcements.fields?.map((field) => ({
+      id: field.id,
+      required: field.required,
+      defaultValue: field.defaultValue,
+    })),
+    [
+      { id: 'name', required: false, defaultValue: undefined },
+      { id: 'type', required: false, defaultValue: 'Indefinido' },
+    ],
+  )
+})
+
+test('protects the offering and exit-music values in both templates', () => {
+  for (const template of [saturday, sunday]) {
+    const offerings = template.blocks.find(
+      (block) => block.id === 'tithes-and-offerings',
+    )
+    const exitMusic = template.blocks.find(
+      (block) => block.id === 'exit-music',
+    )
+
+    assert.ok(offerings)
+    assert.ok(exitMusic)
+
+    assert.equal(offerings.kind, 'fixed')
+    assert.deepEqual(offerings.protectedValues, ['Quero Ofertar'])
+
+    assert.equal(exitMusic.kind, 'fixed')
+    assert.deepEqual(exitMusic.protectedValues, ['Permaneça Em Mim'])
+  }
+})
+
+test('allows removing only the optional second pre-moments block in a copy', () => {
+  const block = saturday.blocks.find(
+    (item) => item.id === 'pre-moments-2',
+  )
+
+  assert.ok(block)
+  assert.equal(block.kind, 'fixed')
+  assert.equal(block.required, false)
+  assert.equal(block.removableInCopy, true)
+})
+
+test('uses Indefinido as the default for conductor and singer fields', () => {
+  for (const template of [saturday, sunday]) {
+    for (const id of ['conductor', 'singer-of-the-day']) {
+      const block = template.blocks.find((item) => item.id === id)
+
+      assert.ok(block, `${template.id}: ${id}`)
+      assert.equal(block.required, true)
+      assert.equal(block.fields?.[0]?.defaultValue, 'Indefinido')
+    }
+  }
+})

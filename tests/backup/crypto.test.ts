@@ -66,3 +66,92 @@ test("rejects invalid base64 and malformed cryptographic field lengths", async (
   await assert.rejects(() => decryptBackup({ ...envelope, cipher: { ...envelope.cipher, iv: "AA==" } }, password), { code: "INVALID_ENVELOPE" });
   await assert.rejects(() => decryptBackup({ ...envelope, kdf: { ...envelope.kdf, salt: "AA==" } }, password), { code: "INVALID_ENVELOPE" });
 });
+
+
+test("rejects payloads that cannot be represented as JSON", async () => {
+  await assert.rejects(
+    () => encryptBackup(undefined, password),
+    { code: "INVALID_PAYLOAD" },
+  );
+
+  await assert.rejects(
+    () => encryptBackup(123n, password),
+    { code: "INVALID_PAYLOAD" },
+  );
+
+  const circular: { self?: unknown } = {};
+  circular.self = circular;
+
+  await assert.rejects(
+    () => encryptBackup(circular, password),
+    { code: "INVALID_PAYLOAD" },
+  );
+});
+
+test("rejects empty, too-short, and over-limit passwords", async () => {
+  await assert.rejects(
+    () => encryptBackup(fixture, ""),
+    { code: "INVALID_PASSWORD" },
+  );
+
+  await assert.rejects(
+    () => encryptBackup(fixture, "12345678901"),
+    { code: "INVALID_PASSWORD" },
+  );
+
+  await assert.rejects(
+    () => encryptBackup(fixture, "a".repeat(1025)),
+    { code: "INVALID_PASSWORD" },
+  );
+});
+
+test("accepts a password at the minimum length", async () => {
+  const boundaryPassword = "a".repeat(12);
+  const envelope = await encryptBackup(fixture, boundaryPassword);
+
+  assert.deepEqual(
+    await decryptBackup(envelope, boundaryPassword),
+    fixture,
+  );
+});
+
+test("rejects unsupported payload schema versions", async () => {
+  const envelope = await encryptBackup(fixture, password);
+
+  await assert.rejects(
+    () => decryptBackup(
+      { ...envelope, payloadSchemaVersion: 999 },
+      password,
+    ),
+    { code: "UNSUPPORTED_VERSION" },
+  );
+});
+
+test("rejects serialized envelopes that exceed the input limit", async () => {
+  const oversizedInput = " ".repeat(24 * 1024 * 1024 + 1);
+
+  await assert.rejects(
+    () => decryptBackup(oversizedInput, password),
+    { code: "INVALID_ENVELOPE" },
+  );
+});
+
+test("validates envelopes before serializing them", async () => {
+  const envelope = await encryptBackup(fixture, password);
+
+  assert.throws(
+    () => serializeEncryptedBackup({
+      ...envelope,
+      unexpectedField: true,
+    } as never),
+    { code: "INVALID_ENVELOPE" },
+  );
+
+  assert.throws(
+    () => serializeEncryptedBackup({
+      ...envelope,
+      formatVersion: 999,
+    } as never),
+    { code: "UNSUPPORTED_VERSION" },
+  );
+});
