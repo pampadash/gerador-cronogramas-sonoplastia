@@ -3,10 +3,10 @@
 ## Estado atual
 
 - **Especificação funcional:** versão 1.19, aprovada.
-- **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial e validação local de links de vídeo implementados.
-- **Suítes automatizadas configuradas:** criptografia, modelos oficiais, formatação para WhatsApp e validação de links de vídeo.
-- **Cobertura automatizada escrita:** 38 testes distribuídos em quatro arquivos. Essa contagem descreve os testes definidos, não garante por si só que a execução mais recente passou.
-- **Última execução relatada:** em 2026-10-21, após a inclusão dos testes adicionais de criptografia: 38 testes aprovados, 0 falhas; build aprovado; lint aprovado; `git diff --check` aprovado.
+- **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
+- **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp e validação de links de vídeo.
+- **Cobertura automatizada escrita:** 63 testes distribuídos em cinco arquivos. A execução registrada em 2026-10-22 aprovou os 63 testes; essa evidência não valida os fluxos integrados ainda pendentes.
+- **Última execução relatada:** em 2026-10-22, `npm test` aprovou 63 testes, sem falhas, cancelamentos ou ignorados; `npm run build` e `npm run lint` também foram aprovados.
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.19, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
@@ -21,38 +21,39 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 
 ## Plano por etapa
 
-| Etapa | Área | Verificações planejadas | Estado |
-| --- | --- | --- | --- |
-| T-01 | Fundação e compilação | Dependências, inicialização local, compilação e verificações configuradas. | Aprovado na última execução conhecida; revalidar |
-| T-02 | Formatação | Cabeçalho com três crases literais, asteriscos, símbolos, links, pontuação, linhas em branco e espaços extras no início/fim. | Parcial |
-| T-03 | Hinos | Combinações de nome/identificador; zero a três hinos congregacionais; ocultação de seções vazias. | Parcial |
-| T-04 | Mensagem musical | Música e responsável juntos ou isolados, link isolado, campos vazios, Regência e Cantor(a) do Dia. | Parcial |
-| T-05 | Anúncios | Tipos de apresentação, nome vazio, lista sem itens e lista extensa. | Parcial |
-| T-06 | Modelos oficiais | Ordem dos blocos, valores protegidos, campos e regras estruturais. | Parcial |
-| T-07 | Editor de texto livre | Preservação literal de espaços, links, símbolos, ordem e quebras de linha. | Não testado |
-| T-08 | Conversão | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos. | Não testado |
-| T-09 | Modelos personalizados | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes. | Não testado |
-| T-10 | Salvamento | Persistência de rascunhos, confirmação após gravação e tratamento de falhas. | Não testado |
-| T-11 | Finalização e versões | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação e recuperação de versões. | Não testado |
-| T-12 | Histórico e lixeira | Pesquisa, filtros, duplicação, exclusão, restauração e proteção de versões finais. | Não testado |
-| T-13 | Backup JSON | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise. | Não testado |
-| T-14 | Backup criptografado | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial |
-| T-15 | PWA/offline | Preparação online, recarga offline, reabertura e atualização dos recursos. | Não testado |
-| T-16 | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual. | Não testado |
-| T-17 | Compatibilidade | Navegadores e versões definidos para suporte. | Não testado |
-| T-18 | Regressão | Reexecutar os testes afetados e confirmar a manutenção dos critérios anteriormente aprovados. | Parcial |
+| Etapa | Área                            | Verificações planejadas                                                                                                                      | Estado                                           |
+| ----- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| T-01  | Fundação e compilação           | Dependências, inicialização local, compilação e verificações configuradas.                                                                   | Aprovado na última execução conhecida; revalidar |
+| T-02  | Formatação                      | Cabeçalho com três crases literais, asteriscos, símbolos, links, pontuação, linhas em branco e espaços extras no início/fim.                 | Parcial                                          |
+| T-03  | Hinos                           | Combinações de nome/identificador; zero a três hinos congregacionais; ocultação de seções vazias.                                            | Parcial                                          |
+| T-04  | Mensagem musical                | Música e responsável juntos ou isolados, link isolado, campos vazios, Regência e Cantor(a) do Dia.                                           | Parcial                                          |
+| T-05  | Anúncios                        | Tipos de apresentação, nome vazio, lista sem itens e lista extensa.                                                                          | Parcial                                          |
+| T-06  | Modelos oficiais                | Ordem dos blocos, valores protegidos, campos e regras estruturais.                                                                           | Parcial                                          |
+| T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Não testado                                      |
+| T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Não testado                                      |
+| T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Não testado                                      |
+| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Não testado                                      |
+| T-11  | Finalização e versões           | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação e recuperação de versões.                                        | Não testado                                      |
+| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e proteção de versões finais.                                                           | Não testado                                      |
+| T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
+| T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
+| T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
+| T-16  | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual.                                                          | Não testado                                      |
+| T-17  | Compatibilidade                 | Navegadores e versões definidos para suporte.                                                                                                | Não testado                                      |
+| T-18  | Regressão                       | Reexecutar os testes afetados e confirmar a manutenção dos critérios anteriormente aprovados.                                                | Parcial                                          |
 
 Os estados acima descrevem a cobertura conhecida, não uma aprovação integral de cada área. Os resultados devem ser atualizados após novas execuções.
 
 ## Suítes automatizadas existentes
 
-| Arquivo | Quantidade de testes | Escopo conhecido |
-| --- | ---: | --- |
-| `tests/backup/crypto.test.ts` | 13 | Criptografia e descriptografia, senha incorreta, adulteração, envelope inválido, limites e campos criptográficos. |
-| `tests/formatter/whatsappFormatter.test.ts` | 12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias. |
-| `tests/templates/officialTemplates.test.ts` | 9 | Modelos de sábado e domingo, ordem e unicidade dos blocos, limites e valores protegidos. |
-| `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| **Total** | **38** | **Quatro arquivos de teste configurados no comando `npm test`.** |
+| Arquivo                                     | Quantidade de testes | Escopo conhecido                                                                                                  |
+| ------------------------------------------- | -------------------: | ----------------------------------------------------------------------------------------------------------------- |
+| `tests/backup/crypto.test.ts`               |                   14 | Criptografia e descriptografia, senha incorreta, adulteração, envelope inválido, limites e campos criptográficos. |
+| `tests/backup/backupValidator.test.ts`      |                   24 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup.                                      |
+| `tests/formatter/whatsappFormatter.test.ts` |                   12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias.              |
+| `tests/templates/officialTemplates.test.ts` |                    9 | Modelos de sábado e domingo, ordem e unicidade dos blocos, limites e valores protegidos.                          |
+| `tests/validation/videoUrl.test.ts`         |                    4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos.                                   |
+| **Total**                                   |               **63** | **Cinco arquivos de teste configurados no comando `npm test`.**                                                   |
 
 Os testes acima cobrem funções específicas. Eles não substituem testes de interface, persistência, integração, importação real, acessibilidade ou compatibilidade.
 
@@ -69,7 +70,7 @@ Os testes acima cobrem funções específicas. Eles não substituem testes de in
 
 ## Cobertura do núcleo criptográfico
 
-O arquivo `tests/backup/crypto.test.ts` contém 13 testes automatizados:
+O arquivo `tests/backup/crypto.test.ts` contém 14 testes automatizados:
 
 1. Criptografar e restaurar um payload fictício com a senha correta, verificando propriedades do envelope e ausência de alguns valores privados legíveis no JSON externo.
 2. Rejeitar senha incorreta sem retornar o conteúdo em texto claro.
@@ -89,22 +90,22 @@ A suíte testa o módulo isoladamente. Ela não demonstra, por si só, que os da
 
 ### Estado individual da cobertura criptográfica
 
-| Área | Estado | Limite conhecido |
-| --- | --- | --- |
-| Criptografar e restaurar payload fictício | Parcial | Existe teste automatizado; revalidar execução recente. |
-| Senha incorreta | Parcial | Existe teste automatizado; não equivale a validar todo o fluxo de importação. |
-| Adulteração do ciphertext | Parcial | Existe teste automatizado. |
-| Envelope malformado e versão desconhecida | Parcial | Há cenários cobertos; a matriz completa continua pendente. |
-| Parâmetros KDF fora do valor aceito | Parcial | Há cenário de iterações incompatíveis; não equivale a testar todos os limites e entradas extremas. |
-| Senha curta e payload excessivo | Parcial | Existem testes unitários; outros limites e condições de ambiente permanecem pendentes. |
-| Salt, IV, ciphertext truncado e base64 | Parcial | Há cenários cobertos; falta validar toda a matriz prevista. |
-| Esquema de dados da aplicação | Não testado | O chamador ainda precisa validar o esquema antes da importação. |
-| Atomicidade da importação | Não testado | A integração e as falhas durante a gravação precisam ser testadas. |
-| Ausência de segredos em armazenamento e logs | Não testado | Exige verificação do fluxo integrado. |
-| Portabilidade entre navegadores/dispositivos | Não testado | Não há evidência registrada de teste cruzado. |
-| Desempenho em dispositivos modestos | Não testado | Benchmark pendente. |
-| Acessibilidade do fluxo criptografado | Não testado | Fluxo integrado e testes de acessibilidade pendentes. |
-| BT-01–BT-15 como matriz completa | Não testado | A suíte unitária não cobre todos os cenários de integração. |
+| Área                                         | Estado      | Limite conhecido                                                                                                                             |
+| -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Criptografar e restaurar payload fictício    | Parcial     | Existe teste automatizado; revalidar execução recente.                                                                                       |
+| Senha incorreta                              | Parcial     | Existe teste automatizado; não equivale a validar todo o fluxo de importação.                                                                |
+| Adulteração do ciphertext                    | Parcial     | Existe teste automatizado.                                                                                                                   |
+| Envelope malformado e versão desconhecida    | Parcial     | Há cenários cobertos; a matriz completa continua pendente.                                                                                   |
+| Parâmetros KDF fora do valor aceito          | Parcial     | Há cenário de iterações incompatíveis; não equivale a testar todos os limites e entradas extremas.                                           |
+| Senha curta e payload excessivo              | Parcial     | Existem testes unitários; outros limites e condições de ambiente permanecem pendentes.                                                       |
+| Salt, IV, ciphertext truncado e base64       | Parcial     | Há cenários cobertos; falta validar toda a matriz prevista.                                                                                  |
+| Esquema de dados da aplicação                | Parcial     | Existe um validador estrutural com testes unitários; a integração ao fluxo de importação e as regras completas ainda precisam ser validadas. |
+| Atomicidade da importação                    | Não testado | A integração e as falhas durante a gravação precisam ser testadas.                                                                           |
+| Ausência de segredos em armazenamento e logs | Não testado | Exige verificação do fluxo integrado.                                                                                                        |
+| Portabilidade entre navegadores/dispositivos | Não testado | Não há evidência registrada de teste cruzado.                                                                                                |
+| Desempenho em dispositivos modestos          | Não testado | Benchmark pendente.                                                                                                                          |
+| Acessibilidade do fluxo criptografado        | Não testado | Fluxo integrado e testes de acessibilidade pendentes.                                                                                        |
+| BT-01–BT-15 como matriz completa             | Não testado | A suíte unitária não cobre todos os cenários de integração.                                                                                  |
 
 ## Registro por execução
 
@@ -137,7 +138,7 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 
 ## Plano específico — backup criptografado
 
-**Estado:** módulo criptográfico inicial implementado, com suíte unitária existente. A integração de importação/exportação, validação do esquema da aplicação e matriz completa de segurança continuam pendentes.
+**Estado:** a validação estrutural já foi implementada, mas sua integração à importação/exportação continua pendente. A criptografia não deve ser descrita como validação completa de segurança.
 
 ### Sequência de implementação
 

@@ -1796,3 +1796,433 @@
     flex-direction: column;
   }
 }
+
+/* Listagem de cronogramas salvos */
+.schedule-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 430px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #e3e9f1;
+  border-radius: 8px;
+  color: #7c899d;
+  background: #fff;
+}
+
+.schedule-search:focus-within {
+  border-color: #1759d1;
+  outline: 2px solid #1759d11c;
+}
+
+.schedule-search > span {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.schedule-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #283951;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+}
+
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.schedule-card {
+  padding: 19px 21px;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.schedule-card-main {
+  min-width: 0;
+}
+
+.schedule-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.schedule-card-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #283951;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.schedule-status {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border: 1px solid #dce7fa;
+  border-radius: 999px;
+  color: #1759d1;
+  background: #f1f6ff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.schedule-status-finalized {
+  border-color: #d9e9df;
+  color: #276749;
+  background: #f0f8f2;
+}
+
+.schedule-card-template {
+  margin: 8px 0 12px;
+  color: #697991;
+  font-size: 12px;
+}
+
+.schedule-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #4d5d73;
+  font-size: 11px;
+}
+
+.schedule-card-updated {
+  margin: 10px 0 0;
+  color: #8490a3;
+  font-size: 10px;
+}
+
+.schedule-feedback {
+  padding: 22px;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  color: #52627a;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.schedule-feedback h2 {
+  margin: 0 0 8px;
+  color: #283951;
+  font-size: 15px;
+}
+
+.schedule-feedback p {
+  margin: 0 0 14px;
+}
+
+.schedule-feedback-error {
+  border-color: #efd6d6;
+}
+
+@media (max-width: 600px) {
+  .schedule-search {
+    max-width: none;
+  }
+
+  .schedule-card {
+    padding: 16px;
+  }
+
+  .schedule-card-heading {
+    flex-direction: column;
+    gap: 9px;
+  }
+}
+/* Consulta do cronograma e histórico de versões */
+.history-back-button {
+  align-self: flex-start;
+  color: #1759d1;
+  background: transparent;
+}
+
+.history-header,
+.history-version-panel,
+.history-content-panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.history-eyebrow {
+  color: #71819a;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+}
+
+.history-header h2 {
+  margin: 9px 0;
+  color: #283951;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.history-header > p {
+  margin: 0;
+  color: #8490a3;
+  font-size: 11px;
+}
+
+.history-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.history-summary span {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #435570;
+  background: #f2f5f9;
+  font-size: 11px;
+}
+
+.history-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.4fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.history-version-panel h3,
+.history-content-panel h3 {
+  margin: 0;
+  color: #283951;
+  font-size: 14px;
+}
+
+.history-panel-description {
+  margin: 8px 0 16px;
+  color: #8490a3;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.history-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.history-version-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #e3e9f2;
+  border-radius: 9px;
+  color: #4d5d73;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-version-option:hover {
+  border-color: #9db8e9;
+}
+
+.history-version-option-active {
+  border-color: #1759d1;
+  background: #f4f7ff;
+  box-shadow: 0 0 0 1px #1759d1 inset;
+}
+
+.history-version-option-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-version-option-top > strong {
+  color: #283951;
+  font-size: 11px;
+}
+
+.history-version-date,
+.history-version-template,
+.history-version-description {
+  font-size: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.history-version-description {
+  color: #8490a3;
+}
+
+.history-content-panel {
+  overflow: hidden;
+}
+
+.history-content-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: 8px;
+  color: #52627a;
+  background: #f5f7fa;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.history-content-meta strong {
+  color: #283951;
+}
+
+.history-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+}
+
+.history-field {
+  display: grid;
+  grid-template-columns: minmax(95px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.history-field:last-child {
+  border-bottom: 0;
+}
+
+.history-field dt {
+  color: #697991;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.history-field dd {
+  margin: 0;
+  color: #283951;
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.history-free-text {
+  max-width: 100%;
+  margin: 16px 0 0;
+  padding: 14px;
+  border-radius: 8px;
+  color: #283951;
+  background: #f5f7fa;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.history-removed-note {
+  margin: 14px 0 0;
+  color: #697991;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.history-open-button {
+  margin-top: 14px;
+  color: #1759d1;
+  background: #f1f6ff;
+  border: 1px solid #dce7fa;
+}
+
+@media (max-width: 760px) {
+  .history-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-header,
+  .history-version-panel,
+  .history-content-panel {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .history-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+}
+/* Ajustes pontuais do histórico e do botão de versionamento. */
+.version-save-button {
+  width: auto;
+  align-self: flex-start;
+  padding-inline: 12px;
+}
+
+.history-delete-button {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  color: #a52828;
+  border-color: #f0d4d4;
+  background: #fff;
+}
+
+.history-delete-button:hover:not(:disabled) {
+  border-color: #dca5a5;
+  background: #fff8f8;
+}
+
+@media (max-width: 480px) {
+  .history-delete-button {
+    width: 100%;
+  }
+}
+
+.preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.preview-actions .button {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.preview-actions .button-copy-whatsapp {
+  background-color: #0b57d0;
+  border-color: #0b57d0;
+  color: #ffffff;
+}
+
+.preview-actions .button-copy-whatsapp:hover:not(:disabled) {
+  background-color: #0847ad;
+  border-color: #0847ad;
+}
+
+@media (max-width: 480px) {
+  .preview-actions {
+    gap: 0.5rem;
+  }
+}

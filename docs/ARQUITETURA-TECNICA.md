@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.19, aprovada.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-10-21.
+- **Data desta revisão documental:** 2026-10-22.
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -29,7 +29,7 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Histórico, versões, finalização de cronogramas e lixeira.
 - Criação e edição de modelos personalizados.
 - Exportação e importação de backups pela interface.
-- Validação do esquema completo da aplicação durante a importação.
+- Implementação do esquema e do validador estrutural de backups; integração ao fluxo de importação pendente.
 - Prévia de importação, resolução de conflitos e aplicação atômica das alterações.
 - PWA, service worker e experiência offline validada.
 - Integração com hospedagem e publicação.
@@ -38,20 +38,20 @@ A presença de telas ou controles de apresentação não significa que a funcion
 
 ## 2. Stack e ferramentas
 
-| Camada | Implementação ou decisão |
-| --- | --- |
-| Interface | React |
-| Linguagem | TypeScript |
-| Desenvolvimento e build | Vite |
-| Estilização | CSS em `src/App.css` e `src/index.css` |
-| Modelos oficiais | `src/templates/officialTemplates.ts` |
-| Formatação | `src/formatter/whatsappFormatter.ts` |
-| Validação de links | `src/validation/videoUrl.ts` |
-| Criptografia | `src/backup/crypto.ts`, com Web Crypto API |
-| Testes | Test runner nativo do Node.js, via `node:test` |
-| Persistência futura | IndexedDB, ainda não integrado |
-| Preferências futuras | localStorage somente para configurações pequenas, conforme os requisitos |
-| PWA/offline | Planejado; ainda não validado |
+| Camada                  | Implementação ou decisão                                                 |
+| ----------------------- | ------------------------------------------------------------------------ |
+| Interface               | React                                                                    |
+| Linguagem               | TypeScript                                                               |
+| Desenvolvimento e build | Vite                                                                     |
+| Estilização             | CSS em `src/App.css` e `src/index.css`                                   |
+| Modelos oficiais        | `src/templates/officialTemplates.ts`                                     |
+| Formatação              | `src/formatter/whatsappFormatter.ts`                                     |
+| Validação de links      | `src/validation/videoUrl.ts`                                             |
+| Criptografia            | `src/backup/crypto.ts`, com Web Crypto API                               |
+| Testes                  | Test runner nativo do Node.js, via `node:test`                           |
+| Persistência futura     | IndexedDB, ainda não integrado                                           |
+| Preferências futuras    | localStorage somente para configurações pequenas, conforme os requisitos |
+| PWA/offline             | Planejado; ainda não validado                                            |
 
 O projeto contém `package.json`, `package-lock.json`, configurações TypeScript, `vite.config.ts` e `eslint.config.js`. A instalação efetiva das dependências e os resultados de validação devem ser confirmados por execução local.
 
@@ -66,7 +66,9 @@ src/
 ├── index.css
 ├── main.tsx
 ├── backup/
-│   └── crypto.ts
+│   ├── crypto.ts
+│   ├── backupSchema.ts
+│   └── backupValidator.ts
 ├── formatter/
 │   └── whatsappFormatter.ts
 ├── templates/
@@ -76,7 +78,8 @@ src/
 
 tests/
 ├── backup/
-│   └── crypto.test.ts
+│   ├── crypto.test.ts
+│   └── backupValidator.test.ts
 ├── formatter/
 │   └── whatsappFormatter.test.ts
 ├── templates/
@@ -183,15 +186,16 @@ Não considerar o backup criptografado pronto para uso em produção até a conc
 
 O script de testes configurado utiliza os seguintes arquivos:
 
-| Suíte | Testes definidos |
-| --- | ---: |
-| `tests/backup/crypto.test.ts` | 13 |
-| `tests/formatter/whatsappFormatter.test.ts` | 12 |
-| `tests/templates/officialTemplates.test.ts` | 9 |
-| `tests/validation/videoUrl.test.ts` | 4 |
-| **Total** | **38** |
+| Suíte                                       | Testes definidos |
+| ------------------------------------------- | ---------------: |
+| `tests/backup/crypto.test.ts`               |               14 |
+| `tests/backup/backupValidator.test.ts`      |               24 |
+| `tests/formatter/whatsappFormatter.test.ts` |               12 |
+| `tests/templates/officialTemplates.test.ts` |                9 |
+| `tests/validation/videoUrl.test.ts`         |                4 |
+| **Total**                                   |           **63** |
 
-Em 2026-10-21, após a inclusão dos testes adicionais de criptografia, foram executados novamente os testes, o build, o lint e a verificação de whitespace. O resultado observado foi: 38 testes aprovados (0 falhas), build aprovado, lint aprovado e `git diff --check` aprovado. Essa execução não valida a matriz funcional completa nem substitui testes de integração ou revisão de segurança.
+Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes os testes integrados de persistência, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 

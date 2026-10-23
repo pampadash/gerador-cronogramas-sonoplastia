@@ -155,3 +155,29 @@ test("validates envelopes before serializing them", async () => {
     { code: "UNSUPPORTED_VERSION" },
   );
 });
+
+test("rejects non-canonical base64 and ciphertext shorter than the GCM tag", async () => {
+  const envelope = await encryptBackup(fixture, password);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+  const salt = envelope.kdf.salt;
+  assert.ok(salt.endsWith("=="));
+
+  const finalDataIndex = alphabet.indexOf(salt[salt.length - 3]);
+  const nonCanonicalIndex = (finalDataIndex & 48) | ((finalDataIndex & 15) === 0 ? 1 : 0);
+  const nonCanonicalSalt =
+    salt.slice(0, -3) + alphabet[nonCanonicalIndex] + "==";
+
+  await assert.rejects(
+    () => decryptBackup({
+      ...envelope,
+      kdf: { ...envelope.kdf, salt: nonCanonicalSalt },
+    }, password),
+    { code: "INVALID_ENVELOPE" },
+  );
+
+  await assert.rejects(
+    () => decryptBackup({ ...envelope, ciphertext: "AA==" }, password),
+    { code: "INVALID_ENVELOPE" },
+  );
+});

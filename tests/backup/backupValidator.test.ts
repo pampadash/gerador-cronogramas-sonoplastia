@@ -1,0 +1,282 @@
+﻿import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import {
+  BACKUP_FORMAT,
+  BACKUP_FORMAT_VERSION,
+  BACKUP_SCHEMA_VERSION,
+  BackupValidationError,
+} from '../../src/backup/backupSchema.ts'
+import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
+
+function makeBackup() {
+  return {
+    format: BACKUP_FORMAT,
+    formatVersion: BACKUP_FORMAT_VERSION,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    exportedAt: '2026-10-22T14:00:00.000Z',
+    schedules: [
+      {
+        id: 'schedule-1',
+        name: 'Culto de sábado',
+        createdAt: '2026-10-20T10:00:00.000Z',
+        updatedAt: '2026-10-21T10:00:00.000Z',
+        deletedAt: null,
+      },
+    ],
+    versions: [
+      {
+        id: 'version-1',
+        scheduleId: 'schedule-1',
+        date: '2026-10-24',
+        status: 'draft',
+        content: {
+          mode: 'visual',
+          templateId: 'saturday',
+          values: { hymn: 'Hino de exemplo' },
+          removedBlockIds: [],
+        },
+        sourceTemplateId: 'saturday',
+        createdAt: '2026-10-21T10:00:00.000Z',
+        finalizedAt: null,
+      },
+    ],
+    customTemplates: [
+      {
+        id: 'custom-1',
+        name: 'Modelo personalizado',
+        description: '',
+        definition: { blocks: [] },
+        createdAt: '2026-10-20T10:00:00.000Z',
+        updatedAt: '2026-10-20T10:00:00.000Z',
+      },
+    ],
+  }
+}
+
+function expectValidationError(value: unknown, code: string) {
+  assert.throws(
+    () => validateBackupDocument(value),
+    (error: unknown) =>
+      error instanceof BackupValidationError && error.code === code,
+  )
+}
+
+test('rejects unsupported backup format versions', () => {
+  const backup = makeBackup()
+  ;(backup as { formatVersion: number }).formatVersion = 999
+
+  expectValidationError(backup, 'UNSUPPORTED_VERSION')
+})
+
+test('rejects missing required collections', () => {
+  const backup = makeBackup()
+  delete (backup as { schedules?: unknown }).schedules
+
+  expectValidationError(backup, 'INVALID_FIELD')
+})
+
+test('rejects collections with the wrong type', () => {
+  const backup = makeBackup()
+  ;(backup as { versions: unknown }).versions = {}
+
+  expectValidationError(backup, 'INVALID_FIELD')
+})
+
+test('rejects records missing required fields', () => {
+  const backup = makeBackup()
+  delete (backup.schedules[0] as { name?: string }).name
+
+  expectValidationError(backup, 'INVALID_FIELD')
+})
+
+test('rejects the entire backup when a later record is invalid', () => {
+  const backup = makeBackup()
+  backup.schedules.push({
+    ...backup.schedules[0],
+    id: 'schedule-2',
+    name: '',
+  })
+
+  assert.throws(
+    () => validateBackupDocument(backup),
+    (error: unknown) =>
+      error instanceof BackupValidationError &&
+      error.code === 'INVALID_FIELD',
+  )
+})
+test('accepts a valid backup and returns its main collections', () => {
+  const result = validateBackupDocument(makeBackup())
+
+  assert.equal(result.schedules.length, 1)
+  assert.equal(result.versions.length, 1)
+  assert.equal(result.customTemplates.length, 1)
+  assert.equal(result.versions[0].scheduleId, result.schedules[0].id)
+})
+
+test('accepts a valid backup with empty collections', () => {
+  const backup = makeBackup()
+  backup.schedules = []
+  backup.versions = []
+  backup.customTemplates = []
+
+  const result = validateBackupDocument(backup)
+
+  assert.deepEqual(result.schedules, [])
+  assert.deepEqual(result.versions, [])
+  assert.deepEqual(result.customTemplates, [])
+})
+
+test('rejects a non-object document', () => {
+  expectValidationError(null, 'INVALID_FIELD')
+})
+
+test('rejects an unknown backup format', () => {
+  const backup = makeBackup()
+  ;(backup as { format: string }).format = 'unknown-format'
+
+  expectValidationError(backup, 'INVALID_DOCUMENT')
+})
+
+test('rejects unsupported schema versions', () => {
+  const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 999
+
+  expectValidationError(backup, 'UNSUPPORTED_VERSION')
+})
+
+test('rejects duplicate schedule IDs', () => {
+  const backup = makeBackup()
+  backup.schedules.push({ ...backup.schedules[0] })
+
+  expectValidationError(backup, 'DUPLICATE_ID')
+})
+
+test('rejects duplicate version IDs', () => {
+  const backup = makeBackup()
+  backup.versions.push({ ...backup.versions[0] })
+
+  expectValidationError(backup, 'DUPLICATE_ID')
+})
+
+test('rejects versions referencing missing schedules', () => {
+  const backup = makeBackup()
+  backup.versions[0].scheduleId = 'missing-schedule'
+
+  expectValidationError(backup, 'MISSING_REFERENCE')
+})
+
+test('rejects impossible calendar dates', () => {
+  const backup = makeBackup()
+  backup.versions[0].date = '2026-02-30'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects drafts with a finalization timestamp', () => {
+  const backup = makeBackup()
+  backup.versions[0].finalizedAt = '2026-10-22T10:00:00.000Z'
+
+  expectValidationError(backup, 'INVALID_STATE')
+})
+
+test('rejects finalized versions without a finalization timestamp', () => {
+  const backup = makeBackup()
+  backup.versions[0].status = 'finalized'
+
+  expectValidationError(backup, 'INVALID_STATE')
+})
+
+test('rejects unknown content modes', () => {
+  const backup = makeBackup()
+  backup.versions[0].content = {
+    mode: 'unknown',
+  } as never
+
+  expectValidationError(backup, 'INVALID_FIELD')
+})
+
+test('rejects update timestamps earlier than creation timestamps', () => {
+  const backup = makeBackup()
+  backup.schedules[0].updatedAt = '2026-10-19T10:00:00.000Z'
+
+  expectValidationError(backup, 'INVALID_STATE')
+})
+test('accepts leap-day dates in leap years', () => {
+  const backup = makeBackup()
+  backup.versions[0].date = '2024-02-29'
+
+  assert.equal(validateBackupDocument(backup).versions[0].date, '2024-02-29')
+})
+
+test('rejects February 29 in a non-leap year', () => {
+  const backup = makeBackup()
+  backup.versions[0].date = '2023-02-29'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects invalid timestamp hours', () => {
+  const backup = makeBackup()
+  backup.schedules[0].createdAt = '2026-10-20T24:00:00Z'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects invalid timestamp minutes', () => {
+  const backup = makeBackup()
+  backup.schedules[0].createdAt = '2026-10-20T10:60:00Z'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects invalid timestamp seconds', () => {
+  const backup = makeBackup()
+  backup.schedules[0].createdAt = '2026-10-20T10:00:60Z'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects invalid timezone offset components', () => {
+  const backup = makeBackup()
+  backup.exportedAt = '2026-10-22T14:00:00+01:60'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects timestamps without an explicit timezone', () => {
+  const backup = makeBackup()
+  backup.exportedAt = '2026-10-22T14:00:00'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects impossible dates in timestamps', () => {
+  const backup = makeBackup()
+  backup.exportedAt = '2026-02-30T14:00:00Z'
+
+  expectValidationError(backup, 'INVALID_DATE')
+})
+
+test('rejects blank IDs', () => {
+  const backup = makeBackup()
+  backup.schedules[0].id = '   '
+
+  expectValidationError(backup, 'INVALID_FIELD')
+})
+
+test('rejects a missing sourceTemplateId field', () => {
+  const backup = makeBackup()
+  delete (backup.versions[0] as { sourceTemplateId?: string | null }).sourceTemplateId
+
+  expectValidationError(backup, 'INVALID_FIELD')
+})
+
+test('returns validated content without retaining unrelated properties', () => {
+  const backup = makeBackup()
+  ;(backup.schedules[0] as Record<string, unknown>).unexpected = 'extra'
+
+  const result = validateBackupDocument(backup)
+
+  assert.equal('unexpected' in result.schedules[0], false)
+})

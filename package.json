@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test ./tests/backup/crypto.test.ts ./tests/templates/officialTemplates.test.ts ./tests/formatter/whatsappFormatter.test.ts ./tests/validation/videoUrl.test.ts"
+    "test": "node --test ./tests/backup/crypto.test.ts ./tests/backup/backupValidator.test.ts ./tests/templates/officialTemplates.test.ts ./tests/formatter/whatsappFormatter.test.ts ./tests/validation/videoUrl.test.ts ./tests/storage/database.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -23,6 +23,7 @@
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
+    "fake-indexeddb": "^6.2.6",
     "globals": "^17.13.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.71.2",

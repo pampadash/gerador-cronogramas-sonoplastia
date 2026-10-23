@@ -130,6 +130,7 @@ function fromBase64(
   );
 
   if (
+    toBase64(bytes) !== value ||
     bytes.byteLength > maxBytes ||
     (expectedLength !== undefined && bytes.byteLength !== expectedLength)
   ) {
@@ -251,7 +252,18 @@ function validateEnvelope(value: unknown): EncryptedBackupEnvelope {
 
   fromBase64(kdf.salt, SALT_BYTES, SALT_BYTES);
   fromBase64(cipher.iv, IV_BYTES, IV_BYTES);
-  fromBase64(envelope.ciphertext, undefined, MAX_CIPHERTEXT_BYTES);
+  const ciphertext = fromBase64(
+    envelope.ciphertext,
+    undefined,
+    MAX_CIPHERTEXT_BYTES,
+  );
+
+  if (ciphertext.byteLength < 16) {
+    throw new BackupCryptoError(
+      "INVALID_ENVELOPE",
+      "O arquivo de backup é inválido ou não é compatível.",
+    );
+  }
 
   return envelope as EncryptedBackupEnvelope;
 }

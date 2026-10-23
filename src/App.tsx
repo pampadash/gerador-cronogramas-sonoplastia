@@ -1,9 +1,11 @@
-
+﻿
 import { useState, type ReactNode } from 'react'
 import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { officialTemplates, type OfficialBlock } from './templates/officialTemplates.ts'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
+import { useDraftAutosave } from './storage/useDraftAutosave.ts'
+import { SchedulesPage } from './SchedulesPage.tsx'
 
 type Page = 'home' | 'create' | 'templates' | 'schedules' | 'settings'
 type TemplateId = 'saturday' | 'sunday'
@@ -103,14 +105,49 @@ const pageTitles: Record<Page, { title: string; subtitle: string }> = {
 }
 
 function App() {
-  const [page, setPage] = useState<Page>('home')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [selectedTemplate, setSelectedTemplate] = useState<TemplateId | null>(null)
+
+const [page, setPage] = useState<Page>('home')
+const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+const [selectedTemplate, setSelectedTemplate] = useState<TemplateId | null>(null)
+const [sessionId, setSessionId] = useState(() => {
+  const storageKey = 'sonoplastia:active-draft-session'
+
+  try {
+    const existing = sessionStorage.getItem(storageKey)
+
+    if (existing) return existing
+
+    const created = crypto.randomUUID()
+    sessionStorage.setItem(storageKey, created)
+    return created
+  } catch {
+    return crypto.randomUUID()
+  }
+})
+
 
   function navigate(nextPage: Page) {
     setPage(nextPage)
     setMobileMenuOpen(false)
   }
+
+
+function startNewSchedule() {
+  const nextSessionId = crypto.randomUUID()
+
+  setSessionId(nextSessionId)
+
+  try {
+    sessionStorage.setItem(
+      'sonoplastia:active-draft-session',
+      nextSessionId,
+    )
+  } catch {
+    // A sessão permanece ativa em memória.
+  }
+
+  navigate('create')
+}
 
   const currentPage = pageTitles[page]
   const today = new Intl.DateTimeFormat('pt-BR', {
@@ -202,7 +239,7 @@ function App() {
               <p>{currentPage.subtitle}</p>
             </div>
             {page !== 'create' && (
-              <button className="button button-primary heading-action" onClick={() => navigate('create')}>
+              <button className="button button-primary heading-action" onClick={startNewSchedule}>
                 <Icon name="plus" size={18} />
                 Novo cronograma
               </button>
@@ -211,22 +248,33 @@ function App() {
 
           {page === 'home' && (
             <HomePage
-              onCreate={() => navigate('create')}
+              onCreate={startNewSchedule}
               onTemplates={() => navigate('templates')}
               onSchedules={() => navigate('schedules')}
             />
           )}
 
-          {page === 'create' && (
-            <CreatePage key={selectedTemplate ?? 'none'} selectedTemplate={selectedTemplate} onSelect={setSelectedTemplate} />
-          )}
+{page === 'create' && (
+  <CreatePage
+    key={`${selectedTemplate ?? 'none'}:${sessionId}`}
+    selectedTemplate={selectedTemplate}
+    sessionId={sessionId}
+    onSelect={setSelectedTemplate}
+  />
+)}
 
-          {page === 'templates' && <TemplatesPage onSelectTemplate={(template) => {
-            setSelectedTemplate(template)
-            navigate('create')
-          }} />}
+{page === 'templates' && (
+  <TemplatesPage
+    onSelectTemplate={(template) => {
+      setSelectedTemplate(template)
+      startNewSchedule()
+    }}
+  />
+)}
 
-          {page === 'schedules' && <SchedulesPage onCreate={() => navigate('create')} />}
+          {page === 'schedules' && (
+  <SchedulesPage onCreate={startNewSchedule} />
+)}
 
           {page === 'settings' && <SettingsPage />}
         </main>
@@ -372,11 +420,14 @@ function HomePage({
 
 function CreatePage({
   selectedTemplate,
+  sessionId,
   onSelect,
 }: {
   selectedTemplate: TemplateId | null
+  sessionId: string
   onSelect: (template: TemplateId) => void
 }) {
+
   const [date, setDate] = useState(() => {
     const now = new Date()
     const year = now.getFullYear()
@@ -389,8 +440,22 @@ function CreatePage({
   const [copyMessage, setCopyMessage] = useState('')
   const [dateError, setDateError] = useState('')
 
-  const template = selectedTemplate ? officialTemplates[selectedTemplate] : null
+    const autosave = useDraftAutosave({
+  templateId: selectedTemplate,
+  sessionId,
+  date,
+  values,
+  removedBlockIds,
+  onRestore: (draft) => {
+      setDate(draft.date)
+      setValues(draft.values as Record<string, BlockValues>)
+      setRemovedBlockIds(draft.removedBlockIds)
+      setCopyMessage('')
+      setDateError('')
+    },
+  })
 
+  const template = selectedTemplate ? officialTemplates[selectedTemplate] : null
 
   function updateBlock(id: string, value: BlockValues) {
     setValues((previous) => ({ ...previous, [id]: value }))
@@ -692,7 +757,7 @@ function CreatePage({
       <div className="section-heading template-heading">
         <div>
           <h2>Modelos oficiais</h2>
-          <p>Selecione a estrutura que corresponde à programação.</p>
+          <p>Selecione a estrutura que corresponde Ã  programação.</p>
         </div>
         <span className="subtle-count">2 estruturas</span>
       </div>
@@ -768,9 +833,27 @@ function CreatePage({
                 <h2>Texto para WhatsApp</h2>
                 <p>A prévia acompanha as alterações feitas no formulário.</p>
               </div>
-              <button className="button button-primary" onClick={copySchedule} disabled={!preview || Boolean(previewError)}>
-                <Icon name="file" size={17} /> Copiar texto
-              </button>
+              <div className="preview-actions">
+  <button
+    className="button button-outline button-copy-whatsapp"
+    onClick={() => void copySchedule()}
+    disabled={!preview || Boolean(previewError)}
+  >
+    Copiar para WhatsApp
+  </button>
+  <button
+    className="button button-outline version-save-button"
+    onClick={() => void autosave.saveNewVersion()}
+    disabled={
+      autosave.status === 'loading' ||
+      autosave.status === 'saving' ||
+      autosave.versioning ||
+      Boolean(previewError)
+    }
+  >
+    Salvar nova versão
+  </button>
+</div>
             </div>
             {previewError ? (
               <p className="editor-error">{previewError}</p>
@@ -778,7 +861,19 @@ function CreatePage({
               <pre className="whatsapp-preview">{preview}</pre>
             )}
             {copyMessage && <p className="editor-feedback" role="status">{copyMessage}</p>}
-            <p className="editor-disclaimer">O cronograma ainda não é salvo automaticamente. Copie o texto antes de sair desta tela.</p>
+            <p className="editor-disclaimer">
+  {autosave.status === 'loading' && 'Verificando rascunhos salvos…'}
+  {autosave.status === 'waiting' && 'As alterações serão salvas automaticamente.'}
+  {autosave.status === 'saving' && 'Salvando rascunho…'}
+  {autosave.status === 'saved' && 'Rascunho salvo neste dispositivo.'}
+  {autosave.status === 'error' &&
+    'Não foi possível salvar. Suas alterações podem não estar persistidas; copie a prévia para evitar perdê-las.'}
+            </p>
+            {autosave.versionMessage && (
+  <p className="editor-feedback" role="status">
+    {autosave.versionMessage}
+  </p>
+)}
           </section>
         </>
       )}
@@ -858,30 +953,6 @@ function TemplatesPage({ onSelectTemplate }: { onSelectTemplate: (template: Temp
         <div>
           <strong>Modelos personalizados virão depois</strong>
           <p>A criação e a edição de modelos personalizados ainda não estão disponíveis. As estruturas mostradas aqui são uma prévia visual da especificação aprovada.</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function SchedulesPage({ onCreate }: { onCreate: () => void }) {
-  return (
-    <div className="page-stack">
-      <div className="filter-row">
-        <div className="search-placeholder"><Icon name="search" size={18} /><span>A busca será disponibilizada com o histórico</span></div>
-        <span className="subtle-count">0 registros disponíveis</span>
-      </div>
-      <div className="large-empty-state">
-        <span className="large-empty-icon"><Icon name="archive" size={30} /></span>
-        <h2>Seu histórico começa aqui</h2>
-        <p>Quando a criação e o salvamento forem implementados, seus cronogramas, rascunhos, versões e itens excluídos serão organizados nesta área.</p>
-        <button className="button button-primary" onClick={onCreate}><Icon name="plus" size={18} /> Explorar modelos</button>
-      </div>
-      <div className="implementation-notice">
-        <span className="notice-icon"><Icon name="clock" size={19} /></span>
-        <div>
-          <strong>Histórico e versões ainda em desenvolvimento</strong>
-          <p>Nenhum dado foi criado, salvo ou excluído por esta tela.</p>
         </div>
       </div>
     </div>
