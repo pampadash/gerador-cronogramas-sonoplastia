@@ -21,6 +21,8 @@
 
 .brand {
   display: flex;
+  width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 11px;
   padding: 0 7px;
@@ -33,15 +35,11 @@
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 43px;
   height: 43px;
   flex-shrink: 0;
-  color: #fff;
-  background: #1759d1;
-  border-radius: 13px;
-  box-shadow: 0 5px 13px #1759d126;
+  object-fit: contain;
 }
 
 .brand-copy {
@@ -53,19 +51,56 @@
 
 .brand-copy strong {
   color: #152238;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.4px;
+  font-family: 'Anton', sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.65px;
+  line-height: 1.15;
 }
 
 .brand-copy>span {
-  color: #8490a3;
+  max-width: 100%;
+  color: #718096;
+  font-family: 'Inter', sans-serif;
   font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 1px;
-  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.25px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: normal;
 }
 
+
+.mobile-brand {
+  display: none;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: #152238;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mobile-brand img {
+  display: block;
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.mobile-brand span {
+  font-family: 'Anton', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
 .sidebar-label,
 .eyebrow {
   color: #929db0;
@@ -1259,6 +1294,13 @@
     color: #53637b;
     background: #fff;
     cursor: pointer;
+  }
+  .mobile-brand {
+    display: flex;
+  }
+
+  .breadcrumb {
+    display: none;
   }
 
   .breadcrumb {

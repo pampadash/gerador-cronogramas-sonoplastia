@@ -4,9 +4,9 @@
 
 - **Especificação funcional:** versão 1.19, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
-- **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp e validação de links de vídeo.
-- **Cobertura automatizada escrita:** 63 testes distribuídos em cinco arquivos. A execução registrada em 2026-10-22 aprovou os 63 testes; essa evidência não valida os fluxos integrados ainda pendentes.
-- **Última execução relatada:** em 2026-10-22, `npm test` aprovou 63 testes, sem falhas, cancelamentos ou ignorados; `npm run build` e `npm run lint` também foram aprovados.
+- **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
+- **Cobertura automatizada registrada:** 86 testes distribuídos nas seis suítes configuradas. A execução de 2026-10-25 aprovou os 86 testes; isso não valida os fluxos integrados ainda pendentes.
+- **Última execução registrada:** em 2026-10-25, `npm test` aprovou 86 testes, sem falhas, cancelamentos ou ignorados; `npm run build` e `npm run lint` também foram aprovados.
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.19, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos

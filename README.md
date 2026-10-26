@@ -1,4 +1,4 @@
-﻿# Gerador de Cronogramas para Sonoplastia
+# Gerador de Cronogramas para Sonoplastia
 
 Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia em texto pronto para copiar ao WhatsApp.
 
@@ -13,7 +13,7 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 - **Editor e prévia:** primeira interface implementada e verificada manualmente pelo usuário.
 - **Validação de links de vídeo:** validação local de URLs HTTP(S), com avisos e testes automatizados.
 - **Backup criptografado:** módulo criptográfico inicial implementado; integração completa e validação de segurança continuam pendentes.
-- **Última verificação registrada:** 38 testes aprovados, build aprovado e lint aprovado. Os resultados devem ser revalidados após novas alterações.
+- **Última verificação registrada:** em 2026-10-25, 86 testes aprovados; build e lint aprovados. Revalidar após novas alterações.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
 A aprovação dos testes e do build não significa que todas as funcionalidades da especificação estejam implementadas nem que o backup criptografado tenha sido aprovado para uso em produção.

@@ -1,4 +1,4 @@
-﻿
+
 import { useState, type ReactNode } from 'react'
 import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
@@ -160,10 +160,10 @@ function startNewSchedule() {
     <div className="app-shell">
       <aside className="sidebar">
         <button className="brand" onClick={() => navigate('home')} aria-label="Ir para o início">
-          <span className="brand-mark"><Icon name="music" size={23} /></span>
+          <img className="brand-mark" src="/cronossom-logo.svg" alt="" />
           <span className="brand-copy">
-            <strong>Sonoplastia</strong>
-            <span>GERADOR DE CRONOGRAMAS</span>
+            <strong>CRONOSSOM</strong>
+            <span>GERADOR DE CRONOGRAMAS<br />PARA SONOPLASTIA</span>
           </span>
         </button>
 
@@ -206,6 +206,14 @@ function startNewSchedule() {
             aria-expanded={mobileMenuOpen}
           >
             <Icon name={mobileMenuOpen ? 'x' : 'menu'} />
+          </button>
+          <button
+            className="mobile-brand"
+            onClick={() => navigate('home')}
+            aria-label="Ir para o início"
+          >
+            <img src="/cronossom-logo.svg" alt="" />
+            <span>CRONOSSOM</span>
           </button>
           <div className="breadcrumb">
             <span>Sonoplastia</span>
