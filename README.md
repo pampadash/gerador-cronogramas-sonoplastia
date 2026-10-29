@@ -4,23 +4,23 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 
 ## Estado do projeto
 
-- **Especificação funcional:** versão 1.19, aprovada.
+- **Especificação funcional:** versão 1.20.
 - **Repositório:** privado — `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Stack:** React, Vite e TypeScript.
-- **Modelos oficiais:** módulo de modelos implementado com testes automatizados.
-- **Formatação para WhatsApp:** módulo implementado com testes automatizados.
-- **Editor e prévia:** primeira interface implementada e verificada manualmente pelo usuário.
-- **Validação de links de vídeo:** validação local de URLs HTTP(S), com avisos e testes automatizados.
+- **Modelos oficiais e formatação para WhatsApp:** implementados e cobertos por testes automatizados.
+- **Persistência local:** camada IndexedDB para cronogramas, versões, rascunhos, modelos e lixeira com testes automatizados.
+- **Validação mais recente relatada:** em 2026-10-28, 86 testes aprovados, build aprovado e lint aprovado.
+- **Teste manual recente:** separação de cronogramas por modelo, data e nova sessão, além de autosave sem criação de versões históricas, aprovada nos cenários descritos em `docs/TESTES.md`.
+- **Pendências importantes:** confirmar os limites e seus diálogos, edição de versões específicas, restauração, conflitos e caracteres corrompidos.
 - **Backup criptografado:** módulo criptográfico inicial implementado; integração completa e validação de segurança continuam pendentes.
-- **Última verificação registrada:** em 2026-10-25, 86 testes aprovados; build e lint aprovados. Revalidar após novas alterações.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
-A aprovação dos testes e do build não significa que todas as funcionalidades da especificação estejam implementadas nem que o backup criptografado tenha sido aprovado para uso em produção.
+Build, lint e testes aprovados não significam que todas as funcionalidades da especificação estejam concluídas nem que o backup criptografado esteja validado para uso em produção.
 
 ## Documentação
 
-- [Especificação funcional v1.19](docs/ESPECIFICACAO-FUNCIONAL.md)
+- [Especificação funcional v1.20](docs/ESPECIFICACAO-FUNCIONAL.md)
 - [Registro de decisões](docs/DECISOES.md)
 - [Arquitetura técnica](docs/ARQUITETURA-TECNICA.md)
 - [Plano e registro de testes](docs/TESTES.md)

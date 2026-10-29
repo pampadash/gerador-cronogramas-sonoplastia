@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type {
   ScheduleRecord,
@@ -52,10 +52,20 @@ interface UseDraftAutosaveOptions {
 const AUTOSAVE_DELAY_MS = 750
 const IDENTITY_STORAGE_PREFIX = 'sonoplastia:draft-identity:'
 
-function readIdentity(sessionId: string): DraftIdentity | null {
+function getIdentityStorageKey(
+  sessionId: string,
+  templateId: TemplateId,
+): string {
+  return `${IDENTITY_STORAGE_PREFIX}${sessionId}:${templateId}`
+}
+
+function readIdentity(
+  sessionId: string,
+  templateId: TemplateId,
+): DraftIdentity | null {
   try {
     const raw = sessionStorage.getItem(
-      `${IDENTITY_STORAGE_PREFIX}${sessionId}`,
+      getIdentityStorageKey(sessionId, templateId),
     )
 
     if (!raw) return null
@@ -88,10 +98,11 @@ function readIdentity(sessionId: string): DraftIdentity | null {
 
 function writeIdentity(
   sessionId: string,
+  templateId: TemplateId,
   identity: DraftIdentity,
 ): void {
   sessionStorage.setItem(
-    `${IDENTITY_STORAGE_PREFIX}${sessionId}`,
+    getIdentityStorageKey(sessionId, templateId),
     JSON.stringify(identity),
   )
 }
@@ -168,6 +179,7 @@ export function useDraftAutosave({
   const revision = useRef(0)
   const versioningRef = useRef(false)
   const baseline = useRef<ScheduleVersionRecord | null>(null)
+  const persistSnapshotOnUnmount = useRef<(() => Promise<void>) | null>(null)
 
   useEffect(() => {
     restoreCallback.current = onRestore
@@ -192,13 +204,15 @@ export function useDraftAutosave({
 
     if (!templateId) return
 
+    const currentTemplateId = templateId
+
     async function loadDraft() {
       try {
-        let identity = readIdentity(sessionId)
+        let identity = readIdentity(sessionId, currentTemplateId)
 
         if (!identity) {
           identity = createIdentity()
-          writeIdentity(sessionId, identity)
+          writeIdentity(sessionId, currentTemplateId, identity)
         }
 
         let baselineVersion: ScheduleVersionRecord | null = null
@@ -223,9 +237,12 @@ export function useDraftAutosave({
 
           if (
             candidate &&
-            isValidVisualVersion(candidate, templateId)
+            isValidVisualVersion(candidate, currentTemplateId)
           ) {
             baselineVersion = candidate
+          } else {
+            identity = createIdentity()
+            writeIdentity(sessionId, currentTemplateId, identity)
           }
         }
 
@@ -252,7 +269,7 @@ export function useDraftAutosave({
            */
           await saveEditableDraft({
             id: draftId,
-            templateId,
+            templateId: currentTemplateId,
             date: restored.date,
             values: restored.values,
             removedBlockIds: restored.removedBlockIds,
@@ -291,58 +308,71 @@ export function useDraftAutosave({
     }
   }, [draftId, loadKey, sessionId, templateId])
 
+
   /*
-   * Autosave grava somente em drafts. Ele não chama saveDraft nem
-   * createScheduleVersion e, portanto, não cria entradas no histórico.
+   * Autosave grava somente em drafts. O cleanup também persiste o snapshot
+   * anterior, evitando perda quando o componente desmonta ou os dados mudam.
    */
   useEffect(() => {
     if (!templateId || !ready || !loadState.identity) return
     if (versioningRef.current) return
 
     const currentRevision = ++revision.current
+    const identity = loadState.identity
+    const contentValues = { ...values }
+    const removedIds = [...removedBlockIds]
+    const currentDate = date
+    const currentTemplateId = templateId
+    const currentDraftId = draftId
 
-    const timeoutId = window.setTimeout(() => {
-      const contentValues = { ...values }
-      const removedIds = [...removedBlockIds]
-      const currentDate = date
-      const identity = loadState.identity
-
-      if (!identity) return
-
-      setSaveStatus('saving')
-
+    const persistSnapshot = () => {
       const operation = writeQueue.current
         .catch(() => undefined)
         .then(async () => {
-          if (
-            currentRevision !== revision.current ||
-            versioningRef.current
-          ) {
+          if (currentRevision !== revision.current || versioningRef.current) {
             return
           }
 
           await saveEditableDraft({
-            id: draftId,
-            templateId,
+            id: currentDraftId,
+            templateId: currentTemplateId,
             date: currentDate,
             values: contentValues,
             removedBlockIds: removedIds,
             createdAt: identity.createdAt,
             updatedAt: new Date().toISOString(),
           })
+        })
 
+      writeQueue.current = operation
+      return operation
+    }
+    persistSnapshotOnUnmount.current = async () => {
+      if (currentRevision !== revision.current || versioningRef.current) return
+      await persistSnapshot()
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      if (
+        currentRevision !== revision.current ||
+        versioningRef.current
+      ) {
+        return
+      }
+
+      setSaveStatus('saving')
+
+      void persistSnapshot()
+        .then(() => {
           if (currentRevision === revision.current) {
             setSaveStatus('saved')
           }
         })
-
-      writeQueue.current = operation
-
-      void operation.catch(() => {
-        if (currentRevision === revision.current) {
-          setSaveStatus('error')
-        }
-      })
+        .catch(() => {
+          if (currentRevision === revision.current) {
+            setSaveStatus('error')
+          }
+        })
     }, AUTOSAVE_DELAY_MS)
 
     return () => {
@@ -356,7 +386,18 @@ export function useDraftAutosave({
     removedBlockIds,
     templateId,
     values,
+    versioning,
   ])
+
+  useEffect(() => {
+    return () => {
+      const persist = persistSnapshotOnUnmount.current
+      if (!persist) return
+      void persist().catch((error: unknown) => {
+        console.error('Falha ao persistir o rascunho ao sair:', error)
+      })
+    }
+  }, [])
 
   const saveNewVersion = useCallback(async () => {
     if (!templateId || !ready || !loadState.identity) {
@@ -394,17 +435,15 @@ export function useDraftAutosave({
       .then(async () => {
         if (currentRevision !== revision.current) return
 
-        await saveEditableDraft({
-          id: draftId,
-          templateId,
-          date: currentDate,
-          values: currentValues,
-          removedBlockIds: currentRemovedIds,
-          createdAt: identity.createdAt,
-          updatedAt: now,
-        })
-
         const previousVersion = baseline.current
+        let targetIdentity = identity
+
+        if (previousVersion && previousVersion.date !== currentDate) {
+          targetIdentity = createIdentity()
+          writeIdentity(sessionId, templateId, targetIdentity)
+        }
+
+        await saveEditableDraft({ id: draftId, templateId, date: currentDate, values: currentValues, removedBlockIds: currentRemovedIds, createdAt: targetIdentity.createdAt, updatedAt: now })
 
         if (
           previousVersion &&
@@ -419,7 +458,7 @@ export function useDraftAutosave({
 
         const version: ScheduleVersionRecord = {
           id: crypto.randomUUID(),
-          scheduleId: identity.scheduleId,
+          scheduleId: targetIdentity.scheduleId,
           date: currentDate,
           status: 'draft',
           content,
@@ -428,13 +467,13 @@ export function useDraftAutosave({
           finalizedAt: null,
         }
 
-        const existingSchedule = await getSchedule(identity.scheduleId)
+        const existingSchedule = await getSchedule(targetIdentity.scheduleId)
 
         if (!existingSchedule) {
           const schedule: ScheduleRecord = {
-            id: identity.scheduleId,
+            id: targetIdentity.scheduleId,
             name: `Cronograma ${currentDate}`,
-            createdAt: identity.createdAt,
+            createdAt: targetIdentity.createdAt,
             updatedAt: now,
             deletedAt: null,
           }
@@ -451,16 +490,16 @@ export function useDraftAutosave({
            * A versão anterior não é regravada. Uma versão adicional
            * recebe um ID novo e é anexada ao histórico.
            */
-          await createScheduleVersion(identity.scheduleId, version)
+          await createScheduleVersion(targetIdentity.scheduleId, version)
         }
 
         const updatedIdentity: DraftIdentity = {
-          ...identity,
+          ...targetIdentity,
           versionId: version.id,
           versionCreatedAt: version.createdAt,
         }
 
-        writeIdentity(sessionId, updatedIdentity)
+        writeIdentity(sessionId, templateId, updatedIdentity)
         baseline.current = version
 
         setLoadState({

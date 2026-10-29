@@ -1,10 +1,10 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
 - **Estado:** implementação inicial em andamento.
-- **Especificação funcional de referência:** v1.19, aprovada.
+- **Especificação funcional de referência:** v1.20, aprovada.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-10-22.
+- **Data desta revisão documental:** 2026-10-28.
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -12,29 +12,35 @@ Este documento distingue a implementação existente das decisões arquiteturais
 
 ## 1. Estado real da implementação
 
-### 1.1 Implementado
+### 1.1 Implementado na base local
 
-- Scaffold da aplicação React + Vite + TypeScript.
-- Interface inicial com navegação, visão geral, criação, modelos, cronogramas e configurações.
-- Dois modelos oficiais: sábado e domingo.
-- Editor inicial de blocos, com campos de texto, hinos, mensagens musicais e anúncios.
-- Formatação do cronograma em texto para WhatsApp, com prévia e ação de copiar.
-- Validação local de URLs HTTP(S) para os campos de links de vídeo previstos.
-- Módulo criptográfico isolado em `src/backup/crypto.ts`.
-- Testes automatizados para criptografia, modelos oficiais, formatação e validação de URLs.
+- Aplicação React + Vite + TypeScript com navegação para início, criação, modelos, cronogramas e configurações.
+- Modelos oficiais de sábado e domingo e formatação de texto para WhatsApp, com testes automatizados.
+- Validação local de URLs HTTP(S) nos campos previstos.
+- Camada IndexedDB com operações para cronogramas, versões, rascunhos editáveis, modelos personalizados e lixeira; as funções de armazenamento possuem testes automatizados.
+- Salvamento de rascunho separado do histórico de versões.
+- Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
+- Build, lint e 86 testes automatizados aprovados na execução local relatada em 2026-10-28.
 
-### 1.2 Ainda não implementado ou integrado
+### 1.2 Corrigido e validado manualmente em 2026-10-28
 
-- Persistência de cronogramas no IndexedDB.
-- Histórico, versões, finalização de cronogramas e lixeira.
-- Criação e edição de modelos personalizados.
-- Exportação e importação de backups pela interface.
-- Implementação do esquema e do validador estrutural de backups; integração ao fluxo de importação pendente.
-- Prévia de importação, resolução de conflitos e aplicação atômica das alterações.
-- PWA, service worker e experiência offline validada.
-- Integração com hospedagem e publicação.
+- Sábado e domingo permanecem como cronogramas independentes, mesmo na mesma data.
+- Alterar a data e salvar uma nova versão cria outro cronograma independente.
+- Sair da criação e iniciar outro cronograma com o mesmo modelo e a mesma data cria um registro independente.
+- O autosave não cria versões históricas.
 
-A presença de telas ou controles de apresentação não significa que a funcionalidade correspondente esteja implementada. A interface informa explicitamente quando determinados recursos ainda estão em desenvolvimento.
+Esses testes confirmam somente os cenários descritos, não toda a experiência de histórico, edição, limites ou lixeira.
+
+### 1.3 Pendências de implementação ou validação
+
+- Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
+- Editar uma versão histórica específica por meio de novo rascunho, sem alterar a versão de origem.
+- Completar exclusão/restauração de versões em rascunho, mantendo versões finalizadas protegidas.
+- Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
+- Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
+- Concluir integração de exportação/importação, prévia, resolução de conflitos e aplicação atômica de backups.
+- Validar PWA/offline, acessibilidade, responsividade e compatibilidade.
+- Não considerar a criptografia isolada como validação de segurança do fluxo completo de backup.
 
 ## 2. Stack e ferramentas
 

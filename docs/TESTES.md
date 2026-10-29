@@ -2,12 +2,12 @@
 
 ## Estado atual
 
-- **Especificação funcional:** versão 1.19, aprovada.
+- **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
-- **Cobertura automatizada registrada:** 86 testes distribuídos nas seis suítes configuradas. A execução de 2026-10-25 aprovou os 86 testes; isso não valida os fluxos integrados ainda pendentes.
-- **Última execução registrada:** em 2026-10-25, `npm test` aprovou 86 testes, sem falhas, cancelamentos ou ignorados; `npm run build` e `npm run lint` também foram aprovados.
-- **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.19, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
+- **Cobertura automatizada registrada:** 86 testes nas seis suítes configuradas. A execução local de 2026-10-28 aprovou os 86 testes; isso não valida todos os fluxos integrados.
+- **Última execução registrada:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
+- **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
 
@@ -46,17 +46,17 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 
 ## Suítes automatizadas existentes
 
-| Arquivo                                     | Quantidade de testes | Escopo conhecido                                                                                                  |
-| ------------------------------------------- | -------------------: | ----------------------------------------------------------------------------------------------------------------- |
-| `tests/backup/crypto.test.ts`               |                   14 | Criptografia e descriptografia, senha incorreta, adulteração, envelope inválido, limites e campos criptográficos. |
-| `tests/backup/backupValidator.test.ts`      |                   24 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup.                                      |
-| `tests/formatter/whatsappFormatter.test.ts` |                   12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias.              |
-| `tests/templates/officialTemplates.test.ts` |                    9 | Modelos de sábado e domingo, ordem e unicidade dos blocos, limites e valores protegidos.                          |
-| `tests/validation/videoUrl.test.ts`         |                    4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos.                                   |
-| **Total**                                   |               **63** | **Cinco arquivos de teste configurados no comando `npm test`.**                                                   |
+| Arquivo | Quantidade de testes | Escopo conhecido |
+| --- | ---: | --- |
+| `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
+| `tests/backup/backupValidator.test.ts` | 24 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup. |
+| `tests/formatter/whatsappFormatter.test.ts` | 12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias. |
+| `tests/templates/officialTemplates.test.ts` | 9 | Modelos de sábado e domingo, ordem, unicidade, limites e valores protegidos. |
+| `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
+| `tests/storage/database.test.ts` | 23 | Persistência de cronogramas, versões, rascunhos, modelos, lixeira e migração do banco. |
+| **Total** | **86** | Seis arquivos de teste incluídos no comando `npm test`. |
 
-Os testes acima cobrem funções específicas. Eles não substituem testes de interface, persistência, integração, importação real, acessibilidade ou compatibilidade.
-
+Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
 
 - **Data da execução relatada:** 2026-10-21, após a inclusão dos testes adicionais de criptografia.
@@ -171,3 +171,28 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 - **BT-15:** reexecutar os testes do backup JSON comum e dos fluxos de importação e conflitos como regressão.
 
 **Nenhum caso BT será considerado aprovado por inferência:** cada resultado exige execução real, ambiente, versão avaliada e evidência. Os testes unitários existentes representam cobertura parcial dessa matriz.
+
+## Validação manual — separação de cronogramas (2026-10-28)
+
+**Resultado: aprovado nos cenários abaixo.**
+
+| ID | Cenário executado | Resultado observado |
+| --- | --- | --- |
+| MAN-01 | Salvar sábado e depois domingo na mesma data, durante a mesma sessão de criação. | Históricos independentes. |
+| MAN-02 | Salvar um cronograma e, na mesma sessão, alterar a data e salvar novamente. | A nova data cria outro cronograma independente. |
+| MAN-03 | Sair da criação e iniciar outro cronograma com o mesmo modelo e a mesma data. | O segundo cronograma fica separado do primeiro. |
+| MAN-04 | Alterar campos e aguardar o autosave sem acionar salvar nova versão. | O autosave não cria uma versão histórica. |
+
+### Verificações ainda pendentes relacionadas
+
+| ID | Cenário | Estado |
+| --- | --- | --- |
+| MAN-05 | Atingir 10 cronogramas ativos e verificar bloqueio, diálogo e liberação de vaga pela lixeira. | Não testado |
+| MAN-06 | Atingir 10 versões ativas e verificar bloqueio, exclusão recuperável de rascunho e restauração. | Não testado |
+| MAN-07 | Confirmar proteção de versões finalizadas ao atingir o limite. | Não testado |
+| MAN-08 | Editar uma versão histórica específica sem alterar a original. | Não testado |
+| MAN-09 | Conferir Home: contador de cronogramas e no máximo três cronogramas distintos recentes. | Aprovado em 2026-10-28 |
+| MAN-10 | Verificar diálogos personalizados e resolução de conflitos sem sobrescrita silenciosa. | Não testado |
+| MAN-11 | Investigar caracteres corrompidos no navegador e testar regressão de codificação. | Não testado |
+
+A aprovação de MAN-01 a MAN-04 não implica aprovação dos demais cenários de histórico, limites, lixeira ou interface.

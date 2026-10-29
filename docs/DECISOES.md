@@ -4,14 +4,15 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.19, aprovada; decisões históricas anteriores permanecem preservadas.
+- **Especificação funcional base:** v1.20, aprovada; regras de histórico e limites consolidadas, implementação ainda em andamento.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
-- **Branch principal:** `main`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Implementação:** scaffold React + Vite + TypeScript, modelos oficiais, formatador para WhatsApp, interface inicial e validação local de links de vídeo implementados.
-- **Backup criptografado:** módulo inicial implementado, mas integração completa, testes de integração e revisão de segurança permanecem pendentes.
-- **Verificações locais registradas:** 38 testes automatizados aprovados, build aprovado e lint aprovado na execução relatada em 2026-10-21, após os testes adicionais de criptografia. Revalidar após novas alterações.
+- **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
+- **Backup criptografado:** módulo e testes unitários existentes; integração completa e revisão de segurança continuam pendentes.
+- **Verificações locais relatadas em 2026-10-28:** build e lint aprovados; 86 testes automatizados aprovados.
+- **Validação manual em 2026-10-28:** separação por modelo, data e nova sessão; autosave sem criação de versão histórica. Não equivale à validação completa do histórico.
 - **Hospedagem:** Cloudflare Pages é a opção pretendida, mas ainda não foi integrada nem publicada.
+- **Observação:** confirmar o estado real de cada funcionalidade nos arquivos e nos testes antes de declará-la concluída.
 
 ## Decisões registradas
 
@@ -45,11 +46,11 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-026 | O repositório de código será privado inicialmente. | Torná-lo público exige nova decisão explícita. |
 | DEC-027 | A especificação funcional v1.15 foi aprovada como base inicial. | Atualizada posteriormente para v1.16 após a aprovação das classificações dos modelos oficiais. |
 | DEC-028 | Adotar React + Vite + TypeScript como base técnica inicial do frontend. | Adequado para formulários, editores e estado tipado; a decisão de usar ou não Tailwind permanece aberta. Validar a escolha durante a preparação local antes de criar funcionalidades. |
+| DEC-029 | Aprovar as classificações pré-selecionadas de todos os blocos dos modelos oficiais de sábado e domingo. | Blocos fixos preservam estrutura/valores protegidos; obrigatórios permanecem presentes e aceitam apenas edição prevista; opcionais seguem suas condições de ocultação/remoção; campos híbridos permitem editar somente o conteúdo explicitamente liberado. Regras específicas de hinos, mensagens musicais, anúncios, regência e cantor(a) do dia prevalecem. Aprovado pelo usuário em 2026-10-19. |
 | DEC-030 | Aprovar a direção visual A — Clean e funcional, com azul como cor principal e densidade equilibrada. | Priorizar interface limpa, hierarquia visual clara, cartões discretos, responsividade e equilíbrio entre legibilidade e quantidade de conteúdo. No desktop, editor e prévia podem ficar lado a lado; em telas menores, empilhados. A direção orienta o design, mas não autoriza iniciar implementação. Aprovado pelo usuário em 2026-10-19. |
 | DEC-031 | Selecionar Cloudflare Pages como hospedagem pretendida para o site estático. | Adequado à arquitetura frontend sem backend e compatível com a manutenção do repositório privado. A aprovação é somente da opção pretendida: não autoriza conectar contas, conceder permissões, configurar deploy, criar recursos ou publicar. Antes de qualquer integração, confirmar limites atuais e obter autorização específica. Aprovado pelo usuário em 2026-10-19. |
 | DEC-032 | Considerar tecnicamente viável o backup opcional criptografado no navegador, condicionado à implementação e validação. | Proposta para avaliação: Web Crypto API em contexto seguro (HTTPS), AES-GCM-256 com IV aleatório de 96 bits e tag de autenticação de 128 bits; derivar chave a partir da senha usando PBKDF2-HMAC-SHA-256 com salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, sujeito a benchmark de desempenho nos navegadores suportados. O arquivo deve guardar versão de formato/esquema, parâmetros criptográficos necessários, salt, IV e ciphertext; nunca a senha ou a chave derivada. Validar integridade, senha incorreta, adulteração, compatibilidade e restauração antes de liberar o recurso. A análise documental foi registrada em 2026-10-19. |
 | DEC-033 | Aprovar a proposta técnica do backup criptografado como base para planejar a implementação e os testes. | A aprovação original não significava que a segurança já estava validada nem liberava o recurso para uso. O formato inicial, limites, UX de senha e plano de testes foram usados como base da primeira implementação, ainda incompleta. Aprovado em 2026-10-19. |
-| DEC-029 | Aprovar as classificações pré-selecionadas de todos os blocos dos modelos oficiais de sábado e domingo. | Blocos fixos preservam estrutura/valores protegidos; obrigatórios permanecem presentes e aceitam apenas edição prevista; opcionais seguem suas condições de ocultação/remoção; campos híbridos permitem editar somente o conteúdo explicitamente liberado. Regras específicas de hinos, mensagens musicais, anúncios, regência e cantor(a) do dia prevalecem. Aprovado pelo usuário em 2026-10-19. |
 
 ## DEC-034 — Autorizar início da implementação
 
@@ -57,14 +58,57 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Data:** 2026-10-19.
 - **Impacto:** o trabalho começou isolado na branch `feature/backup-criptografado`; a `main` não foi alterada. A autorização não equivale à aprovação de segurança do recurso, integração com hospedagem, publicação ou mudança de visibilidade do repositório.
 
+## DEC-035 — Indicadores da Home
+- **Decisão:** remover o contador separado de rascunhos da Home; manter um contador de cronogramas ativos/salvos.
+- **Motivo:** os contadores anteriores não forneciam uma distinção útil ao usuário.
+- **Estado:** implementado localmente; validação manual da interface aprovada.
+
+## DEC-036 — Atividade recente da Home
+- **Decisão:** exibir no máximo três cronogramas distintos, ordenados pela atualização mais recente.
+- **Implicação:** versões do mesmo cronograma não devem ocupar múltiplas posições.
+- **Estado:** implementado localmente; validação manual da interface aprovada.
+
+## DEC-037 — Limite de cronogramas ativos
+- **Decisão:** permitir até 10 cronogramas ativos. Mover um cronograma para a lixeira libera uma vaga; restaurar exige espaço disponível.
+- **Implicação:** ao atingir o limite, bloquear a criação com mensagem personalizada; não excluir nem sobrescrever dados automaticamente.
+- **Estado:** requisito aprovado; verificar a implementação existente e os avisos.
+
+## DEC-038 — Limite de versões ativas
+- **Decisão:** permitir até 10 versões ativas por cronograma. Versões em rascunho podem ser movidas para a lixeira para liberar vagas.
+- **Implicação:** versões finalizadas permanecem protegidas contra exclusão individual, conforme DEC-024. Se todas as 10 versões forem finalizadas, nenhuma delas pode ser removida individualmente para abrir espaço.
+- **Estado:** requisito aprovado; verificar a implementação existente, a restauração e os avisos personalizados.
+
+## DEC-039 — Editar uma versão específica
+- **Decisão:** permitir iniciar a edição a partir de uma versão histórica selecionada, criando um rascunho independente.
+- **Implicação:** a versão de origem permanece intacta; salvar cria nova versão e não sobrescreve o histórico.
+- **Estado:** requisito aprovado; implementação pendente de validação.
+
+## DEC-040 — Conflitos e janelas personalizadas
+- **Decisão:** usar diálogos próprios e acessíveis para limites, exclusão, restauração, finalização e conflitos.
+- **Implicação:** nenhuma substituição silenciosa. Substituir conteúdo no lugar só é permitido para rascunho editável, após explicar a consequência e obter confirmação. Versões finalizadas são imutáveis.
+- **Estado:** requisito aprovado; implementação e testes pendentes.
+
+## DEC-041 — Integridade dos textos em português
+- **Decisão:** investigar os caracteres corrompidos no site antes de fazer substituições em massa.
+- **Implicação:** verificar arquivos UTF-8 e conteúdo renderizado; corrigir apenas corrupção confirmada e adicionar teste de regressão.
+- **Estado:** pendente de diagnóstico e correção.
+
+## DEC-042 — Identidade de cronogramas e autosave
+- **Decisão:** a identidade de um cronograma é independente de modelo e data; a data não pode ser usada para agrupar cronogramas distintos.
+- **Implicação:** nova criação gera identidade própria; mudar a data e salvar uma nova versão cria outro cronograma; sábado e domingo não compartilham histórico. Autosave atualiza somente o rascunho e não cria versão histórica.
+- **Estado:** correção local testada manualmente em 2026-10-28 nos cenários registrados em `docs/TESTES.md`.
+
 ## Pendências abertas
 
-1. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e o benchmark de desempenho antes de liberar o backup criptografado.
-2. Implementar e validar as funcionalidades restantes da especificação v1.19, incluindo persistência, histórico e versões, lixeira, modelos personalizados, importação/exportação e experiência PWA, conforme a sequência de implementação aprovada.
-3. Manter a documentação técnica e a matriz de testes sincronizadas com as alterações, distinguindo verificações executadas de cenários ainda pendentes.
-4. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
-5. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
-
+1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.
+2. Validar na interface a Home: contador de cronogramas ativos e até três cronogramas distintos na atividade recente; confirmar a atualização após criar, editar, finalizar ou excluir cronogramas.
+3. Implementar e testar a edição de uma versão específica, exclusão recuperável de versões em rascunho, restauração e proteção de versões finalizadas.
+4. Implementar os diálogos personalizados acessíveis e a resolução explícita de conflitos, sem sobrescrita silenciosa.
+5. Diagnosticar e corrigir os caracteres corrompidos com teste de regressão.
+6. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e benchmark antes de liberar o backup criptografado.
+7. Validar PWA/offline, acessibilidade, responsividade e compatibilidade em navegadores.
+8. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
+9. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 ## Como alterar uma decisão
 
 Adicionar uma entrada com:

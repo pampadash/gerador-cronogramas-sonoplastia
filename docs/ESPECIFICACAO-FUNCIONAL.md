@@ -1,11 +1,11 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.19
-- **Estado:** base funcional e classificações dos modelos oficiais aprovadas; pendências técnicas restantes estão listadas ao final.
+- **Versão:** 1.20
+- **Estado:** requisitos funcionais aprovados; implementação em andamento, com pendências de integração e validação registradas neste documento.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
-- **Última consolidação:** 2026-10-19
-- **Implementação:** não iniciada.
-- **Testes:** não executados.
+- **Última consolidação:** 2026-10-28
+- **Implementação:** parcial; verificar a seção de estado atual e as pendências antes de considerar o produto concluído.
+- **Testes:** 86 testes automatizados aprovados em 2026-10-28; três cenários manuais de separação de cronogramas também aprovados. Os demais critérios continuam com estados próprios no plano de testes.
 
 ## 1. Objetivo
 
@@ -358,3 +358,58 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 ## 18. Estado do projeto
 
 Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
+
+## 19. Regras aprovadas de histórico, limites e interface
+
+### 19.1 Identidade e salvamento
+- Cada cronograma representa um registro independente, identificado por ID próprio. Modelo e data não são suficientes para determinar a identidade.
+- Cronogramas de sábado e domingo devem permanecer independentes, mesmo com a mesma data.
+- Alterar a data de um cronograma e salvar uma nova versão deve criar outro cronograma independente, preservando o registro anterior.
+- Iniciar uma nova criação deve gerar uma identidade independente, ainda que o modelo e a data coincidam com outro cronograma.
+- O salvamento automático persiste somente o rascunho editável; não cria versões históricas. Somente a ação explícita de salvar nova versão pode acrescentar uma versão ao histórico.
+- A retomada de um rascunho após recarga deve continuar possível, sem reutilizar a identidade de outro cronograma.
+
+### 19.2 Home
+- Não exibir um contador separado de rascunhos na Home; esse indicador não oferece informação suficientemente distinta do total de cronogramas salvos.
+- Exibir a quantidade de cronogramas ativos/salvos, conforme a definição do armazenamento.
+- A atividade recente deve mostrar no máximo três cronogramas distintos, ordenados pela atualização mais recente. Versões diferentes do mesmo cronograma não ocupam posições separadas.
+
+### 19.3 Limite de cronogramas
+- Manter no máximo 10 cronogramas ativos.
+- Ao atingir o limite, impedir a criação de outro cronograma e explicar como liberar espaço por meio de uma janela personalizada.
+- Mover um cronograma para a lixeira libera uma vaga ativa, mas não elimina seus dados.
+- Restaurar um cronograma deve respeitar o limite; se não houver vaga, a restauração não pode sobrescrever ou excluir outros registros automaticamente.
+
+### 19.4 Limite de versões
+- Manter no máximo 10 versões ativas por cronograma.
+- Ao atingir o limite, impedir a criação de outra versão e apresentar uma janela personalizada com orientação para liberar espaço.
+- Versões em rascunho podem ser movidas para a lixeira de versões, liberando vaga. A restauração de uma versão deve respeitar o limite.
+- Versões finalizadas permanecem protegidas contra exclusão individual, conforme DEC-024. Se todas as 10 versões ativas forem finalizadas, não será possível liberar uma vaga excluindo uma delas; a interface deverá explicar a restrição e permitir ao usuário escolher uma alternativa independente, como duplicar o cronograma, sem modificar o original.
+- A implementação dos limites e seus avisos ainda precisa ser verificada por testes de interface e persistência.
+
+### 19.5 Edição de versões
+- O usuário pode selecionar uma versão específica como base para edição.
+- A edição deve carregar o conteúdo daquela versão em um rascunho independente, preservando a versão original.
+- Salvar a edição como nova versão acrescenta um registro histórico; não substitui nem altera silenciosamente a versão de origem.
+- Uma versão finalizada nunca pode ser sobrescrita.
+
+### 19.6 Exclusão, restauração e conflitos
+- A exclusão de cronogramas é lógica: o cronograma e suas versões permanecem recuperáveis até o esvaziamento manual da lixeira.
+- A exclusão individual recuperável é permitida para versões em rascunho, não para versões finalizadas.
+- A restauração deve preservar IDs e relacionamentos e respeitar os limites de cronogramas e versões.
+- Em conflitos, não sobrescrever dados silenciosamente. Apresentar as alternativas e suas consequências em uma janela personalizada.
+- A substituição no lugar deve ser limitada a um rascunho editável e exigir confirmação explícita. Versões históricas e finalizadas permanecem imutáveis.
+- As janelas personalizadas devem ser acessíveis por teclado, ter foco visível, explicar a ação e oferecer cancelamento para operações destrutivas.
+
+### 19.7 Codificação e textos da interface
+- Investigar a origem dos caracteres corrompidos antes de substituir conteúdo.
+- Inspecionar a codificação dos arquivos e os textos efetivamente renderizados no navegador, distinguindo corrupção real de problemas de exibição do terminal.
+- Corrigir somente ocorrências comprovadas e adicionar uma verificação de regressão para sequências de mojibake, como `Ã`, `Â` e `�` em contextos indevidos.
+- A correção de caracteres ainda não está declarada concluída.
+
+### 19.8 Estado das validações em 2026-10-28
+- Build e lint aprovados na execução local relatada.
+- `npm test`: 86 aprovados, 0 falhas.
+- Testes manuais aprovados: sábado e domingo na mesma data permanecem separados; mudança de data gera cronograma independente; iniciar nova criação com mesmo modelo/data gera outro cronograma; autosave não cria versão histórica.
+- Home foi testada, mas os limites e fluxos restantes continuam sem validação.
+- Esses resultados não comprovam os limites, a edição de versões específicas, os fluxos completos da lixeira, os pop-ups personalizados, a Home ou a correção da codificação.

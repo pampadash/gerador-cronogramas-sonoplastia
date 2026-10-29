@@ -1,11 +1,11 @@
-
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { officialTemplates, type OfficialBlock } from './templates/officialTemplates.ts'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
 import { useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
+import { getSchedules, getScheduleVersions } from './storage/database.ts'
 
 type Page = 'home' | 'create' | 'templates' | 'schedules' | 'settings'
 type TemplateId = 'saturday' | 'sunday'
@@ -131,7 +131,6 @@ const [sessionId, setSessionId] = useState(() => {
     setMobileMenuOpen(false)
   }
 
-
 function startNewSchedule() {
   const nextSessionId = crypto.randomUUID()
 
@@ -147,6 +146,10 @@ function startNewSchedule() {
   }
 
   navigate('create')
+}
+
+function selectTemplateForNewSchedule(template: TemplateId) {
+  setSelectedTemplate(template)
 }
 
   const currentPage = pageTitles[page]
@@ -267,7 +270,7 @@ function startNewSchedule() {
     key={`${selectedTemplate ?? 'none'}:${sessionId}`}
     selectedTemplate={selectedTemplate}
     sessionId={sessionId}
-    onSelect={setSelectedTemplate}
+    onSelect={selectTemplateForNewSchedule}
   />
 )}
 
@@ -310,6 +313,13 @@ function startNewSchedule() {
   )
 }
 
+type HomeRecentItem = {
+  name: string
+  date: string | null
+  status: 'draft' | 'finalized' | null
+  updatedAt: string
+}
+
 function HomePage({
   onCreate,
   onTemplates,
@@ -319,19 +329,94 @@ function HomePage({
   onTemplates: () => void
   onSchedules: () => void
 }) {
+  const [total, setTotal] = useState(0)
+  const [recent, setRecent] = useState<HomeRecentItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadHomeData() {
+      try {
+        const schedules = await getSchedules()
+
+        const items = await Promise.all(
+          schedules.map(async (schedule) => {
+            const versions = await getScheduleVersions(schedule.id)
+            const latest = versions[0] ?? null
+
+            return {
+              name: schedule.name,
+              date: latest?.date ?? null,
+              status: latest?.status ?? null,
+              updatedAt: schedule.updatedAt,
+            } satisfies HomeRecentItem
+          }),
+        )
+
+        if (!active) return
+
+        setTotal(schedules.length)
+        setRecent(items.slice(0, 3))
+        setLoadError(false)
+      } catch {
+        if (!active) return
+        setLoadError(true)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void loadHomeData()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function formatDate(value: string | null) {
+    if (!value) return 'Data não informada'
+
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T12:00:00`)
+      : new Date(value)
+
+    return Number.isNaN(date.getTime())
+      ? value
+      : date.toLocaleDateString('pt-BR')
+  }
+
+  function formatUpdatedAt(value: string) {
+    const date = new Date(value)
+
+    return Number.isNaN(date.getTime())
+      ? 'Atualização não informada'
+      : `Atualizado em ${date.toLocaleString('pt-BR', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        })}`
+  }
+
   return (
     <div className="page-stack">
       <section className="welcome-banner">
         <div className="welcome-copy">
-          <span className="banner-kicker"><span className="banner-kicker-dot" /> ORGANIZAÇÃO SEM COMPLICAÇÃO</span>
+          <span className="banner-kicker">
+            <span className="banner-kicker-dot" /> ORGANIZAÇÃO SEM COMPLICAÇÃO
+          </span>
           <h2>Uma programação bem organizada começa aqui.</h2>
-          <p>Monte cronogramas de sonoplastia com uma estrutura clara, pronta para revisar e compartilhar.</p>
+          <p>
+            Monte cronogramas de sonoplastia com uma estrutura clara,
+            pronta para revisar e compartilhar.
+          </p>
           <button className="button button-white" onClick={onCreate}>
             <Icon name="plus" size={18} />
             Começar cronograma
             <Icon name="arrow-up-right" size={17} />
           </button>
         </div>
+
         <div className="welcome-graphic" aria-hidden="true">
           <div className="graphic-ring ring-one" />
           <div className="graphic-ring ring-two" />
@@ -340,34 +425,43 @@ function HomePage({
             <div className="sheet-title-line" />
             <div className="sheet-line long" />
             <div className="sheet-line medium" />
-            <div className="sheet-block"><Icon name="music" size={22} /><span /><span /></div>
+            <div className="sheet-block">
+              <Icon name="music" size={22} /><span /><span />
+            </div>
             <div className="sheet-line long" />
             <div className="sheet-line short" />
             <div className="sheet-check"><Icon name="check" size={16} /></div>
           </div>
-          <div className="graphic-note note-top"><Icon name="calendar" size={19} /></div>
-          <div className="graphic-note note-bottom"><Icon name="check" size={19} /></div>
+          <div className="graphic-note note-top">
+            <Icon name="calendar" size={19} />
+          </div>
+          <div className="graphic-note note-bottom">
+            <Icon name="check" size={19} />
+          </div>
         </div>
       </section>
 
       <section className="stats-grid" aria-label="Resumo do espaço de trabalho">
         <article className="stat-card">
-          <div className="stat-icon stat-blue"><Icon name="archive" size={20} /></div>
+          <div className="stat-icon stat-blue">
+            <Icon name="archive" size={20} />
+          </div>
           <div className="stat-label">Meus cronogramas</div>
-          <div className="stat-value">—</div>
-          <div className="stat-note">Ainda não implementado</div>
+          <div className="stat-value">
+            {loading ? '…' : loadError ? '—' : total}
+          </div>
+          <div className="stat-note">
+            {loadError ? 'Não foi possível carregar' : 'Cronogramas salvos'}
+          </div>
         </article>
+
         <article className="stat-card">
-          <div className="stat-icon stat-violet"><Icon name="layers" size={20} /></div>
+          <div className="stat-icon stat-violet">
+            <Icon name="layers" size={20} />
+          </div>
           <div className="stat-label">Modelos oficiais</div>
           <div className="stat-value">2</div>
           <div className="stat-note">Sábado e domingo previstos</div>
-        </article>
-        <article className="stat-card">
-          <div className="stat-icon stat-teal"><Icon name="clock" size={20} /></div>
-          <div className="stat-label">Rascunhos</div>
-          <div className="stat-value">—</div>
-          <div className="stat-note">Salvamento em desenvolvimento</div>
         </article>
       </section>
 
@@ -378,6 +472,7 @@ function HomePage({
             <p>Escolha o próximo passo para organizar sua programação.</p>
           </div>
         </div>
+
         <div className="action-grid">
           <button className="action-card" onClick={onCreate}>
             <span className="action-card-icon"><Icon name="plus" size={21} /></span>
@@ -387,19 +482,25 @@ function HomePage({
             </span>
             <Icon name="chevron-right" size={19} />
           </button>
+
           <button className="action-card" onClick={onTemplates}>
-            <span className="action-card-icon action-icon-light"><Icon name="layers" size={21} /></span>
+            <span className="action-card-icon action-icon-light">
+              <Icon name="layers" size={21} />
+            </span>
             <span className="action-card-copy">
               <strong>Conhecer os modelos</strong>
               <span>Veja as estruturas previstas para uso.</span>
             </span>
             <Icon name="chevron-right" size={19} />
           </button>
+
           <button className="action-card" onClick={onSchedules}>
-            <span className="action-card-icon action-icon-neutral"><Icon name="archive" size={21} /></span>
+            <span className="action-card-icon action-icon-neutral">
+              <Icon name="archive" size={21} />
+            </span>
             <span className="action-card-copy">
               <strong>Meus cronogramas</strong>
-              <span>A área de histórico e versões.</span>
+              <span>Acesse o histórico e as versões.</span>
             </span>
             <Icon name="chevron-right" size={19} />
           </button>
@@ -410,17 +511,61 @@ function HomePage({
         <div className="section-heading">
           <div>
             <h2>Atividade recente</h2>
-            <p>Os cronogramas recentes aparecerão nesta área.</p>
+            <p>Seus últimos cronogramas salvos.</p>
           </div>
-          <button className="text-button" onClick={onSchedules}>Abrir histórico <Icon name="arrow-up-right" size={16} /></button>
+          <button className="text-button" onClick={onSchedules}>
+            Abrir histórico <Icon name="arrow-up-right" size={16} />
+          </button>
         </div>
-        <div className="empty-state compact-empty">
-          <span className="empty-icon"><Icon name="file" size={24} /></span>
-          <div>
-            <strong>Nenhum cronograma para mostrar</strong>
-            <p>O histórico será exibido aqui depois que a criação e o salvamento estiverem implementados.</p>
+
+        {loading ? (
+          <div className="empty-state compact-empty">
+            <p>Carregando cronogramas…</p>
           </div>
-        </div>
+        ) : loadError ? (
+          <div className="empty-state compact-empty" role="alert">
+            <strong>Não foi possível carregar os cronogramas</strong>
+            <p>Verifique o armazenamento local e recarregue a página.</p>
+          </div>
+        ) : recent.length === 0 ? (
+          <div className="empty-state compact-empty">
+            <span className="empty-icon">
+              <Icon name="file" size={24} />
+            </span>
+            <div>
+              <strong>Nenhum cronograma para mostrar</strong>
+              <p>Os cronogramas salvos aparecerão aqui.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="action-grid">
+            {recent.map((item) => (
+              <button
+                className="action-card"
+                key={`${item.name}-${item.updatedAt}`}
+                onClick={onSchedules}
+              >
+                <span className="action-card-icon action-icon-neutral">
+                  <Icon name="calendar" size={21} />
+                </span>
+                <span className="action-card-copy">
+                  <strong>{item.name}</strong>
+                  <span>
+                    {formatDate(item.date)}
+                    {' · '}
+                    {item.status === 'draft'
+                      ? 'Rascunho'
+                      : item.status === 'finalized'
+                        ? 'Finalizado'
+                        : 'Sem versão'}
+                  </span>
+                  <span>{formatUpdatedAt(item.updatedAt)}</span>
+                </span>
+                <Icon name="chevron-right" size={19} />
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   )
