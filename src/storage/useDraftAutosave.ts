@@ -465,6 +465,7 @@ export function useDraftAutosave({
           sourceTemplateId: templateId,
           createdAt: now,
           finalizedAt: null,
+          deletedAt: null,
         }
 
         const existingSchedule = await getSchedule(targetIdentity.scheduleId)

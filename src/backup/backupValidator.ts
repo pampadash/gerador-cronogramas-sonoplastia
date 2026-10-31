@@ -314,6 +314,21 @@ function validateVersion(
     record.finalizedAt,
     `${path}.finalizedAt`,
   )
+  const deletedAt =
+    record.deletedAt === undefined
+      ? null
+      : requireNullableTimestamp(record.deletedAt, `${path}.deletedAt`)
+
+  if (
+    deletedAt !== null &&
+    Date.parse(deletedAt) < Date.parse(createdAt)
+  ) {
+    fail(
+      'INVALID_STATE',
+      `${path}.deletedAt`,
+      'deletedAt não pode anteceder createdAt.',
+    )
+  }
 
   if (status === 'draft' && finalizedAt !== null) {
     fail(
@@ -351,6 +366,7 @@ function validateVersion(
     sourceTemplateId,
     createdAt,
     finalizedAt,
+    deletedAt,
   }
 }
 

@@ -33,6 +33,7 @@ export interface ScheduleVersionRecord {
   sourceTemplateId: string | null
   createdAt: string
   finalizedAt: string | null
+  deletedAt: string | null
 }
 
 export interface CustomTemplateRecord {

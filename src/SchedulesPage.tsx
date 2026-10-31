@@ -4,7 +4,8 @@ import type {
   ScheduleVersionRecord,
 } from './backup/backupSchema.ts'
 import {
-  deleteScheduleAndVersions,
+  markScheduleDeleted,
+  markVersionDeleted,
   getScheduleVersions,
   getSchedules,
 } from './storage/database.ts'
@@ -162,7 +163,7 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
   const [historyReloadKey, setHistoryReloadKey] = useState(0)
   const handleDeleteSchedule = async (schedule: ScheduleRecord) => {
     const confirmed = window.confirm(
-      `Excluir o cronograma "${schedule.name}" e todas as suas versões? Esta ação não poderá ser desfeita.`,
+      `Mover o cronograma "${schedule.name}" para a lixeira? Suas versões serão preservadas e poderão ser restauradas.`,
     )
 
     if (!confirmed) return
@@ -170,7 +171,7 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
     setDeletingScheduleId(schedule.id)
 
     try {
-      await deleteScheduleAndVersions(schedule.id)
+      await markScheduleDeleted(schedule.id, new Date().toISOString())
 
       setSelectedSchedule((current) =>
         current?.id === schedule.id ? null : current,
@@ -189,6 +190,33 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
     }
   }
   const [deletingScheduleId, setDeletingScheduleId] = useState('')
+  const [deletingVersionId, setDeletingVersionId] = useState('')
+
+  async function handleDeleteVersion(version: ScheduleVersionRecord) {
+    if (version.status !== 'draft') return
+
+    const confirmed = window.confirm(
+      `Mover esta versão de "${selectedSchedule?.name ?? 'cronograma'}" para a Lixeira?`,
+    )
+
+    if (!confirmed) return
+
+    setDeletingVersionId(version.id)
+
+    try {
+      await markVersionDeleted(version.id, new Date().toISOString())
+      setSelectedVersionId('')
+      setHistoryReloadKey((current) => current + 1)
+      setReloadKey((current) => current + 1)
+    } catch (error) {
+      console.error('Erro ao mover versão para a Lixeira:', error)
+      window.alert(
+        'Não foi possível mover a versão para a Lixeira. Tente novamente.',
+      )
+    } finally {
+      setDeletingVersionId('')
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -426,6 +454,20 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
                     )}
                   </div>
 
+                  {selectedVersion.status === 'draft' && (
+                    <div style={{ marginBottom: 16 }}>
+                      <button
+                        className="button history-open-button"
+                        disabled={deletingVersionId === selectedVersion.id}
+                        onClick={() => void handleDeleteVersion(selectedVersion)}
+                      >
+                        {deletingVersionId === selectedVersion.id
+                          ? 'Movendo...'
+                          : 'Mover versão para a Lixeira'}
+                      </button>
+                    </div>
+                  )}
+
                   {selectedVersion.content.mode === 'free-text' ? (
                     <pre className="history-free-text">
                       {selectedVersion.content.text || 'Nenhum texto registrado.'}
@@ -460,10 +502,10 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
         <div className="implementation-notice">
           <span className="notice-icon">i</span>
           <div>
-            <strong>Consulta em modo somente leitura</strong>
+            <strong>Gerenciamento de versões</strong>
             <p>
-              Selecionar uma versão não modifica o cronograma. Edição,
-              restauração e exclusão continuam indisponíveis nesta etapa.
+              Versões em rascunho podem ser movidas para a Lixeira.
+              Versões finalizadas permanecem protegidas.
             </p>
           </div>
         </div>

@@ -5,9 +5,10 @@ import { officialTemplates, type OfficialBlock } from './templates/officialTempl
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
 import { useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
+import { TrashPage } from './TrashPage.tsx'
 import { getSchedules, getScheduleVersions } from './storage/database.ts'
 
-type Page = 'home' | 'create' | 'templates' | 'schedules' | 'settings'
+type Page = 'home' | 'create' | 'templates' | 'schedules' | 'trash' | 'settings'
 type TemplateId = 'saturday' | 'sunday'
 
 type IconName =
@@ -15,6 +16,7 @@ type IconName =
   | 'calendar'
   | 'layers'
   | 'archive'
+  | 'trash'
   | 'settings'
   | 'plus'
   | 'arrow-up-right'
@@ -37,6 +39,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /><path d="m9 15 2 2 4-4" /></>,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>,
   archive: <><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v11h14V9M10 13h4" /></>,
+  trash: <><path d="M3 6h18M8 6V4h8v2m-11 0 1 15h12l1-15M10 11v6m4-6v6" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.1.9-1.1 1.9-1.4-.5a8 8 0 0 1-1.7 1l-.3 1.5h-2.2l-.3-1.5a8 8 0 0 1-1.7-1l-1.4.5-1.1-1.9 1.1-.9a7 7 0 0 1 0-2l-1.1-.9 1.1-1.9 1.4.5a8 8 0 0 1 1.7-1l.3-1.5h2.2l.3 1.5a8 8 0 0 1 1.7 1l1.4-.5 1.1 1.9-1.1.9a7 7 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)" /></>,
   plus: <><path d="M12 5v14M5 12h14" /></>,
   'arrow-up-right': <><path d="M7 17 17 7M7 7h10v10" /></>,
@@ -78,6 +81,7 @@ const navigation: { id: Page; label: string; icon: IconName }[] = [
   { id: 'create', label: 'Criar cronograma', icon: 'calendar' },
   { id: 'templates', label: 'Meus modelos', icon: 'layers' },
   { id: 'schedules', label: 'Meus cronogramas', icon: 'archive' },
+  { id: 'trash', label: 'Lixeira', icon: 'trash' },
   { id: 'settings', label: 'Configurações e backup', icon: 'settings' },
 ]
 
@@ -97,6 +101,10 @@ const pageTitles: Record<Page, { title: string; subtitle: string }> = {
   schedules: {
     title: 'Meus cronogramas',
     subtitle: 'Seus rascunhos, programações finalizadas e versões ficarão aqui.',
+  },
+  trash: {
+    title: 'Lixeira',
+    subtitle: 'Consulte e restaure cronogramas e versões excluídos.',
   },
   settings: {
     title: 'Configurações e backup',
@@ -286,6 +294,8 @@ function selectTemplateForNewSchedule(template: TemplateId) {
           {page === 'schedules' && (
   <SchedulesPage onCreate={startNewSchedule} />
 )}
+
+          {page === 'trash' && <TrashPage />}
 
           {page === 'settings' && <SettingsPage />}
         </main>
@@ -910,7 +920,7 @@ function CreatePage({
       <div className="section-heading template-heading">
         <div>
           <h2>Modelos oficiais</h2>
-          <p>Selecione a estrutura que corresponde Ã  programação.</p>
+          <p>Selecione a estrutura que corresponde à programação.</p>
         </div>
         <span className="subtle-count">2 estruturas</span>
       </div>
