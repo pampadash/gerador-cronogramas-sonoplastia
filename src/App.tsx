@@ -100,7 +100,7 @@ const pageTitles: Record<Page, { title: string; subtitle: string }> = {
   },
   schedules: {
     title: 'Meus cronogramas',
-    subtitle: 'Seus rascunhos, programações finalizadas e versões ficarão aqui.',
+    subtitle: 'Consulte seus cronogramas e versões salvos neste dispositivo.',
   },
   trash: {
     title: 'Lixeira',
@@ -326,7 +326,6 @@ function selectTemplateForNewSchedule(template: TemplateId) {
 type HomeRecentItem = {
   name: string
   date: string | null
-  status: 'draft' | 'finalized' | null
   updatedAt: string
 }
 
@@ -359,7 +358,6 @@ function HomePage({
             return {
               name: schedule.name,
               date: latest?.date ?? null,
-              status: latest?.status ?? null,
               updatedAt: schedule.updatedAt,
             } satisfies HomeRecentItem
           }),
@@ -562,12 +560,6 @@ function HomePage({
                   <strong>{item.name}</strong>
                   <span>
                     {formatDate(item.date)}
-                    {' · '}
-                    {item.status === 'draft'
-                      ? 'Rascunho'
-                      : item.status === 'finalized'
-                        ? 'Finalizado'
-                        : 'Sem versão'}
                   </span>
                   <span>{formatUpdatedAt(item.updatedAt)}</span>
                 </span>

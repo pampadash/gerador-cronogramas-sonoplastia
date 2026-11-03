@@ -20,7 +20,6 @@ import {
   StorageError,
   deleteEditableDraft,
   deleteScheduleAndVersions,
-  deleteScheduleVersionPermanently,
   getEditableDraft,
   getEditableDraftsForTemplate,
 } from '../../src/storage/database.ts'
@@ -56,7 +55,6 @@ function createVersion(
     id: 'version-1',
     scheduleId: 'schedule-1',
     date: '2026-10-24',
-    status: 'draft',
     content: {
       mode: 'visual',
       templateId: 'saturday',
@@ -65,7 +63,6 @@ function createVersion(
     },
     sourceTemplateId: 'saturday',
     createdAt: '2026-10-22T12:00:00.000Z',
-    finalizedAt: null,
     deletedAt: null,
     ...overrides,
   }
@@ -87,54 +84,6 @@ beforeEach(async () => {
   await deleteDatabase()
 })
 
-test('exclui permanentemente somente uma versao individual da lixeira', async () => {
-  const schedule = createSchedule()
-  const deletedVersion = createVersion()
-  const activeVersion = createVersion({
-    id: 'version-2',
-    createdAt: '2026-10-22T13:00:00.000Z',
-  })
-
-  await saveDraft(schedule, deletedVersion)
-  await createScheduleVersion(schedule.id, activeVersion)
-  await markVersionDeleted(deletedVersion.id, '2026-10-22T16:00:00.000Z')
-
-  await deleteScheduleVersionPermanently(deletedVersion.id)
-
-  const savedSchedule = await getSchedule(schedule.id)
-  assert.ok(savedSchedule)
-  assert.equal(savedSchedule.id, schedule.id)
-  assert.equal(savedSchedule.updatedAt, activeVersion.createdAt)
-  assert.deepEqual(await getScheduleVersions(schedule.id), [activeVersion])
-  assert.deepEqual(
-    await getScheduleVersions(schedule.id, { includeDeleted: true }),
-    [activeVersion],
-  )
-})
-test('impede a exclusao permanente de uma versao ativa', async () => {
-  const schedule = createSchedule()
-  const version = createVersion()
-
-  await saveDraft(schedule, version)
-
-  await assert.rejects(
-    deleteScheduleVersionPermanently(version.id),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-
-  assert.deepEqual(await getScheduleVersions(schedule.id), [version])
-})
-
-test('impede a exclusao permanente de uma versao inexistente', async () => {
-  await assert.rejects(
-    deleteScheduleVersionPermanently('versao-inexistente'),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-})
 test('impede a exclusão permanente de um cronograma ativo', async () => {
   const schedule = createSchedule()
   const version = createVersion()
@@ -353,6 +302,24 @@ test('cria uma versão independente sem sobrescrever a anterior', async () => {
   )
 })
 
+test('rejeita a gravação de versão que não pertence ao cronograma', async () => {
+  const schedule = createSchedule()
+  const version = createVersion({ scheduleId: 'outro-cronograma' })
+
+  await saveDraft(schedule, createVersion())
+
+  await assert.rejects(
+    createScheduleVersion(schedule.id, version),
+    (error: unknown) =>
+      error instanceof StorageError &&
+      error.code === 'TRANSACTION_FAILED',
+  )
+
+  assert.deepEqual(
+    await getScheduleVersions(schedule.id),
+    [createVersion()],
+  )
+})
 test('rejeita um identificador já usado ao criar uma nova versão', async () => {
   const schedule = createSchedule()
   const originalVersion = createVersion()
@@ -372,72 +339,28 @@ test('rejeita um identificador já usado ao criar uma nova versão', async () =>
   )
 })
 
-test('rejeita a gravação de versão que não pertence ao cronograma', async () => {
-  await assert.rejects(
-    saveDraft(
-      createSchedule(),
-      createVersion({ scheduleId: 'another-schedule' }),
-    ),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-})
-
-test('rejeita a gravação de uma versão não identificada como rascunho', async () => {
-  await assert.rejects(
-    saveDraft(
-      createSchedule(),
-      createVersion({
-        status: 'finalized',
-        finalizedAt: '2026-10-22T13:00:00.000Z',
-      }),
-    ),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'FINALIZED_VERSION',
-  )
-})
-
-test('não sobrescreve uma versão já finalizada', async () => {
+test('permite atualizar qualquer versão existente sem criar outra', async () => {
   const schedule = createSchedule()
-  const finalizedVersion = createVersion({
-    status: 'finalized',
-    finalizedAt: '2026-10-22T13:00:00.000Z',
+  const originalVersion = createVersion()
+
+  await saveDraft(schedule, originalVersion)
+
+  const updatedVersion = createVersion({
+    content: {
+      mode: 'free-text',
+      text: 'Atualização de versão existente',
+    },
   })
 
-  const database = await openAppDatabase()
-  const transaction = database.transaction('versions', 'readwrite')
-
-  transaction.objectStore('versions').put(finalizedVersion)
-
-  await new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error)
-  })
-
-    await assert.rejects(
-    saveDraft(
-      schedule,
-      createVersion({
-        content: {
-          mode: 'free-text',
-          text: 'Tentativa de sobrescrita',
-        },
-      }),
-    ),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'FINALIZED_VERSION',
+  await saveDraft(
+    createSchedule({
+      updatedAt: '2026-10-22T13:00:00.000Z',
+    }),
+    updatedVersion,
   )
 
-  assert.deepEqual(
-    await getScheduleVersions(schedule.id),
-    [finalizedVersion],
-  )
+  assert.deepEqual(await getScheduleVersions(schedule.id), [updatedVersion])
 })
-
 test('lista cronogramas sem os excluídos por padrão', async () => {
   const database = await openAppDatabase()
   const transaction = database.transaction('schedules', 'readwrite')
@@ -617,30 +540,6 @@ test('salva e lista modelos personalizados', async () => {
   assert.deepEqual(await getCustomTemplates(), [template])
 })
 
-test('impede a exclusao permanente de uma versao ativa', async () => {
-  const schedule = createSchedule()
-  const version = createVersion()
-
-  await saveDraft(schedule, version)
-
-  await assert.rejects(
-    deleteScheduleVersionPermanently(version.id),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-
-  assert.deepEqual(await getScheduleVersions(schedule.id), [version])
-})
-
-test('impede a exclusao permanente de uma versao inexistente', async () => {
-  await assert.rejects(
-    deleteScheduleVersionPermanently('versao-inexistente'),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-})
 test('impede que uma gravação atrasada restaure um cronograma excluído', async () => {
   const schedule = createSchedule()
   const version = createVersion()
@@ -700,84 +599,17 @@ test('move um rascunho de versao para a lixeira e permite restaura-lo', async ()
   assert.deepEqual(await getScheduleVersions(schedule.id), [version])
 })
 
-test('impede a exclusao permanente de uma versao ativa', async () => {
+test('permite mover qualquer versão individual para a lixeira', async () => {
   const schedule = createSchedule()
   const version = createVersion()
 
   await saveDraft(schedule, version)
+  await markVersionDeleted(version.id, '2026-10-22T16:00:00.000Z')
 
-  await assert.rejects(
-    deleteScheduleVersionPermanently(version.id),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-
-  assert.deepEqual(await getScheduleVersions(schedule.id), [version])
-})
-
-test('impede a exclusao permanente de uma versao inexistente', async () => {
-  await assert.rejects(
-    deleteScheduleVersionPermanently('versao-inexistente'),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-})
-test('impede mover uma versao finalizada para a lixeira', async () => {
-  const { markVersionDeleted } = await import('../../src/storage/database.ts')
-  const schedule = createSchedule()
-  const version = createVersion({
-    status: 'finalized',
-    finalizedAt: '2026-10-22T13:00:00.000Z',
-  })
-
-  const database = await openAppDatabase()
-  const transaction = database.transaction(
-    ['schedules', 'versions'],
-    'readwrite',
-  )
-  transaction.objectStore('schedules').put(schedule)
-  transaction.objectStore('versions').put(version)
-
-  await new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error)
-  })
-
-  await assert.rejects(
-    markVersionDeleted(version.id, '2026-10-22T16:00:00.000Z'),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'FINALIZED_VERSION',
-  )
-
-  assert.deepEqual(await getScheduleVersions(schedule.id), [version])
-})
-
-test('impede a exclusao permanente de uma versao ativa', async () => {
-  const schedule = createSchedule()
-  const version = createVersion()
-
-  await saveDraft(schedule, version)
-
-  await assert.rejects(
-    deleteScheduleVersionPermanently(version.id),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
-  )
-
-  assert.deepEqual(await getScheduleVersions(schedule.id), [version])
-})
-
-test('impede a exclusao permanente de uma versao inexistente', async () => {
-  await assert.rejects(
-    deleteScheduleVersionPermanently('versao-inexistente'),
-    (error: unknown) =>
-      error instanceof StorageError &&
-      error.code === 'TRANSACTION_FAILED',
+  assert.deepEqual(await getScheduleVersions(schedule.id), [])
+  assert.deepEqual(
+    await getScheduleVersions(schedule.id, { includeDeleted: true }),
+    [{ ...version, deletedAt: '2026-10-22T16:00:00.000Z' }],
   )
 })
 test('impede restaurar versao enquanto seu cronograma estiver na lixeira', async () => {
@@ -896,9 +728,16 @@ test('exclui somente o rascunho editável solicitado', async () => {
   assert.deepEqual(await getEditableDraft(second.id), second)
 })
 
-test('migra o banco da versão 1 para a 2 sem perder registros existentes', async () => {
+test('migra o banco da versão 2 para a 3 sem perder registros e remove campos legados', async () => {
   const legacySchedule = createSchedule()
-  const legacyVersion = createVersion()
+  const expectedVersion = createVersion()
+  const legacyVersion = {
+    ...expectedVersion,
+    status: 'finalized',
+    finalizedAt: '2026-10-22T13:00:00.000Z',
+  }
+  const legacyDraft = createEditableDraft()
+
   const legacyTemplate: CustomTemplateRecord = {
     id: 'legacy-template',
     name: 'Modelo legado',
@@ -909,7 +748,7 @@ test('migra o banco da versão 1 para a 2 sem perder registros existentes', asyn
   }
 
   const legacyDatabase = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, 1)
+    const request = indexedDB.open(DATABASE_NAME, 2)
 
     request.onupgradeneeded = () => {
       const database = request.result
@@ -931,6 +770,12 @@ test('migra o banco da versão 1 para a 2 sem perder registros existentes', asyn
         keyPath: 'id',
       })
       templates.createIndex('updatedAt', 'updatedAt', { unique: false })
+
+      const drafts = database.createObjectStore('drafts', {
+        keyPath: 'id',
+      })
+      drafts.createIndex('templateId', 'templateId', { unique: false })
+      drafts.createIndex('updatedAt', 'updatedAt', { unique: false })
     }
 
     request.onsuccess = () => resolve(request.result)
@@ -939,13 +784,14 @@ test('migra o banco da versão 1 para a 2 sem perder registros existentes', asyn
 
   await new Promise<void>((resolve, reject) => {
     const transaction = legacyDatabase.transaction(
-      ['schedules', 'versions', 'customTemplates'],
+      ['schedules', 'versions', 'customTemplates', 'drafts'],
       'readwrite',
     )
 
     transaction.objectStore('schedules').put(legacySchedule)
     transaction.objectStore('versions').put(legacyVersion)
     transaction.objectStore('customTemplates').put(legacyTemplate)
+    transaction.objectStore('drafts').put(legacyDraft)
 
     transaction.oncomplete = () => {
       legacyDatabase.close()
@@ -957,12 +803,36 @@ test('migra o banco da versão 1 para a 2 sem perder registros existentes', asyn
 
   const migratedDatabase = await openAppDatabase()
 
-  assert.equal(migratedDatabase.version, 2)
+  assert.equal(migratedDatabase.version, 3)
   assert.equal(migratedDatabase.objectStoreNames.contains('drafts'), true)
+  assert.equal(
+    migratedDatabase
+      .transaction('versions')
+      .objectStore('versions')
+      .indexNames.contains('status'),
+    false,
+  )
+
   assert.deepEqual(await getSchedule(legacySchedule.id), legacySchedule)
   assert.deepEqual(
     await getScheduleVersions(legacySchedule.id),
-    [legacyVersion],
+    [expectedVersion],
   )
   assert.deepEqual(await getCustomTemplates(), [legacyTemplate])
+  assert.deepEqual(await getEditableDraft(legacyDraft.id), legacyDraft)
+
+  const migratedVersion = await new Promise<Record<string, unknown>>(
+    (resolve, reject) => {
+      const transaction = migratedDatabase.transaction('versions', 'readonly')
+      const request = transaction.objectStore('versions').get(expectedVersion.id)
+
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    },
+  )
+
+  assert.equal('status' in migratedVersion, false)
+  assert.equal('finalizedAt' in migratedVersion, false)
+
+  migratedDatabase.close()
 })

@@ -5,8 +5,8 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
-- **Cobertura automatizada registrada:** 86 testes nas seis suítes configuradas. A execução local de 2026-10-28 aprovou os 86 testes; isso não valida todos os fluxos integrados.
-- **Última execução registrada:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
+- **Cobertura automatizada atual:** 99 testes definidos nas seis suítes configuradas. A execução mais recente aprovou os 99 testes definidos. Isso não valida, por si só, todos os fluxos integrados.
+- **Última execução histórica registrada:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
@@ -33,8 +33,8 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Não testado                                      |
 | T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Não testado                                      |
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Não testado                                      |
-| T-11  | Finalização e versões           | Confirmação explícita, novo rascunho após edição, IDs estáveis, preservação e recuperação de versões.                                        | Não testado                                      |
-| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e proteção de versões finais.                                                           | Não testado                                      |
+| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Não testado                                      |
+| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Não testado                                      |
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
 | T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
@@ -49,12 +49,12 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | Arquivo | Quantidade de testes | Escopo conhecido |
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
-| `tests/backup/backupValidator.test.ts` | 24 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup. |
+| `tests/backup/backupValidator.test.ts` | 30 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup. |
 | `tests/formatter/whatsappFormatter.test.ts` | 12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias. |
 | `tests/templates/officialTemplates.test.ts` | 9 | Modelos de sábado e domingo, ordem, unicidade, limites e valores protegidos. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 23 | Persistência de cronogramas, versões, rascunhos, modelos, lixeira e migração do banco. |
-| **Total** | **86** | Seis arquivos de teste incluídos no comando `npm test`. |
+| `tests/storage/database.test.ts` | 30 | Persistência de cronogramas, versões, rascunhos, modelos, lixeira e migração do banco. |
+| **Total definido** | **99** | Seis arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -183,16 +183,27 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 | MAN-03 | Sair da criação e iniciar outro cronograma com o mesmo modelo e a mesma data. | O segundo cronograma fica separado do primeiro. |
 | MAN-04 | Alterar campos e aguardar o autosave sem acionar salvar nova versão. | O autosave não cria uma versão histórica. |
 
-### Verificações ainda pendentes relacionadas
+### Verificações manuais — limites e interface
 
 | ID | Cenário | Estado |
 | --- | --- | --- |
 | MAN-05 | Atingir 10 cronogramas ativos e verificar bloqueio, diálogo e liberação de vaga pela lixeira. | Não testado |
-| MAN-06 | Atingir 10 versões ativas e verificar bloqueio, exclusão recuperável de rascunho e restauração. | Não testado |
-| MAN-07 | Confirmar proteção de versões finalizadas ao atingir o limite. | Não testado |
-| MAN-08 | Editar uma versão histórica específica sem alterar a original. | Não testado |
+| MAN-06 | Atingir 10 versões ativas e verificar bloqueio, exclusão recuperável de qualquer versão e restauração respeitando o limite. | Não testado |
+| MAN-07 | Mover uma versão individual para a lixeira e restaurá-la; restaurar um cronograma completo e excluí-lo permanentemente pela lixeira. | Aprovado em 2026-11-02 |
+| MAN-08 | Editar uma versão histórica específica sem alterar a original. | Não disponível na interface; pendente de implementação |
 | MAN-09 | Conferir Home: contador de cronogramas e no máximo três cronogramas distintos recentes. | Aprovado em 2026-10-28 |
 | MAN-10 | Verificar diálogos personalizados e resolução de conflitos sem sobrescrita silenciosa. | Não testado |
 | MAN-11 | Investigar caracteres corrompidos no navegador e testar regressão de codificação. | Não testado |
 
-A aprovação de MAN-01 a MAN-04 não implica aprovação dos demais cenários de histórico, limites, lixeira ou interface.
+### Observações da validação manual da interface — 2026-11-02
+
+- A criação de cronogramas permite selecionar um modelo oficial e preencher as informações; não há campo para definir o nome manualmente.
+- O nome do cronograma é gerado automaticamente com base na data.
+- A consulta de uma versão salva apresenta informações como data, modelo e campos preenchidos, mas não oferece uma visualização integral e organizada de todo o conteúdo da versão.
+- Uma versão individual pode ser enviada à lixeira e restaurada.
+- A lixeira do cronograma oferece restauração do cronograma completo e exclusão permanente.
+- Ao excluir permanentemente um cronograma da lixeira, suas versões associadas também são removidas, inclusive as que haviam sido enviadas individualmente à lixeira.
+- Não existe exclusão permanente individual de versão; a exclusão definitiva ocorre pela remoção do cronograma completo.
+- A edição de uma versão histórica não está disponível na interface e permanece pendente.
+
+A aprovação de MAN-01 a MAN-04, MAN-07 e MAN-09 não implica aprovação dos cenários de limites, edição histórica, diálogos, conflitos ou codificação. Os cenários ainda não testados permanecem pendentes.

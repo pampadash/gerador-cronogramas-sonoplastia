@@ -1,8 +1,6 @@
 ﻿export const BACKUP_FORMAT = 'gerador-cronogramas-sonoplastia' as const
 export const BACKUP_FORMAT_VERSION = 1 as const
-export const BACKUP_SCHEMA_VERSION = 1 as const
-
-export type ScheduleVersionStatus = 'draft' | 'finalized'
+export const BACKUP_SCHEMA_VERSION = 2 as const
 
 export type ScheduleContent =
   | {
@@ -28,11 +26,9 @@ export interface ScheduleVersionRecord {
   id: string
   scheduleId: string
   date: string
-  status: ScheduleVersionStatus
   content: ScheduleContent
   sourceTemplateId: string | null
   createdAt: string
-  finalizedAt: string | null
   deletedAt: string | null
 }
 

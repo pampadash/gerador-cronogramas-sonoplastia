@@ -1918,12 +1918,6 @@
   font-weight: 700;
 }
 
-.schedule-status-finalized {
-  border-color: #d9e9df;
-  color: #276749;
-  background: #f0f8f2;
-}
-
 .schedule-card-template {
   margin: 8px 0 12px;
   color: #697991;

@@ -29,19 +29,19 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-009 | Modelos oficiais terão estrutura e valores protegidos conforme suas regras. | Criar ou editar cronogramas não modifica o modelo oficial. |
 | DEC-010 | Modelos personalizados serão configuráveis por controles da interface. | Não será executado código arbitrário fornecido pelo usuário. |
 | DEC-011 | Rascunhos serão salvos automaticamente. | “Salvo” só aparece após confirmação de gravação; falhas devem ser comunicadas. |
-| DEC-012 | Versões finais exigem confirmação explícita. | Edição posterior cria novo rascunho/versão; não sobrescreve versão final. |
+| DEC-012 | A criação de uma nova versão exige confirmação explícita. | A edição de uma versão histórica cria uma nova versão independente, sem sobrescrever a versão de origem. |
 | DEC-013 | Cada cronograma tem ID estável e cada versão tem ID próprio. | Histórico e restauração preservam identidade dos registros. |
 | DEC-014 | Duplicação cria registro independente com sufixo inicial `(Cópia)`. | O original não é alterado. |
 | DEC-015 | A lixeira não elimina itens automaticamente por tempo. | Os itens permanecem até esvaziamento manual. |
-| DEC-016 | Versões finalizadas não podem ser excluídas individualmente. | Exclusão definitiva exige excluir o cronograma completo e confirmar o esvaziamento da lixeira. |
+| DEC-016 | A exclusão de versões segue as regras gerais do histórico e da lixeira. | Exclusão definitiva exige excluir o cronograma completo e confirmar o esvaziamento da lixeira. A restrição especial anterior foi revogada pela DEC-043. |
 | DEC-017 | Backups terão formato JSON comum. | Importação precisa validar estrutura e resolver conflitos antes de aplicar alterações. |
 | DEC-018 | A importação não poderá sobrescrever dados automaticamente. | O usuário revisa diferenças e confirma antes de aplicar. |
 | DEC-019 | Haverá opção de backup protegido por senha se a criptografia puder ser implementada e validada adequadamente. | Não anunciar segurança criptográfica sem validação técnica. |
 | DEC-020 | Priorizar navegadores estáveis atuais e versões anteriores recentes, quando viável. | Compatibilidade deve ser verificada por testes. |
 | DEC-021 | Salvamento automático tenta ocorrer após 0,5–1 segundo sem novas alterações. | Não depender exclusivamente do fechamento da página; oferecer tratamento de falhas e exportação de emergência quando possível. |
-| DEC-022 | Finalização apresenta prévia completa, destaca campos vazios e exige confirmação. | Campos vazios podem ser avisos quando houver marcador de substituição definido. |
+| DEC-022 | A criação de nova versão apresenta prévia completa, destaca campos vazios e exige confirmação. | Campos vazios podem ser avisos quando houver marcador de substituição definido. |
 | DEC-023 | Itens excluídos permanecem na lixeira até esvaziamento manual. | Sem exclusão automática por prazo. |
-| DEC-024 | Versões finalizadas não podem ser excluídas individualmente. | Remoção definitiva exige excluir o cronograma inteiro e depois removê-lo da lixeira, com confirmação. |
+| DEC-024 | A exclusão de versões segue as regras gerais do histórico e da lixeira. | Remoção definitiva exige excluir o cronograma inteiro e depois removê-lo da lixeira, com confirmação. A restrição especial anterior foi revogada pela DEC-043. |
 | DEC-025 | A hospedagem será escolhida somente após comparação de opções e aprovação. | Nenhuma publicação ou alteração de infraestrutura sem autorização explícita. |
 | DEC-026 | O repositório de código será privado inicialmente. | Torná-lo público exige nova decisão explícita. |
 | DEC-027 | A especificação funcional v1.15 foi aprovada como base inicial. | Atualizada posteriormente para v1.16 após a aprovação das classificações dos modelos oficiais. |
@@ -74,8 +74,8 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Estado:** requisito aprovado; verificar a implementação existente e os avisos.
 
 ## DEC-038 — Limite de versões ativas
-- **Decisão:** permitir até 10 versões ativas por cronograma. Versões em rascunho podem ser movidas para a lixeira para liberar vagas.
-- **Implicação:** versões finalizadas permanecem protegidas contra exclusão individual, conforme DEC-024. Se todas as 10 versões forem finalizadas, nenhuma delas pode ser removida individualmente para abrir espaço.
+- **Decisão:** permitir até 10 versões ativas por cronograma. Qualquer versão pode ser movida para a lixeira para liberar vagas.
+- **Implicação:** o limite de 10 versões ativas permanece. Qualquer versão pode ser movida para a lixeira conforme as regras gerais, independentemente de seu conteúdo ou origem.
 - **Estado:** requisito aprovado; verificar a implementação existente, a restauração e os avisos personalizados.
 
 ## DEC-039 — Editar uma versão específica
@@ -84,8 +84,8 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Estado:** requisito aprovado; implementação pendente de validação.
 
 ## DEC-040 — Conflitos e janelas personalizadas
-- **Decisão:** usar diálogos próprios e acessíveis para limites, exclusão, restauração, finalização e conflitos.
-- **Implicação:** nenhuma substituição silenciosa. Substituir conteúdo no lugar só é permitido para rascunho editável, após explicar a consequência e obter confirmação. Versões finalizadas são imutáveis.
+- **Decisão:** usar diálogos próprios e acessíveis para limites, exclusão, restauração e conflitos.
+- **Implicação:** nenhuma substituição silenciosa. Alterações em versões históricas devem respeitar a DEC-039 e criar uma nova versão independente, sem modificar a origem.
 - **Estado:** requisito aprovado; implementação e testes pendentes.
 
 ## DEC-041 — Integridade dos textos em português
@@ -98,12 +98,21 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Implicação:** nova criação gera identidade própria; mudar a data e salvar uma nova versão cria outro cronograma; sábado e domingo não compartilham histórico. Autosave atualiza somente o rascunho e não cria versão histórica.
 - **Estado:** correção local testada manualmente em 2026-10-28 nos cenários registrados em `docs/TESTES.md`.
 
+## DEC-043 — Remoção do conceito de versões finalizadas
+
+- **Decisão:** não existe distinção entre versões finalizadas e não finalizadas. Todas as versões seguem as mesmas regras de edição, histórico, exclusão recuperável, restauração e exclusão definitiva.
+- **Implicação:** versões não possuem estado de finalização, indicador visual, data de finalização ou proteção especial baseada nesse conceito. A edição de uma versão histórica cria uma nova versão independente, preservando a origem, conforme DEC-039.
+- **Persistência:** o banco IndexedDB passa à versão 3, removendo o índice e os campos legados de finalização sem descartar os registros existentes.
+- **Backups:** o schema atual passa a ser a versão 2. Backups do schema 1 continuam aceitos; os campos legados de finalização são validados durante a importação e descartados na normalização.
+- **Histórico decisório:** esta decisão revisa as disposições conflitantes das DEC-012, DEC-016, DEC-022 e DEC-024 que pressupunham finalização ou proteções associadas a ela. As demais disposições dessas decisões permanecem válidas. As DEC-038 e DEC-040 permanecem inalteradas.
+- **Estado:** decisão aprovada; remoção implementada e validada pelos testes automatizados. Validação funcional integrada permanece pendente.
+
 ## Pendências abertas
 
 1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.
-2. Validar na interface a Home: contador de cronogramas ativos e até três cronogramas distintos na atividade recente; confirmar a atualização após criar, editar, finalizar ou excluir cronogramas.
-3. Implementar e testar a edição de uma versão específica, exclusão recuperável de versões em rascunho, restauração e proteção de versões finalizadas.
-4. Implementar os diálogos personalizados acessíveis e a resolução explícita de conflitos, sem sobrescrita silenciosa.
+2. Validar na interface a Home: contador de cronogramas ativos e até três cronogramas distintos na atividade recente; confirmar a atualização após criar, editar, salvar nova versão ou excluir cronogramas.
+3. Validar a edição de uma versão específica conforme DEC-039 e testar exclusão recuperável, restauração e exclusão definitiva de versões pelas regras gerais, sem distinção por finalização.
+4. Validar os diálogos personalizados acessíveis e a resolução explícita de conflitos, sem sobrescrita silenciosa.
 5. Diagnosticar e corrigir os caracteres corrompidos com teste de regressão.
 6. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e benchmark antes de liberar o backup criptografado.
 7. Validar PWA/offline, acessibilidade, responsividade e compatibilidade em navegadores.

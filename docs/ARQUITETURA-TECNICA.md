@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.20, aprovada.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-10-28.
+- **Data desta revisão documental:** 2026-11-02.
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -20,7 +20,7 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Camada IndexedDB com operações para cronogramas, versões, rascunhos editáveis, modelos personalizados e lixeira; as funções de armazenamento possuem testes automatizados.
 - Salvamento de rascunho separado do histórico de versões.
 - Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
-- Build, lint e 86 testes automatizados aprovados na execução local relatada em 2026-10-28.
+- A suíte atual contém 99 testes definidos. Em 2026-11-02, a execução local relatada aprovou os 99 testes, além de build e lint.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -35,7 +35,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 
 - Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
 - Editar uma versão histórica específica por meio de novo rascunho, sem alterar a versão de origem.
-- Completar exclusão/restauração de versões em rascunho, mantendo versões finalizadas protegidas.
+- Completar exclusão e restauração de qualquer versão, sem distinção de estado ou proteção por finalização.
 - Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
 - Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
 - Concluir integração de exportação/importação, prévia, resolução de conflitos e aplicação atômica de backups.
@@ -55,8 +55,8 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 | Validação de links      | `src/validation/videoUrl.ts`                                             |
 | Criptografia            | `src/backup/crypto.ts`, com Web Crypto API                               |
 | Testes                  | Test runner nativo do Node.js, via `node:test`                           |
-| Persistência futura     | IndexedDB, ainda não integrado                                           |
-| Preferências futuras    | localStorage somente para configurações pequenas, conforme os requisitos |
+| Persistência            | IndexedDB em `src/storage/database.ts`, versão 3; autosave em `src/storage/useDraftAutosave.ts` |
+| Backup                  | Schema 2 em `src/backup/backupSchema.ts`; schema 1 legado aceito pelo validador |
 | PWA/offline             | Planejado; ainda não validado                                            |
 
 O projeto contém `package.json`, `package-lock.json`, configurações TypeScript, `vite.config.ts` e `eslint.config.js`. A instalação efetiva das dependências e os resultados de validação devem ser confirmados por execução local.
@@ -69,6 +69,8 @@ Não introduzir bibliotecas ou camadas arquiteturais antecipadamente sem necessi
 src/
 ├── App.tsx
 ├── App.css
+├── SchedulesPage.tsx
+├── TrashPage.tsx
 ├── index.css
 ├── main.tsx
 ├── backup/
@@ -79,6 +81,9 @@ src/
 │   └── whatsappFormatter.ts
 ├── templates/
 │   └── officialTemplates.ts
+├── storage/
+│   ├── database.ts
+│   └── useDraftAutosave.ts
 └── validation/
     └── videoUrl.ts
 
@@ -88,6 +93,8 @@ tests/
 │   └── backupValidator.test.ts
 ├── formatter/
 │   └── whatsappFormatter.test.ts
+├── storage/
+│   └── database.test.ts
 ├── templates/
 │   └── officialTemplates.test.ts
 └── validation/
@@ -118,7 +125,7 @@ O fluxo implementado permite:
 6. Visualizar o texto formatado.
 7. Copiar a prévia para a área de transferência.
 
-O conteúdo do editor permanece no estado da interface. Não há salvamento automático persistente. O usuário deve copiar o texto antes de sair da tela.
+O conteúdo editável possui autosave persistente de rascunho por meio de `src/storage/useDraftAutosave.ts`, separado do histórico de versões. O autosave não cria versões históricas. A criação de uma nova versão é uma ação explícita do usuário. O estado de salvamento deve refletir a confirmação efetiva da gravação no IndexedDB.
 
 ### 4.3 Validação de links
 
@@ -140,11 +147,13 @@ A evolução deve seguir a sequência funcional aprovada, sem antecipar toda a a
 
 ### 5.1 Persistência local
 
-O IndexedDB é a opção prevista para armazenar estruturas, cronogramas, versões e itens da lixeira. O localStorage poderá ser usado para pequenas preferências.
+O IndexedDB está implementado em `src/storage/database.ts`, atualmente na versão 3 do banco. A camada oferece operações para cronogramas, versões, rascunhos editáveis e lixeira.
 
-Essa arquitetura ainda precisa ser implementada. Até sua conclusão, não afirmar que os dados da aplicação são salvos automaticamente no dispositivo.
+O autosave é implementado separadamente em `src/storage/useDraftAutosave.ts`. Ele persiste o rascunho editável sem criar uma versão histórica. A criação de versões históricas permanece uma ação explícita.
 
-A implementação futura deve considerar falhas de gravação, migrações, integridade referencial, recuperação e limites de armazenamento do navegador.
+A migração da versão 2 para a versão 3 remove o índice e os campos legados de finalização (`status` e `finalizedAt`), preservando os demais dados. Não existe estado de finalização no modelo atual.
+
+A implementação deve continuar sendo avaliada quanto a falhas de gravação, integridade referencial, recuperação, migrações e limites de armazenamento do navegador.
 
 ### 5.2 Separação de responsabilidades
 
@@ -195,13 +204,16 @@ O script de testes configurado utiliza os seguintes arquivos:
 | Suíte                                       | Testes definidos |
 | ------------------------------------------- | ---------------: |
 | `tests/backup/crypto.test.ts`               |               14 |
-| `tests/backup/backupValidator.test.ts`      |               24 |
+| `tests/backup/backupValidator.test.ts`      |               30 |
 | `tests/formatter/whatsappFormatter.test.ts` |               12 |
 | `tests/templates/officialTemplates.test.ts` |                9 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| **Total**                                   |           **63** |
+| `tests/storage/database.test.ts`            |               30 |
+| **Total definido**                          |          **99** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
+
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes os testes integrados de persistência, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 
@@ -221,7 +233,7 @@ As futuras operações de gravação devem confirmar sucesso somente depois da c
 
 A importação deve validar e preparar as alterações antes de modificar os dados existentes. Conflitos precisam de resolução explícita; erros em qualquer fase não devem causar perda ou sobrescrita silenciosa.
 
-Rascunhos, versões finalizadas, restauração da lixeira e importação devem ter responsabilidades distintas. Migrações precisam preservar a compatibilidade dos dados já armazenados.
+Rascunhos editáveis, histórico de versões, restauração da lixeira e importação devem ter responsabilidades distintas. Não existe estado de finalização para versões. O banco atual está na versão 3 e a migração v2→v3 remove os campos legados de finalização, preservando os demais dados. O backup atual utiliza schema 2; o validador aceita schema 1 legado, valida seus campos antigos de finalização e os descarta na normalização.
 
 Esses requisitos são critérios arquiteturais para implementação e testes, não garantias já fornecidas pelo código atual.
 

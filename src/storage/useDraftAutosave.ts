@@ -147,8 +147,6 @@ function isValidVisualVersion(
   templateId: TemplateId,
 ): boolean {
   return (
-    version.status === 'draft' &&
-    version.finalizedAt === null &&
     version.content.mode === 'visual' &&
     version.content.templateId === templateId
   )
@@ -460,11 +458,9 @@ export function useDraftAutosave({
           id: crypto.randomUUID(),
           scheduleId: targetIdentity.scheduleId,
           date: currentDate,
-          status: 'draft',
           content,
           sourceTemplateId: templateId,
           createdAt: now,
-          finalizedAt: null,
           deletedAt: null,
         }
 

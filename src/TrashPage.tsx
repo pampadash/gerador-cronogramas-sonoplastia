@@ -6,7 +6,6 @@ import {
   restoreSchedule,
   restoreScheduleVersion,
   deleteScheduleAndVersions,
-  deleteScheduleVersionPermanently,
 } from './storage/database.ts'
 
 interface TrashItem {
@@ -138,30 +137,6 @@ export function TrashPage() {
     }
   }
 
-  async function handleDeleteVersionPermanently(
-    version: ScheduleVersionRecord,
-    scheduleName: string,
-  ) {
-    const confirmed = window.confirm(
-      `Excluir permanentemente a versao de ${version.date || 'data nao informada'} do cronograma "${scheduleName}"? Esta acao nao pode ser desfeita.`,
-    )
-    if (!confirmed) return
-
-    const operationId = `delete:version:${version.id}`
-    setBusyId(operationId)
-    setError('')
-    setFeedback('')
-
-    try {
-      await deleteScheduleVersionPermanently(version.id)
-      setFeedback(`Versao de "${scheduleName}" excluida permanentemente.`)
-      await loadTrash()
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nao foi possivel excluir a versao permanentemente.')
-    } finally {
-      setBusyId('')
-    }
-  }
   return (
     <div className="page-stack">
       {feedback && <div className="schedule-feedback">{feedback}</div>}
@@ -229,7 +204,6 @@ export function TrashPage() {
                                 {version.date || 'Data não informada'}
                               </strong>
                               <span className="history-version-description">
-                                {version.status === 'finalized' ? 'Finalizada' : 'Rascunho'}
                                 {version.deletedAt ? ' · Excluída individualmente' : ' · Preservada'}
                               </span>
                             </div>
@@ -285,7 +259,6 @@ export function TrashPage() {
                               <span className="schedule-status">Na lixeira</span>
                             </div>
                             <span className="history-version-description">
-                              {version.status === 'finalized' ? 'Finalizada' : 'Rascunho'}
                               {' · Excluída em '}
                               {formatDate(version.deletedAt ?? '')}
                             </span>
@@ -296,13 +269,7 @@ export function TrashPage() {
                             >
                               {busyId === version.id ? 'Restaurando...' : 'Restaurar versão'}
                             </button>
-                            <button
-                              className="button history-open-button"
-                              disabled={busyId === version.id || busyId === `delete:version:${version.id}`}
-                              onClick={() => void handleDeleteVersionPermanently(version, schedule.name)}
-                            >
-                              {busyId === `delete:version:${version.id}` ? 'Excluindo...' : 'Excluir permanentemente'}
-                            </button>
+
                           </div>
                         ))}
                       </div>

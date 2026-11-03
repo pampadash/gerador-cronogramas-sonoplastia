@@ -6,7 +6,7 @@ import type {
 } from '../backup/backupSchema.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
-const DATABASE_VERSION = 2
+const DATABASE_VERSION = 3
 const MAX_ACTIVE_SCHEDULES = 10
 const MAX_ACTIVE_VERSIONS_PER_SCHEDULE = 10
 
@@ -34,7 +34,6 @@ type StorageErrorCode =
   | 'UNAVAILABLE'
   | 'OPEN_FAILED'
   | 'TRANSACTION_FAILED'
-  | 'FINALIZED_VERSION'
   | 'SCHEDULE_DELETED'
   | 'VERSION_EXISTS'
   | 'SCHEDULE_LIMIT_REACHED'
@@ -117,7 +116,6 @@ export function openAppDatabase(): Promise<IDBDatabase> {
         })
         store.createIndex('scheduleId', 'scheduleId')
         store.createIndex('createdAt', 'createdAt')
-        store.createIndex('status', 'status')
       }
 
       if (!database.objectStoreNames.contains(STORES.customTemplates)) {
@@ -133,6 +131,27 @@ export function openAppDatabase(): Promise<IDBDatabase> {
         })
         store.createIndex('templateId', 'templateId')
         store.createIndex('updatedAt', 'updatedAt')
+      }
+      const versionsStore = request.transaction?.objectStore(STORES.versions)
+
+      if (versionsStore) {
+        if (versionsStore.indexNames.contains('status')) {
+          versionsStore.deleteIndex('status')
+        }
+
+        const cursorRequest = versionsStore.openCursor()
+
+        cursorRequest.onsuccess = () => {
+          const cursor = cursorRequest.result
+          if (!cursor) return
+
+          const record = cursor.value as Record<string, unknown>
+          delete record.status
+          delete record.finalizedAt
+
+          cursor.update(record)
+          cursor.continue()
+        }
       }
     }
 
@@ -195,13 +214,6 @@ export async function saveDraft(
     throw new StorageError(
       'A versão não pertence ao cronograma informado.',
       'TRANSACTION_FAILED',
-    )
-  }
-
-  if (version.status !== 'draft') {
-    throw new StorageError(
-      'Esta operação só pode gravar versões em rascunho.',
-      'FINALIZED_VERSION',
     )
   }
 
@@ -275,16 +287,6 @@ export async function saveDraft(
       return
     }
 
-    if (existingVersion?.status === 'finalized') {
-      abortWithError(
-        new StorageError(
-          'Uma versão finalizada não pode ser sobrescrita.',
-          'FINALIZED_VERSION',
-        ),
-      )
-      return
-    }
-
     if (
       existingVersion &&
       existingVersion.scheduleId !== schedule.id
@@ -304,7 +306,7 @@ export async function saveDraft(
     ) {
       abortWithError(
         new StorageError(
-          'Limite de 10 versões ativas atingido. Mova um rascunho para a lixeira ou duplique o cronograma.',
+          'Limite de 10 versões ativas atingido. Mova uma versão para a lixeira ou duplique o cronograma.',
           'VERSION_LIMIT_REACHED',
         ),
       )
@@ -417,13 +419,6 @@ export async function createScheduleVersion(
     )
   }
 
-  if (version.status !== 'draft' || version.finalizedAt !== null) {
-    throw new StorageError(
-      'Uma nova versão deve começar como rascunho.',
-      'FINALIZED_VERSION',
-    )
-  }
-
   const database = await openAppDatabase()
   const transaction = database.transaction(
     [STORES.schedules, STORES.versions],
@@ -489,7 +484,7 @@ export async function createScheduleVersion(
     if (activeVersionCount >= MAX_ACTIVE_VERSIONS_PER_SCHEDULE) {
       abortWithError(
         new StorageError(
-          'Limite de 10 versões ativas atingido. Mova um rascunho para a lixeira ou duplique o cronograma.',
+          'Limite de 10 versões ativas atingido. Mova uma versão para a lixeira ou duplique o cronograma.',
           'VERSION_LIMIT_REACHED',
         ),
       )
@@ -655,15 +650,6 @@ export async function markVersionDeleted(
       return
     }
 
-    if (version.status === 'finalized') {
-      guardError = new StorageError(
-        'Uma versao finalizada nao pode ser excluida individualmente.',
-        'FINALIZED_VERSION',
-      )
-      transaction.abort()
-      return
-    }
-
     if (version.deletedAt !== null && version.deletedAt !== undefined) {
       guardError = new StorageError(
         'Esta versao ja esta na lixeira.',
@@ -724,16 +710,6 @@ export async function restoreScheduleVersion(
         new StorageError(
           'A versao informada nao existe.',
           'TRANSACTION_FAILED',
-        ),
-      )
-      return
-    }
-
-    if (version.status === 'finalized') {
-      abortWithError(
-        new StorageError(
-          'Uma versao finalizada nao pode ser restaurada desta forma.',
-          'FINALIZED_VERSION',
         ),
       )
       return
@@ -1075,78 +1051,6 @@ export async function markScheduleDeleted(
   }
 }
 // Exclui permanentemente um cronograma e todas as suas versões na mesma transação.
-export async function deleteScheduleVersionPermanently(
-  versionId: string,
-): Promise<void> {
-  const database = await openAppDatabase()
-  const transaction = database.transaction(STORES.versions, 'readwrite')
-  const completion = transactionResult(transaction)
-  const store = transaction.objectStore(STORES.versions)
-  const request = store.get(versionId)
-
-  let guardError: StorageError | null = null
-
-  const abortWithError = (error: StorageError) => {
-    guardError = error
-    try {
-      transaction.abort()
-    } catch {
-      // A transacao pode ja ter sido encerrada.
-    }
-  }
-
-  request.onsuccess = () => {
-    const version = request.result as ScheduleVersionRecord | undefined
-
-    if (!version) {
-      abortWithError(
-        new StorageError(
-          'A versao informada nao existe.',
-          'TRANSACTION_FAILED',
-        ),
-      )
-      return
-    }
-
-    if (version.status === 'finalized') {
-      abortWithError(
-        new StorageError(
-          'Uma versao finalizada nao pode ser excluida individualmente.',
-          'FINALIZED_VERSION',
-        ),
-      )
-      return
-    }
-
-    if (version.deletedAt === null || version.deletedAt === undefined) {
-      abortWithError(
-        new StorageError(
-          'Somente versoes na lixeira podem ser excluidas permanentemente.',
-          'TRANSACTION_FAILED',
-        ),
-      )
-      return
-    }
-
-    store.delete(versionId)
-  }
-
-  request.onerror = () => {
-    abortWithError(
-      new StorageError(
-        'Nao foi possivel consultar a versao.',
-        'TRANSACTION_FAILED',
-      ),
-    )
-  }
-
-  try {
-    await completion
-  } catch (error) {
-    if (guardError) throw guardError
-    throw error
-  }
-}
 export async function deleteScheduleAndVersions(
   scheduleId: string,
 ): Promise<void> {

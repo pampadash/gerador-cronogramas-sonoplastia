@@ -28,7 +28,6 @@ function requireRecord(value: unknown, path: string): UnknownRecord {
   if (!isRecord(value)) {
     fail('INVALID_FIELD', path, 'Esperado um objeto JSON.')
   }
-
   return value
 }
 
@@ -43,7 +42,6 @@ function requireString(
   ) {
     fail('INVALID_FIELD', path, 'Esperada uma string válida.')
   }
-
   return value
 }
 
@@ -51,7 +49,6 @@ function requireStringArray(value: unknown, path: string): string[] {
   if (!Array.isArray(value)) {
     fail('INVALID_FIELD', path, 'Esperado um array de textos.')
   }
-
   return value.map((item, index) =>
     requireString(item, `${path}[${index}]`),
   )
@@ -59,28 +56,12 @@ function requireStringArray(value: unknown, path: string): string[] {
 
 function requireStringRecord(value: unknown, path: string): UnknownRecord {
   const record = requireRecord(value, path)
-
   for (const key of Object.keys(record)) {
     if (key.trim().length === 0) {
       fail('INVALID_FIELD', `${path}.${key}`, 'Chave vazia.')
     }
   }
-
   return record
-}
-
-function requireInteger(
-  value: unknown,
-  expected: number,
-  path: string,
-): void {
-  if (value !== expected) {
-    fail(
-      'UNSUPPORTED_VERSION',
-      path,
-      `Versão não suportada. Esperada: ${expected}.`,
-    )
-  }
 }
 
 function isLeapYear(year: number): boolean {
@@ -89,20 +70,9 @@ function isLeapYear(year: number): boolean {
 
 function daysInMonth(year: number, month: number): number {
   const days = [
-    31,
-    isLeapYear(year) ? 29 : 28,
-    31,
-    30,
-    31,
-    30,
-    31,
-    31,
-    30,
-    31,
-    30,
-    31,
+    31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30,
+    31, 31, 30, 31, 30, 31,
   ]
-
   return days[month - 1] ?? 0
 }
 
@@ -124,25 +94,23 @@ function validateDateParts(
 
 function requireCalendarDate(value: unknown, path: string): string {
   const date = requireString(value, path)
-
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
 
   if (!match) {
     fail('INVALID_DATE', path, 'Use a data no formato AAAA-MM-DD.')
   }
 
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-
-  validateDateParts(year, month, day, path)
-
+  validateDateParts(
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+    path,
+  )
   return date
 }
 
 function requireTimestamp(value: unknown, path: string): string {
   const timestamp = requireString(value, path)
-
   const match =
     /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|([+-])(\d{2}):(\d{2}))$/.exec(
       timestamp,
@@ -156,14 +124,16 @@ function requireTimestamp(value: unknown, path: string): string {
     )
   }
 
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
+  validateDateParts(
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+    path,
+  )
+
   const hour = Number(match[4])
   const minute = Number(match[5])
   const second = Number(match[6])
-
-  validateDateParts(year, month, day, path)
 
   if (hour > 23 || minute > 59 || second > 59) {
     fail(
@@ -218,7 +188,6 @@ function requireUniqueIds(
         `ID duplicado: ${record.id}.`,
       )
     }
-
     seen.add(record.id)
   })
 }
@@ -285,6 +254,7 @@ function validateContent(value: unknown, path: string): ScheduleContent {
 function validateVersion(
   value: unknown,
   index: number,
+  schemaVersion: number,
 ): ScheduleVersionRecord {
   const path = `versions[${index}]`
   const record = requireRecord(value, path)
@@ -292,16 +262,6 @@ function validateVersion(
   const id = requireId(record.id, `${path}.id`)
   const scheduleId = requireId(record.scheduleId, `${path}.scheduleId`)
   const date = requireCalendarDate(record.date, `${path}.date`)
-
-  if (record.status !== 'draft' && record.status !== 'finalized') {
-    fail(
-      'INVALID_STATE',
-      `${path}.status`,
-      'O estado deve ser draft ou finalized.',
-    )
-  }
-
-  const status = record.status
   const content = validateContent(record.content, `${path}.content`)
 
   const sourceTemplateId =
@@ -310,10 +270,6 @@ function validateVersion(
       : requireString(record.sourceTemplateId, `${path}.sourceTemplateId`)
 
   const createdAt = requireTimestamp(record.createdAt, `${path}.createdAt`)
-  const finalizedAt = requireNullableTimestamp(
-    record.finalizedAt,
-    `${path}.finalizedAt`,
-  )
   const deletedAt =
     record.deletedAt === undefined
       ? null
@@ -330,42 +286,56 @@ function validateVersion(
     )
   }
 
-  if (status === 'draft' && finalizedAt !== null) {
-    fail(
-      'INVALID_STATE',
-      path,
-      'Uma versão draft não pode ter finalizedAt preenchido.',
-    )
-  }
+  // Schema 1: validar os campos legados antes de descartá-los.
+  if (schemaVersion === 1) {
+    if (record.status !== 'draft' && record.status !== 'finalized') {
+      fail(
+        'INVALID_STATE',
+        `${path}.status`,
+        'O estado legado deve ser draft ou finalized.',
+      )
+    }
 
-  if (status === 'finalized' && finalizedAt === null) {
-    fail(
-      'INVALID_STATE',
-      path,
-      'Uma versão finalized precisa de finalizedAt.',
-    )
-  }
-
-  if (
-    finalizedAt !== null &&
-    Date.parse(finalizedAt) < Date.parse(createdAt)
-  ) {
-    fail(
-      'INVALID_STATE',
+    const finalizedAt = requireNullableTimestamp(
+      record.finalizedAt,
       `${path}.finalizedAt`,
-      'finalizedAt não pode anteceder createdAt.',
     )
+
+    if (record.status === 'draft' && finalizedAt !== null) {
+      fail(
+        'INVALID_STATE',
+        path,
+        'Uma versão draft não pode ter finalizedAt preenchido.',
+      )
+    }
+
+    if (record.status === 'finalized' && finalizedAt === null) {
+      fail(
+        'INVALID_STATE',
+        path,
+        'Uma versão finalized precisa de finalizedAt.',
+      )
+    }
+
+    if (
+      finalizedAt !== null &&
+      Date.parse(finalizedAt) < Date.parse(createdAt)
+    ) {
+      fail(
+        'INVALID_STATE',
+        `${path}.finalizedAt`,
+        'finalizedAt não pode anteceder createdAt.',
+      )
+    }
   }
 
   return {
     id,
     scheduleId,
     date,
-    status,
     content,
     sourceTemplateId,
     createdAt,
-    finalizedAt,
     deletedAt,
   }
 }
@@ -385,7 +355,6 @@ function validateCustomTemplate(
     { allowEmpty: true },
   )
   const definition = requireRecord(record.definition, `${path}.definition`)
-
   const createdAt = requireTimestamp(record.createdAt, `${path}.createdAt`)
   const updatedAt = requireTimestamp(record.updatedAt, `${path}.updatedAt`)
 
@@ -400,7 +369,6 @@ function requireArray(value: unknown, path: string): unknown[] {
   if (!Array.isArray(value)) {
     fail('INVALID_FIELD', path, 'Esperado um array.')
   }
-
   return value
 }
 
@@ -411,25 +379,34 @@ export function validateBackupDocument(value: unknown): BackupDocument {
     fail('INVALID_DOCUMENT', '$.format', 'Formato de backup desconhecido.')
   }
 
-  requireInteger(
-    document.formatVersion,
-    BACKUP_FORMAT_VERSION,
-    '$.formatVersion',
-  )
-  requireInteger(
-    document.schemaVersion,
-    BACKUP_SCHEMA_VERSION,
-    '$.schemaVersion',
-  )
+  if (document.formatVersion !== BACKUP_FORMAT_VERSION) {
+    fail(
+      'UNSUPPORTED_VERSION',
+      '$.formatVersion',
+      `Versão não suportada. Esperada: ${BACKUP_FORMAT_VERSION}.`,
+    )
+  }
+
+  const schemaVersion = document.schemaVersion
+
+  if (schemaVersion !== 1 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
+    fail(
+      'UNSUPPORTED_VERSION',
+      '$.schemaVersion',
+      `Versão não suportada. Versões aceitas: 1 e ${BACKUP_SCHEMA_VERSION}.`,
+    )
+  }
 
   const exportedAt = requireTimestamp(document.exportedAt, '$.exportedAt')
 
   const schedules = requireArray(document.schedules, '$.schedules').map(
     validateSchedule,
   )
+
   const versions = requireArray(document.versions, '$.versions').map(
-    validateVersion,
+    (version, index) => validateVersion(version, index, schemaVersion),
   )
+
   const customTemplates = requireArray(
     document.customTemplates,
     '$.customTemplates',

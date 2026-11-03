@@ -124,11 +124,6 @@ function getTemplateLabel(version: ScheduleVersionRecord | null): string {
   }
 }
 
-function getStatusLabel(version: ScheduleVersionRecord | null): string {
-  if (!version) return 'Sem versão'
-  return version.status === 'finalized' ? 'Finalizado' : 'Rascunho'
-}
-
 function getVersionDescription(version: ScheduleVersionRecord): string {
   if (version.content.mode === 'free-text') {
     return version.content.text.trim()
@@ -193,7 +188,6 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
   const [deletingVersionId, setDeletingVersionId] = useState('')
 
   async function handleDeleteVersion(version: ScheduleVersionRecord) {
-    if (version.status !== 'draft') return
 
     const confirmed = window.confirm(
       `Mover esta versão de "${selectedSchedule?.name ?? 'cronograma'}" para a Lixeira?`,
@@ -320,7 +314,6 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
       schedule.name,
       latestVersion?.date ?? '',
       getTemplateLabel(latestVersion),
-      getStatusLabel(latestVersion),
     ]
       .join(' ')
       .toLocaleLowerCase('pt-BR')
@@ -404,15 +397,6 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
                           ? 'Versão mais recente'
                           : `Versão ${versions.length - index}`}
                       </strong>
-                      <span
-                        className={`schedule-status ${
-                          version.status === 'finalized'
-                            ? 'schedule-status-finalized'
-                            : ''
-                        }`}
-                      >
-                        {getStatusLabel(version)}
-                      </span>
                     </span>
                     <span className="history-version-date">
                       Programação: {formatDate(version.date)}
@@ -442,20 +426,9 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
                       <strong>Modelo:</strong>{' '}
                       {getTemplateLabel(selectedVersion)}
                     </span>
-                    <span>
-                      <strong>Estado:</strong>{' '}
-                      {getStatusLabel(selectedVersion)}
-                    </span>
-                    {selectedVersion.finalizedAt && (
-                      <span>
-                        <strong>Finalizado em:</strong>{' '}
-                        {formatTimestamp(selectedVersion.finalizedAt)}
-                      </span>
-                    )}
-                  </div>
 
-                  {selectedVersion.status === 'draft' && (
-                    <div style={{ marginBottom: 16 }}>
+                  </div>
+                  <div style={{ marginBottom: 16 }}>
                       <button
                         className="button history-open-button"
                         disabled={deletingVersionId === selectedVersion.id}
@@ -466,7 +439,6 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
                           : 'Mover versão para a Lixeira'}
                       </button>
                     </div>
-                  )}
 
                   {selectedVersion.content.mode === 'free-text' ? (
                     <pre className="history-free-text">
@@ -504,8 +476,7 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
           <div>
             <strong>Gerenciamento de versões</strong>
             <p>
-              Versões em rascunho podem ser movidas para a Lixeira.
-              Versões finalizadas permanecem protegidas.
+              Qualquer versão pode ser movida para a Lixeira e restaurada posteriormente.
             </p>
           </div>
         </div>
@@ -583,15 +554,6 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
               <div className="schedule-card-main">
                 <div className="schedule-card-heading">
                   <h2>{schedule.name || 'Cronograma sem nome'}</h2>
-                  <span
-                    className={`schedule-status ${
-                      latestVersion?.status === 'finalized'
-                        ? 'schedule-status-finalized'
-                        : ''
-                    }`}
-                  >
-                    {getStatusLabel(latestVersion)}
-                  </span>
                 </div>
 
                 <p className="schedule-card-template">

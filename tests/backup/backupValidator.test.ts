@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
@@ -29,7 +29,7 @@ function makeBackup() {
         id: 'version-1',
         scheduleId: 'schedule-1',
         date: '2026-10-24',
-        status: 'draft',
+
         content: {
           mode: 'visual',
           templateId: 'saturday',
@@ -38,7 +38,6 @@ function makeBackup() {
         },
         sourceTemplateId: 'saturday',
         createdAt: '2026-10-21T10:00:00.000Z',
-        finalizedAt: null,
       },
     ],
     customTemplates: [
@@ -173,16 +172,33 @@ test('rejects impossible calendar dates', () => {
   expectValidationError(backup, 'INVALID_DATE')
 })
 
-test('rejects drafts with a finalization timestamp', () => {
-  const backup = makeBackup()
-  backup.versions[0].finalizedAt = '2026-10-22T10:00:00.000Z'
+test('accepts schema 2 without legacy version fields', () => {
+  const result = validateBackupDocument(makeBackup())
 
-  expectValidationError(backup, 'INVALID_STATE')
+  assert.equal(result.schemaVersion, 2)
+  assert.equal('status' in result.versions[0], false)
+  assert.equal('finalizedAt' in result.versions[0], false)
 })
 
-test('rejects finalized versions without a finalization timestamp', () => {
+test('accepts schema 1 and normalizes legacy version fields', () => {
   const backup = makeBackup()
-  backup.versions[0].status = 'finalized'
+  ;(backup as { schemaVersion: number }).schemaVersion = 1
+  ;(backup.versions[0] as Record<string, unknown>).status = 'finalized'
+  ;(backup.versions[0] as Record<string, unknown>).finalizedAt =
+    '2026-10-22T10:00:00.000Z'
+
+  const result = validateBackupDocument(backup)
+
+  assert.equal(result.schemaVersion, 2)
+  assert.equal('status' in result.versions[0], false)
+  assert.equal('finalizedAt' in result.versions[0], false)
+})
+
+test('rejects inconsistent legacy finalization data in schema 1', () => {
+  const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 1
+  ;(backup.versions[0] as Record<string, unknown>).status = 'finalized'
+  ;(backup.versions[0] as Record<string, unknown>).finalizedAt = null
 
   expectValidationError(backup, 'INVALID_STATE')
 })

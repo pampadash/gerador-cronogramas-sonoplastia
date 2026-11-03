@@ -13,7 +13,7 @@ Criar um site responsivo para montar, editar, organizar, salvar e gerar cronogra
 
 Princípios:
 - Simplicidade e interface clara.
-- Controle explícito do usuário sobre finalização, restauração, importação e exclusão definitiva.
+- Controle explícito do usuário sobre criação de versões, restauração, importação e exclusão definitiva.
 - Preservação de conteúdo e versões.
 - Privacidade por padrão e armazenamento local na primeira versão.
 - Backups portáveis.
@@ -231,7 +231,7 @@ Permitir criar, duplicar e organizar modelos próprios; adicionar, remover, dupl
 
 Configuração por controles da interface, sem execução de código arbitrário. Alterar um modelo não modifica cronogramas existentes criados a partir dele.
 
-## 8. Salvamento e finalização
+## 8. Salvamento e criação de versões
 
 ### 8.1 Salvamento automático
 - Tentar salvar após 0,5 a 1 segundo sem novas alterações.
@@ -240,22 +240,21 @@ Configuração por controles da interface, sem execução de código arbitrário
 - Avisar em caso de falha, preservar dados em memória quando possível, tentar novamente com segurança e oferecer exportação de emergência dos dados recuperáveis.
 - Não prometer recuperação absoluta.
 
-### 8.2 Finalização
-1. Preencher ou editar.
-2. Conferir prévia completa.
+### 8.2 Registro de nova versão
+1. Preencher ou editar o cronograma.
+2. Conferir a prévia completa.
 3. Destacar campos obrigatórios vazios.
-4. Pedir confirmação explícita antes de registrar a versão final.
-O usuário pode voltar para editar. Campos vazios podem ser avisos, não bloqueios, quando houver marcador de substituição definido.
+4. O usuário decide explicitamente quando salvar uma nova versão no histórico.
+O usuário pode voltar para editar antes de salvar. Campos vazios podem ser avisos, não bloqueios, quando houver marcador de substituição definido.
 
 ### 8.3 Identificadores e versões
 - Cada cronograma possui identificador estável.
 - Cada versão possui identificador único.
-- Versões finalizadas não são sobrescritas nem excluídas individualmente.
-- Editar uma versão finalizada cria novo rascunho.
+- Versões históricas não são sobrescritas.
+- Editar uma versão histórica cria um rascunho independente, sem alterar a versão de origem, conforme DEC-039.
 - Um novo rascunho pode partir de qualquer versão anterior.
-- Restaurar versão antiga cria novo rascunho e preserva versões posteriores.
+- Restaurar uma versão antiga cria um novo rascunho e preserva as versões posteriores.
 - Cronograma criado a partir de modelo não altera o modelo.
-
 ## 9. Histórico, duplicação e lixeira
 
 Histórico com ordenação cronológica pela data da programação, pesquisa por nome/data, filtro por tipo, visualização de versões, duplicação, criação de nova versão e exclusão com confirmação. Nomes e datas duplicados são permitidos.
@@ -265,8 +264,8 @@ Duplicar cria registro independente com sufixo inicial `(Cópia)`, novo identifi
 Regras da lixeira:
 - Excluir cronograma move todo o conjunto de versões para a lixeira.
 - Permanecer na lixeira até esvaziamento manual; sem exclusão automática por tempo.
-- Versões finalizadas não podem ser excluídas individualmente.
-- Para remover histórico definitivamente, excluir o cronograma inteiro e depois excluí-lo permanentemente da lixeira, com confirmação.
+- Qualquer versão pode ser movida individualmente para a lixeira, sem distinção de estado.
+- A exclusão definitiva exige excluir o cronograma completo e confirmar o esvaziamento da lixeira, conforme DEC-016.
 - Restaurar recupera conjunto completo de versões e identificadores.
 
 ## 10. Armazenamento, privacidade e offline
@@ -315,7 +314,7 @@ Todos começam como **Não testado**; nenhum teste é considerado aprovado sem e
 | CA-04 | Regras de mensagens musicais corretas. |
 | CA-05 | Estrutura e valores protegidos dos modelos preservados. |
 | CA-06 | Salvamento de rascunho e falhas indicados corretamente. |
-| CA-07 | Versão final criada apenas após confirmação explícita. |
+| CA-07 | Nova versão criada apenas após confirmação explícita. |
 | CA-08 | Versões anteriores preservadas. |
 | CA-09 | Exclusão, restauração e esvaziamento da lixeira corretos. |
 | CA-10 | Backup importado sem sobrescrita automática. |
@@ -345,11 +344,12 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 - **DEC-019:** backup JSON comum e opção criptografada por senha, condicionada à validação.
 - **DEC-020:** priorizar navegadores estáveis atuais e versões anteriores recentes.
 - **DEC-021:** salvamento automático com confirmação real de sucesso e tratamento de falhas.
-- **DEC-022:** prévia completa, avisos de campos vazios e confirmação explícita antes da finalização.
+- **DEC-022:** prévia completa, destaque de campos vazios e confirmação antes de criar uma nova versão; a referência anterior à finalização foi substituída pela DEC-043.
 - **DEC-023:** itens permanecem na lixeira até esvaziamento manual.
-- **DEC-024:** versões finalizadas não podem ser excluídas individualmente; remoção definitiva exige excluir o cronograma inteiro e esvaziá-lo da lixeira com confirmação.
+- **DEC-024:** a antiga restrição especial de exclusão de versões finalizadas foi revogada pela DEC-043; permanecem válidas as regras gerais de exclusão e lixeira.
+- **DEC-043:** remoção integral do conceito de versões finalizadas; todas as versões seguem as mesmas regras de edição, histórico, exclusão recuperável, restauração e exclusão definitiva.
 
-## 17. Pendências antes da implementação
+## 17. Pendências de implementação e validação
 
 1. Revisar e aprovar o plano detalhado de implementação e testes antes de iniciar a codificação do backup criptografado.
 2. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
@@ -383,22 +383,22 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 ### 19.4 Limite de versões
 - Manter no máximo 10 versões ativas por cronograma.
 - Ao atingir o limite, impedir a criação de outra versão e apresentar uma janela personalizada com orientação para liberar espaço.
-- Versões em rascunho podem ser movidas para a lixeira de versões, liberando vaga. A restauração de uma versão deve respeitar o limite.
-- Versões finalizadas permanecem protegidas contra exclusão individual, conforme DEC-024. Se todas as 10 versões ativas forem finalizadas, não será possível liberar uma vaga excluindo uma delas; a interface deverá explicar a restrição e permitir ao usuário escolher uma alternativa independente, como duplicar o cronograma, sem modificar o original.
+- Qualquer versão pode ser movida para a lixeira de versões, liberando vaga. A restauração de uma versão deve respeitar o limite.
+- Todas as versões seguem as mesmas regras de exclusão recuperável. Ao atingir o limite, o usuário pode mover qualquer versão para a lixeira para liberar uma vaga; a restauração continua sujeita ao limite.
 - A implementação dos limites e seus avisos ainda precisa ser verificada por testes de interface e persistência.
 
 ### 19.5 Edição de versões
 - O usuário pode selecionar uma versão específica como base para edição.
 - A edição deve carregar o conteúdo daquela versão em um rascunho independente, preservando a versão original.
 - Salvar a edição como nova versão acrescenta um registro histórico; não substitui nem altera silenciosamente a versão de origem.
-- Uma versão finalizada nunca pode ser sobrescrita.
+- Uma versão histórica nunca é sobrescrita; editar seu conteúdo cria uma nova versão independente, conforme DEC-039.
 
 ### 19.6 Exclusão, restauração e conflitos
 - A exclusão de cronogramas é lógica: o cronograma e suas versões permanecem recuperáveis até o esvaziamento manual da lixeira.
-- A exclusão individual recuperável é permitida para versões em rascunho, não para versões finalizadas.
+- A exclusão individual recuperável é permitida para qualquer versão, sem distinção de estado.
 - A restauração deve preservar IDs e relacionamentos e respeitar os limites de cronogramas e versões.
 - Em conflitos, não sobrescrever dados silenciosamente. Apresentar as alternativas e suas consequências em uma janela personalizada.
-- A substituição no lugar deve ser limitada a um rascunho editável e exigir confirmação explícita. Versões históricas e finalizadas permanecem imutáveis.
+- A edição de uma versão histórica deve criar um novo rascunho independente, preservando a versão de origem conforme DEC-039. Não há estado de finalização nem proteção especial associada a versões.
 - As janelas personalizadas devem ser acessíveis por teclado, ter foco visível, explicar a ação e oferecer cancelamento para operações destrutivas.
 
 ### 19.7 Codificação e textos da interface

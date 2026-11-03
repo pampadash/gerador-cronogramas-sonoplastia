@@ -10,9 +10,9 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 - **Stack:** React, Vite e TypeScript.
 - **Modelos oficiais e formatação para WhatsApp:** implementados e cobertos por testes automatizados.
 - **Persistência local:** camada IndexedDB para cronogramas, versões, rascunhos, modelos e lixeira com testes automatizados.
-- **Validação mais recente relatada:** em 2026-10-28, 86 testes aprovados, build aprovado e lint aprovado.
+- **Cobertura automatizada atual:** 99 testes definidos em seis arquivos de teste. **Última execução:** em 2026-11-02, 99 testes aprovados, build aprovado e lint aprovado.
 - **Teste manual recente:** separação de cronogramas por modelo, data e nova sessão, além de autosave sem criação de versões históricas, aprovada nos cenários descritos em `docs/TESTES.md`.
-- **Pendências importantes:** confirmar os limites e seus diálogos, edição de versões específicas, restauração, conflitos e caracteres corrompidos.
+- **Pendências importantes:** concluir a integração e a validação dos fluxos da especificação, incluindo limites, diálogos, edição de versões, restauração e conflitos.
 - **Backup criptografado:** módulo criptográfico inicial implementado; integração completa e validação de segurança continuam pendentes.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
