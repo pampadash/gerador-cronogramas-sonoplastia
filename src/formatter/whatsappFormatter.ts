@@ -1,6 +1,4 @@
 
-import type { TemplateId } from '../templates/officialTemplates.ts'
-import { officialTemplates } from '../templates/officialTemplates.ts'
 
 export type HymnValues = {
   name?: string
@@ -26,8 +24,27 @@ export type BlockValues =
   | { items?: Array<HymnValues | AnnouncementValues> }
   | undefined
 
+export type FormatterBlock = {
+  id: string
+  title: string
+  kind:
+    | 'fixed'
+    | 'text'
+    | 'hymn'
+    | 'hymn-group'
+    | 'music-message'
+    | 'announcements'
+  protectedValues?: string[]
+}
+
+export type FormatterTemplate = {
+  id: string
+  name: string
+  blocks: FormatterBlock[]
+}
+
 export type FormatScheduleOptions = {
-  templateId: TemplateId
+  template: FormatterTemplate
   /** Aceita YYYY-MM-DD ou DD/MM/AAAA. */
   date: string
   /** Valores editáveis indexados pelo ID do bloco oficial. */
@@ -232,22 +249,26 @@ function formatFixedBlock(
 }
 
 /**
- * Converts a schedule into the literal WhatsApp text defined by the official
- * Saturday/Sunday templates. This function is pure and does not mutate inputs.
+ * Converts a schedule template into literal WhatsApp text.
+ * This function is pure and does not mutate inputs.
  */
 export function formatWhatsAppSchedule(
   options: FormatScheduleOptions,
 ): string {
-  const { templateId, values = {}, removedBlockIds = [] } = options
-  const template = officialTemplates[templateId]
-
-  if (!template) {
-    throw new Error(`Modelo oficial desconhecido: ${String(templateId)}`)
-  }
+  const {
+    template,
+    values = {},
+    removedBlockIds = [],
+  } = options
 
   const date = formatDate(options.date)
-  const isSaturday = templateId === 'saturday'
-  const headerName = isSaturday ? 'Culto de Sábado' : 'Culto de Domingo'
+  const isSaturday = template.id === 'saturday'
+  const isSunday = template.id === 'sunday'
+  const headerName = isSaturday
+    ? 'Culto de Sábado'
+    : isSunday
+      ? 'Culto de Domingo'
+      : template.name
   const output: string[] = [`\`\`\`${headerName} (${date})\`\`\``]
 
   const groupToMoment: Record<string, string> = isSaturday
@@ -298,7 +319,7 @@ export function formatWhatsAppSchedule(
         break
 
       case 'music-message':
-        section = formatMusicMessage(values[block.id], !isSaturday)
+        section = formatMusicMessage(values[block.id], isSunday)
         break
 
       case 'announcements':

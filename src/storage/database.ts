@@ -1,12 +1,12 @@
-
 import type {
   CustomTemplateRecord,
+  ScheduleContent,
   ScheduleRecord,
   ScheduleVersionRecord,
 } from '../backup/backupSchema.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
-const DATABASE_VERSION = 3
+const DATABASE_VERSION = 4
 const MAX_ACTIVE_SCHEDULES = 10
 const MAX_ACTIVE_VERSIONS_PER_SCHEDULE = 10
 
@@ -20,10 +20,13 @@ const STORES = {
 
 export interface EditableDraftRecord {
   id: string
-  templateId: string
+  templateId: string | null
   date: string
-  values: Record<string, unknown>
-  removedBlockIds: string[]
+  contents: {
+    visual: Extract<ScheduleContent, { mode: 'visual' }> | null
+    freeText: Extract<ScheduleContent, { mode: 'free-text' }> | null
+  }
+  activeMode: ScheduleContent['mode']
   createdAt: string
   updatedAt: string
 }
@@ -138,6 +141,61 @@ export function openAppDatabase(): Promise<IDBDatabase> {
         if (versionsStore.indexNames.contains('status')) {
           versionsStore.deleteIndex('status')
         }
+
+        const draftsStore = request.transaction?.objectStore(STORES.drafts)
+
+if (draftsStore) {
+  const cursorRequest = draftsStore.openCursor()
+
+  cursorRequest.onsuccess = () => {
+    const cursor = cursorRequest.result
+    if (!cursor) return
+
+    const record = cursor.value as Record<string, unknown>
+
+    if (!record.contents) {
+      const templateId =
+        typeof record.templateId === 'string'
+          ? record.templateId
+          : null
+
+      const visualContent = templateId
+        ? {
+            mode: 'visual' as const,
+            templateId,
+            values:
+              record.values &&
+              typeof record.values === 'object' &&
+              !Array.isArray(record.values)
+                ? record.values as Record<string, unknown>
+                : {},
+            removedBlockIds: Array.isArray(record.removedBlockIds)
+              ? record.removedBlockIds.filter(
+                  (id): id is string => typeof id === 'string',
+                )
+              : [],
+          }
+        : null
+
+      const migratedRecord: Record<string, unknown> = {
+        ...record,
+        templateId,
+        contents: {
+          visual: visualContent,
+          freeText: null,
+        },
+        activeMode: 'visual',
+      }
+
+      delete migratedRecord.values
+      delete migratedRecord.removedBlockIds
+
+      cursor.update(migratedRecord)
+    }
+
+    cursor.continue()
+  }
+}
 
         const cursorRequest = versionsStore.openCursor()
 

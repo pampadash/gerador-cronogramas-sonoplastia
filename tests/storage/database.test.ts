@@ -645,8 +645,16 @@ function createEditableDraft(
     id: 'saturday-2026-10-24',
     templateId: 'saturday',
     date: '2026-10-24',
-    values: { conductor: 'Responsável inicial' },
-    removedBlockIds: [],
+    contents: {
+      visual: {
+        mode: 'visual',
+        templateId: 'saturday',
+        values: { conductor: 'Responsável inicial' },
+        removedBlockIds: [],
+      },
+      freeText: null,
+    },
+    activeMode: 'visual',
     createdAt: '2026-10-22T12:00:00.000Z',
     updatedAt: '2026-10-22T12:00:00.000Z',
     ...overrides,
@@ -671,7 +679,15 @@ test('atualiza um rascunho editável mantendo seu identificador', async () => {
 
   const updated = createEditableDraft({
     updatedAt: '2026-10-22T13:00:00.000Z',
-    values: { conductor: 'Responsável atualizado' },
+    contents: {
+      visual: {
+        mode: 'visual',
+        templateId: 'saturday',
+        values: { conductor: 'Responsável atualizado' },
+        removedBlockIds: [],
+      },
+      freeText: null,
+    },
   })
   await saveEditableDraft(updated)
 
@@ -728,7 +744,7 @@ test('exclui somente o rascunho editável solicitado', async () => {
   assert.deepEqual(await getEditableDraft(second.id), second)
 })
 
-test('migra o banco da versão 2 para a 3 sem perder registros e remove campos legados', async () => {
+test('migra o banco da versão 2 para a 4 sem perder registros e remove campos legados', async () => {
   const legacySchedule = createSchedule()
   const expectedVersion = createVersion()
   const legacyVersion = {
@@ -736,7 +752,33 @@ test('migra o banco da versão 2 para a 3 sem perder registros e remove campos l
     status: 'finalized',
     finalizedAt: '2026-10-22T13:00:00.000Z',
   }
-  const legacyDraft = createEditableDraft()
+  const legacyDraft = {
+    id: 'saturday-2026-10-24',
+    templateId: 'saturday',
+    date: '2026-10-24',
+    values: { conductor: 'Responsável inicial' },
+    removedBlockIds: [],
+    createdAt: '2026-10-22T12:00:00.000Z',
+    updatedAt: '2026-10-22T12:00:00.000Z',
+  }
+
+  const expectedMigratedDraft = {
+    id: legacyDraft.id,
+    templateId: 'saturday',
+    date: legacyDraft.date,
+    contents: {
+      visual: {
+        mode: 'visual',
+        templateId: 'saturday',
+        values: { conductor: 'Responsável inicial' },
+        removedBlockIds: [],
+      },
+      freeText: null,
+    },
+    activeMode: 'visual',
+    createdAt: legacyDraft.createdAt,
+    updatedAt: legacyDraft.updatedAt,
+  }
 
   const legacyTemplate: CustomTemplateRecord = {
     id: 'legacy-template',
@@ -803,7 +845,7 @@ test('migra o banco da versão 2 para a 3 sem perder registros e remove campos l
 
   const migratedDatabase = await openAppDatabase()
 
-  assert.equal(migratedDatabase.version, 3)
+  assert.equal(migratedDatabase.version, 4)
   assert.equal(migratedDatabase.objectStoreNames.contains('drafts'), true)
   assert.equal(
     migratedDatabase
@@ -819,7 +861,7 @@ test('migra o banco da versão 2 para a 3 sem perder registros e remove campos l
     [expectedVersion],
   )
   assert.deepEqual(await getCustomTemplates(), [legacyTemplate])
-  assert.deepEqual(await getEditableDraft(legacyDraft.id), legacyDraft)
+  assert.deepEqual(await getEditableDraft(legacyDraft.id), expectedMigratedDraft)
 
   const migratedVersion = await new Promise<Record<string, unknown>>(
     (resolve, reject) => {

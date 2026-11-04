@@ -590,27 +590,42 @@ function CreatePage({
     const day = String(now.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
   })
-  const [values, setValues] = useState<Record<string, BlockValues>>({})
+    const [values, setValues] = useState<Record<string, BlockValues>>({})
   const [removedBlockIds, setRemovedBlockIds] = useState<string[]>([])
+  const [freeText, setFreeText] = useState('')
+  const [activeMode, setActiveMode] = useState<'visual' | 'free-text'>(
+    selectedTemplate ? 'visual' : 'free-text',
+  )
   const [copyMessage, setCopyMessage] = useState('')
   const [dateError, setDateError] = useState('')
 
-    const autosave = useDraftAutosave({
-  templateId: selectedTemplate,
-  sessionId,
-  date,
-  values,
-  removedBlockIds,
-  onRestore: (draft) => {
+  const autosave = useDraftAutosave({
+    templateId: selectedTemplate,
+    sessionId,
+    date,
+    values,
+    removedBlockIds,
+    freeText,
+    activeMode,
+    onRestore: (draft) => {
       setDate(draft.date)
       setValues(draft.values as Record<string, BlockValues>)
       setRemovedBlockIds(draft.removedBlockIds)
+      setFreeText(draft.freeText)
+      setActiveMode(draft.activeMode)
       setCopyMessage('')
       setDateError('')
     },
   })
 
   const template = selectedTemplate ? officialTemplates[selectedTemplate] : null
+
+  function selectTemplate(id: TemplateId) {
+    onSelect(id)
+    setActiveMode('visual')
+    setCopyMessage('')
+  }
+
 
   function updateBlock(id: string, value: BlockValues) {
     setValues((previous) => ({ ...previous, [id]: value }))
@@ -626,21 +641,27 @@ function CreatePage({
     )
   }
 
-  let preview = ''
+    let preview = ''
   let previewError = ''
 
-  if (template && date) {
+  if (activeMode === 'free-text') {
+    preview = freeText
+  } else if (template && date) {
     try {
       preview = formatWhatsAppSchedule({
-        templateId: template.id,
+        template,
         date,
         values,
         removedBlockIds,
       })
     } catch (error) {
-      previewError = error instanceof Error ? error.message : 'Não foi possível gerar a prévia.'
+      previewError = error instanceof Error
+        ? error.message
+        : 'Não foi possível gerar a prévia.'
     }
-  } else if (template) {
+  } else if (activeMode === 'visual' && !template) {
+    previewError = 'Selecione um modelo oficial para usar o editor visual.'
+  } else if (activeMode === 'visual' && !date) {
     previewError = 'Informe a data da programação.'
   }
 
@@ -909,131 +930,198 @@ function CreatePage({
         </div>
       </section>
 
-      <div className="section-heading template-heading">
-        <div>
-          <h2>Modelos oficiais</h2>
-          <p>Selecione a estrutura que corresponde à programação.</p>
-        </div>
-        <span className="subtle-count">2 estruturas</span>
-      </div>
-
-      <div className="template-grid">
-        <TemplateCard
-          id="saturday"
-          selected={selectedTemplate === 'saturday'}
-          title="Culto de sábado"
-          description="Estrutura prevista para Escola Sabatina e culto divino."
-          schedule="Escola Sabatina + Culto"
-          blocks={22}
-          onSelect={onSelect}
-        />
-        <TemplateCard
-          id="sunday"
-          selected={selectedTemplate === 'sunday'}
-          title="Culto de domingo"
-          description="Estrutura prevista para a programação de domingo."
-          schedule="Culto"
-          blocks={13}
-          onSelect={onSelect}
-        />
-      </div>
-
-      {!template && (
-        <div className="implementation-notice">
-          <span className="notice-icon"><Icon name="clock" size={19} /></span>
+      <section className="editor-panel">
+        <div className="editor-panel-heading">
           <div>
-            <strong>Escolha um modelo para começar</strong>
-            <p>O formulário será montado de acordo com a estrutura oficial selecionada.</p>
+            <h2>Modo de edição</h2>
+            <p>Escolha como deseja montar o cronograma.</p>
           </div>
         </div>
-      )}
 
-      {template && (
+        <div className="preview-actions">
+          <button
+            className={`button ${activeMode === 'visual' ? 'button-primary' : 'button-outline'}`}
+            onClick={() => setActiveMode('visual')}
+            aria-pressed={activeMode === 'visual'}
+          >
+            Editor visual
+          </button>
+
+          <button
+            className={`button ${activeMode === 'free-text' ? 'button-primary' : 'button-outline'}`}
+            onClick={() => setActiveMode('free-text')}
+            aria-pressed={activeMode === 'free-text'}
+          >
+            Texto livre
+          </button>
+        </div>
+      </section>
+      {activeMode === 'visual' && (
         <>
-          <section className="editor-panel">
-            <div className="editor-panel-heading">
-              <div>
-                <span className="template-badge">EDITOR DE CRONOGRAMA</span>
-                <h2>{template.name}</h2>
-                <p>{template.description}</p>
-              </div>
-              <button className="text-button" onClick={() => onSelect(template.id === 'saturday' ? 'sunday' : 'saturday')}>
-                Trocar modelo
-              </button>
+          <div className="section-heading template-heading">
+            <div>
+              <h2>Modelos oficiais</h2>
+              <p>Selecione a estrutura que corresponde à programação.</p>
             </div>
-            <label className="editor-field editor-date-field">
-              <span>Data da programação</span>
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => {
-                  setDate(event.target.value)
-                  setDateError('')
-                  setCopyMessage('')
-                }}
-                required
-              />
-            </label>
-            {dateError && <p className="editor-error">{dateError}</p>}
-          </section>
+            <span className="subtle-count">2 estruturas</span>
+          </div>
 
-          <section className="editor-block-list" aria-label="Blocos do cronograma">
-            {template.blocks.map(renderBlock)}
-          </section>
+          <div className="template-grid">
+            <TemplateCard
+              id="saturday"
+              selected={selectedTemplate === 'saturday'}
+              title="Culto de sábado"
+              description="Estrutura prevista para Escola Sabatina e culto divino."
+              schedule="Escola Sabatina + Culto"
+              blocks={22}
+              onSelect={selectTemplate}
+            />
+            <TemplateCard
+              id="sunday"
+              selected={selectedTemplate === 'sunday'}
+              title="Culto de domingo"
+              description="Estrutura prevista para a programação de domingo."
+              schedule="Culto"
+              blocks={13}
+              onSelect={selectTemplate}
+            />
+          </div>
 
-          <section className="preview-panel">
-            <div className="editor-panel-heading">
+          {template ? (
+            <>
+              <section className="editor-panel">
+                <div className="editor-panel-heading">
+                  <div>
+                    <span className="template-badge">EDITOR DE CRONOGRAMA</span>
+                    <h2>{template.name}</h2>
+                    <p>{template.description}</p>
+                  </div>
+                  <button
+                    className="text-button"
+                    onClick={() => onSelect(template.id === 'saturday' ? 'sunday' : 'saturday')}
+                  >
+                    Trocar modelo
+                  </button>
+                </div>
+
+                <label className="editor-field editor-date-field">
+                  <span>Data da programação</span>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(event) => {
+                      setDate(event.target.value)
+                      setDateError('')
+                      setCopyMessage('')
+                    }}
+                    required
+                  />
+                </label>
+
+                {dateError && <p className="editor-error">{dateError}</p>}
+              </section>
+
+              <section className="editor-block-list" aria-label="Blocos do cronograma">
+                {template.blocks.map(renderBlock)}
+              </section>
+            </>
+          ) : (
+            <div className="implementation-notice">
+              <span className="notice-icon"><Icon name="clock" size={19} /></span>
               <div>
-                <span className="template-badge">PRÉVIA</span>
-                <h2>Texto para WhatsApp</h2>
-                <p>A prévia acompanha as alterações feitas no formulário.</p>
+                <strong>Escolha um modelo para começar</strong>
+                <p>O formulário será montado de acordo com a estrutura oficial selecionada.</p>
               </div>
-              <div className="preview-actions">
-  <button
-    className="button button-outline button-copy-whatsapp"
-    onClick={() => void copySchedule()}
-    disabled={!preview || Boolean(previewError)}
-  >
-    Copiar para WhatsApp
-  </button>
-  <button
-    className="button button-outline version-save-button"
-    onClick={() => void autosave.saveNewVersion()}
-    disabled={
-      autosave.status === 'loading' ||
-      autosave.status === 'saving' ||
-      autosave.versioning ||
-      Boolean(previewError)
-    }
-  >
-    Salvar nova versão
-  </button>
-</div>
             </div>
-            {previewError ? (
-              <p className="editor-error">{previewError}</p>
-            ) : (
-              <pre className="whatsapp-preview">{preview}</pre>
-            )}
-            {copyMessage && <p className="editor-feedback" role="status">{copyMessage}</p>}
-            <p className="editor-disclaimer">
-  {autosave.status === 'loading' && 'Verificando rascunhos salvos…'}
-  {autosave.status === 'waiting' && 'As alterações serão salvas automaticamente.'}
-  {autosave.status === 'saving' && 'Salvando rascunho…'}
-  {autosave.status === 'saved' && 'Rascunho salvo neste dispositivo.'}
-  {autosave.status === 'error' &&
-    'Não foi possível salvar. Suas alterações podem não estar persistidas; copie a prévia para evitar perdê-las.'}
-            </p>
-            {autosave.versionMessage && (
-  <p className="editor-feedback" role="status">
-    {autosave.versionMessage}
-  </p>
-)}
-          </section>
+          )}
         </>
       )}
-    </div>
-  )
+
+      {activeMode === 'free-text' && (
+        <section className="editor-panel">
+          <div className="editor-panel-heading">
+            <div>
+              <span className="template-badge">EDITOR DE TEXTO LIVRE</span>
+              <h2>Seu cronograma</h2>
+              <p>Digite ou cole o conteúdo. A formatação e as quebras de linha serão preservadas.</p>
+            </div>
+          </div>
+
+          <label className="editor-field">
+            <span>Conteúdo do cronograma</span>
+            <textarea
+              value={freeText}
+              onChange={(event) => {
+                setFreeText(event.target.value)
+                setCopyMessage('')
+              }}
+              rows={16}
+              placeholder="Digite ou cole aqui o cronograma..."
+              spellCheck={false}
+            />
+          </label>
+        </section>
+      )}
+
+      <section className="preview-panel">
+        <div className="editor-panel-heading">
+          <div>
+            <span className="template-badge">PRÉVIA</span>
+            <h2>Texto para WhatsApp</h2>
+            <p>A prévia acompanha as alterações feitas no editor ativo.</p>
+          </div>
+
+          <div className="preview-actions">
+            <button
+              className="button button-outline button-copy-whatsapp"
+              onClick={() => void copySchedule()}
+              disabled={!preview.trim() || Boolean(activeMode === 'visual' && previewError)}
+            >
+              Copiar para WhatsApp
+            </button>
+
+            <button
+              className="button button-outline version-save-button"
+              onClick={() => void autosave.saveNewVersion()}
+              disabled={
+                autosave.status === 'loading' ||
+                autosave.status === 'saving' ||
+                autosave.versioning ||
+                !preview.trim() ||
+                Boolean(activeMode === 'visual' && previewError)
+              }
+            >
+              Salvar nova versão
+            </button>
+          </div>
+        </div>
+
+        {activeMode === 'visual' && previewError ? (
+          <p className="editor-error">{previewError}</p>
+        ) : (
+          <pre className="whatsapp-preview">{preview || 'A prévia aparecerá aqui.'}</pre>
+        )}
+
+        {copyMessage && (
+          <p className="editor-feedback" role="status">{copyMessage}</p>
+        )}
+
+        <p className="editor-disclaimer">
+          {autosave.status === 'loading' && 'Verificando rascunhos salvos…'}
+          {autosave.status === 'waiting' && 'As alterações serão salvas automaticamente.'}
+          {autosave.status === 'saving' && 'Salvando rascunho…'}
+          {autosave.status === 'saved' && 'Rascunho salvo neste dispositivo.'}
+          {autosave.status === 'error' &&
+            'Não foi possível salvar. Suas alterações podem não estar persistidas; copie a prévia para evitar perdê-las.'}
+        </p>
+
+        {autosave.versionMessage && (
+          <p className="editor-feedback" role="status">
+            {autosave.versionMessage}
+          </p>
+        )}
+      </section>
+    </div>  )
 }
 
 function TemplateCard({

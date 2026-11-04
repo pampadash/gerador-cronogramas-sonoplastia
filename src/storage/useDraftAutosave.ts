@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type {
+  ScheduleContent,
   ScheduleRecord,
   ScheduleVersionRecord,
 } from '../backup/backupSchema.ts'
@@ -22,10 +23,15 @@ export type DraftSaveStatus =
   | 'saved'
   | 'error'
 
+type VisualContent = Extract<ScheduleContent, { mode: 'visual' }>
+type FreeTextContent = Extract<ScheduleContent, { mode: 'free-text' }>
+
 export interface RestoredDraft {
   date: string
   values: Record<string, unknown>
   removedBlockIds: string[]
+  freeText: string
+  activeMode: ScheduleContent['mode']
 }
 
 interface DraftIdentity {
@@ -46,6 +52,8 @@ interface UseDraftAutosaveOptions {
   date: string
   values: Record<string, unknown>
   removedBlockIds: string[]
+  freeText?: string
+  activeMode?: ScheduleContent['mode']
   onRestore: (draft: RestoredDraft) => void
 }
 
@@ -54,14 +62,14 @@ const IDENTITY_STORAGE_PREFIX = 'sonoplastia:draft-identity:'
 
 function getIdentityStorageKey(
   sessionId: string,
-  templateId: TemplateId,
+  templateId: TemplateId | null,
 ): string {
-  return `${IDENTITY_STORAGE_PREFIX}${sessionId}:${templateId}`
+  return `${IDENTITY_STORAGE_PREFIX}${sessionId}:${templateId ?? 'free-text'}`
 }
 
 function readIdentity(
   sessionId: string,
-  templateId: TemplateId,
+  templateId: TemplateId | null,
 ): DraftIdentity | null {
   try {
     const raw = sessionStorage.getItem(
@@ -98,7 +106,7 @@ function readIdentity(
 
 function writeIdentity(
   sessionId: string,
-  templateId: TemplateId,
+  templateId: TemplateId | null,
   identity: DraftIdentity,
 ): void {
   sessionStorage.setItem(
@@ -119,10 +127,20 @@ function createIdentity(): DraftIdentity {
 }
 
 function createContent(
-  templateId: TemplateId,
+  templateId: TemplateId | null,
   values: Record<string, unknown>,
   removedBlockIds: string[],
-): ScheduleVersionRecord['content'] {
+  freeText: string,
+  activeMode: ScheduleContent['mode'],
+): ScheduleContent {
+  if (activeMode === 'free-text') {
+    return { mode: 'free-text', text: freeText }
+  }
+
+  if (!templateId) {
+    throw new Error('Selecione um modelo para usar o editor visual.')
+  }
+
   return {
     mode: 'visual',
     templateId,
@@ -134,7 +152,7 @@ function createContent(
 function sameSnapshot(
   first: ScheduleVersionRecord,
   date: string,
-  content: ScheduleVersionRecord['content'],
+  content: ScheduleContent,
 ): boolean {
   return (
     first.date === date &&
@@ -142,14 +160,29 @@ function sameSnapshot(
   )
 }
 
-function isValidVisualVersion(
+function isCompatibleVersion(
   version: ScheduleVersionRecord,
-  templateId: TemplateId,
+  templateId: TemplateId | null,
 ): boolean {
+  if (templateId === null) {
+    return version.content.mode === 'free-text'
+  }
+
   return (
     version.content.mode === 'visual' &&
     version.content.templateId === templateId
   )
+}
+
+function emptyVisualContent(
+  templateId: TemplateId,
+): VisualContent {
+  return {
+    mode: 'visual',
+    templateId,
+    values: {},
+    removedBlockIds: [],
+  }
 }
 
 export function useDraftAutosave({
@@ -158,10 +191,12 @@ export function useDraftAutosave({
   date,
   values,
   removedBlockIds,
+  freeText = '',
+  activeMode = templateId ? 'visual' : 'free-text',
   onRestore,
 }: UseDraftAutosaveOptions) {
-  const loadKey = `${templateId ?? 'none'}:${sessionId}`
-  const draftId = `${sessionId}:${templateId ?? 'none'}`
+  const loadKey = `${templateId ?? 'free-text'}:${sessionId}`
+  const draftId = `${sessionId}:${templateId ?? 'free-text'}`
 
   const [loadState, setLoadState] = useState<DraftLoadState>({
     key: '',
@@ -184,33 +219,23 @@ export function useDraftAutosave({
   }, [onRestore])
 
   const ready =
-    templateId !== null &&
     loadState.key === loadKey &&
     loadState.identity !== null
 
-  const status = !templateId ? 'waiting' : !ready ? 'loading' : saveStatus
+  const status = !ready ? 'loading' : saveStatus
 
-  /*
-   * Recupera primeiro o rascunho editável. Se ele ainda não existir,
-   * tenta recuperar a versão anteriormente associada à sessão.
-   * A recuperação nunca exclui nem modifica versões históricas.
-   */
   useEffect(() => {
     let cancelled = false
 
     baseline.current = null
 
-    if (!templateId) return
-
-    const currentTemplateId = templateId
-
     async function loadDraft() {
       try {
-        let identity = readIdentity(sessionId, currentTemplateId)
+        let identity = readIdentity(sessionId, templateId)
 
         if (!identity) {
           identity = createIdentity()
-          writeIdentity(sessionId, currentTemplateId, identity)
+          writeIdentity(sessionId, templateId, identity)
         }
 
         let baselineVersion: ScheduleVersionRecord | null = null
@@ -235,42 +260,57 @@ export function useDraftAutosave({
 
           if (
             candidate &&
-            isValidVisualVersion(candidate, currentTemplateId)
+            isCompatibleVersion(candidate, templateId)
           ) {
             baselineVersion = candidate
           } else {
             identity = createIdentity()
-            writeIdentity(sessionId, currentTemplateId, identity)
+            writeIdentity(sessionId, templateId, identity)
           }
         }
 
         if (editableDraft) {
+          const visual = editableDraft.contents.visual
+          const text = editableDraft.contents.freeText
+
           restored = {
             date: editableDraft.date,
-            values: editableDraft.values,
-            removedBlockIds: editableDraft.removedBlockIds,
+            values: visual?.values ?? {},
+            removedBlockIds: visual?.removedBlockIds ?? [],
+            freeText: text?.text ?? '',
+            activeMode: editableDraft.activeMode,
           }
         } else if (baselineVersion) {
+          const content = baselineVersion.content
+
           restored = {
             date: baselineVersion.date,
-            values: baselineVersion.content.mode === 'visual'
-              ? baselineVersion.content.values
-              : {},
-            removedBlockIds: baselineVersion.content.mode === 'visual'
-              ? baselineVersion.content.removedBlockIds
-              : [],
+            values: content.mode === 'visual' ? content.values : {},
+            removedBlockIds:
+              content.mode === 'visual' ? content.removedBlockIds : [],
+            freeText: content.mode === 'free-text' ? content.text : '',
+            activeMode: content.mode,
           }
 
-          /*
-           * Migra o conteúdo recuperado para drafts. A versão original
-           * permanece intacta no histórico.
-           */
+          const visual =
+            content.mode === 'visual'
+              ? content
+              : templateId
+                ? emptyVisualContent(templateId)
+                : null
+
+          const text: FreeTextContent | null =
+            content.mode === 'free-text' ? content : null
+
           await saveEditableDraft({
             id: draftId,
-            templateId: currentTemplateId,
+            templateId,
             date: restored.date,
-            values: restored.values,
-            removedBlockIds: restored.removedBlockIds,
+            contents: {
+              visual,
+              freeText: text,
+            },
+            activeMode: content.mode,
             createdAt: baselineVersion.createdAt,
             updatedAt: new Date().toISOString(),
           })
@@ -306,38 +346,61 @@ export function useDraftAutosave({
     }
   }, [draftId, loadKey, sessionId, templateId])
 
-
-  /*
-   * Autosave grava somente em drafts. O cleanup também persiste o snapshot
-   * anterior, evitando perda quando o componente desmonta ou os dados mudam.
-   */
   useEffect(() => {
-    if (!templateId || !ready || !loadState.identity) return
-    if (versioningRef.current) return
+    if (!ready || !loadState.identity || versioningRef.current) return
 
     const currentRevision = ++revision.current
     const identity = loadState.identity
-    const contentValues = { ...values }
-    const removedIds = [...removedBlockIds]
     const currentDate = date
     const currentTemplateId = templateId
+    const currentValues = { ...values }
+    const currentRemovedIds = [...removedBlockIds]
+    const currentFreeText = freeText
+    const currentMode = activeMode
     const currentDraftId = draftId
 
     const persistSnapshot = () => {
       const operation = writeQueue.current
         .catch(() => undefined)
         .then(async () => {
-          if (currentRevision !== revision.current || versioningRef.current) {
+          if (
+            currentRevision !== revision.current ||
+            versioningRef.current
+          ) {
             return
           }
 
+          const previous = await getEditableDraft(currentDraftId)
+
+          const visual: VisualContent | null = currentTemplateId
+            ? {
+                mode: 'visual',
+                templateId: currentTemplateId,
+                values: currentValues,
+                removedBlockIds: currentRemovedIds,
+              }
+            : previous?.contents.visual ?? null
+
+          const text: FreeTextContent | null =
+            previous?.contents.freeText
+              ? {
+                  mode: 'free-text',
+                  text: currentFreeText,
+                }
+              : currentFreeText !== '' || currentMode === 'free-text'
+                ? {
+                    mode: 'free-text',
+                    text: currentFreeText,
+                  }
+                : null
+
           await saveEditableDraft({
             id: currentDraftId,
-            templateId: currentTemplateId,
+            templateId: currentTemplateId ?? previous?.templateId ?? null,
             date: currentDate,
-            values: contentValues,
-            removedBlockIds: removedIds,
-            createdAt: identity.createdAt,
+            contents: { visual, freeText: text },
+            activeMode: currentMode,
+            createdAt: previous?.createdAt ?? identity.createdAt,
             updatedAt: new Date().toISOString(),
           })
         })
@@ -345,8 +408,15 @@ export function useDraftAutosave({
       writeQueue.current = operation
       return operation
     }
+
     persistSnapshotOnUnmount.current = async () => {
-      if (currentRevision !== revision.current || versioningRef.current) return
+      if (
+        currentRevision !== revision.current ||
+        versioningRef.current
+      ) {
+        return
+      }
+
       await persistSnapshot()
     }
 
@@ -373,24 +443,24 @@ export function useDraftAutosave({
         })
     }, AUTOSAVE_DELAY_MS)
 
-    return () => {
-      window.clearTimeout(timeoutId)
-    }
+    return () => window.clearTimeout(timeoutId)
   }, [
+    activeMode,
     date,
     draftId,
+    freeText,
     loadState.identity,
     ready,
     removedBlockIds,
     templateId,
     values,
-    versioning,
   ])
 
   useEffect(() => {
     return () => {
       const persist = persistSnapshotOnUnmount.current
       if (!persist) return
+
       void persist().catch((error: unknown) => {
         console.error('Falha ao persistir o rascunho ao sair:', error)
       })
@@ -398,7 +468,7 @@ export function useDraftAutosave({
   }, [])
 
   const saveNewVersion = useCallback(async () => {
-    if (!templateId || !ready || !loadState.identity) {
+    if (!ready || !loadState.identity) {
       setVersionMessage(
         'Aguarde o carregamento do rascunho antes de salvar uma versão.',
       )
@@ -412,21 +482,34 @@ export function useDraftAutosave({
     setVersionMessage('')
     setSaveStatus('saving')
 
-    /*
-     * Invalida qualquer autosave pendente. A operação explícita entra
-     * na mesma fila para evitar concorrência com gravações anteriores.
-     */
     const currentRevision = ++revision.current
     const identity = loadState.identity
     const currentDate = date
     const currentValues = { ...values }
     const currentRemovedIds = [...removedBlockIds]
-    const content = createContent(
-      templateId,
-      currentValues,
-      currentRemovedIds,
-    )
+    const currentFreeText = freeText
+    const currentMode = activeMode
     const now = new Date().toISOString()
+
+    let content: ScheduleContent
+
+    try {
+      content = createContent(
+        templateId,
+        currentValues,
+        currentRemovedIds,
+        currentFreeText,
+        currentMode,
+      )
+    } catch (error) {
+      versioningRef.current = false
+      setVersioning(false)
+      setSaveStatus('error')
+      setVersionMessage(
+        error instanceof Error ? error.message : 'Conteúdo inválido.',
+      )
+      return
+    }
 
     const operation = writeQueue.current
       .catch(() => undefined)
@@ -441,7 +524,32 @@ export function useDraftAutosave({
           writeIdentity(sessionId, templateId, targetIdentity)
         }
 
-        await saveEditableDraft({ id: draftId, templateId, date: currentDate, values: currentValues, removedBlockIds: currentRemovedIds, createdAt: targetIdentity.createdAt, updatedAt: now })
+        const previousDraft = await getEditableDraft(draftId)
+
+        const visual: VisualContent | null =
+          templateId
+            ? {
+                mode: 'visual',
+                templateId,
+                values: currentValues,
+                removedBlockIds: currentRemovedIds,
+              }
+            : previousDraft?.contents.visual ?? null
+
+        const text: FreeTextContent | null =
+          currentMode === 'free-text'
+            ? { mode: 'free-text', text: currentFreeText }
+            : previousDraft?.contents.freeText ?? null
+
+        await saveEditableDraft({
+          id: draftId,
+          templateId: templateId ?? previousDraft?.templateId ?? null,
+          date: currentDate,
+          contents: { visual, freeText: text },
+          activeMode: currentMode,
+          createdAt: previousDraft?.createdAt ?? targetIdentity.createdAt,
+          updatedAt: now,
+        })
 
         if (
           previousVersion &&
@@ -459,7 +567,9 @@ export function useDraftAutosave({
           scheduleId: targetIdentity.scheduleId,
           date: currentDate,
           content,
-          sourceTemplateId: templateId,
+          sourceTemplateId: content.mode === 'visual'
+            ? content.templateId
+            : null,
           createdAt: now,
           deletedAt: null,
         }
@@ -483,10 +593,6 @@ export function useDraftAutosave({
             )
           }
 
-          /*
-           * A versão anterior não é regravada. Uma versão adicional
-           * recebe um ID novo e é anexada ao histórico.
-           */
           await createScheduleVersion(targetIdentity.scheduleId, version)
         }
 
@@ -525,8 +631,10 @@ export function useDraftAutosave({
       setVersioning(false)
     }
   }, [
+    activeMode,
     date,
     draftId,
+    freeText,
     loadKey,
     loadState.identity,
     ready,

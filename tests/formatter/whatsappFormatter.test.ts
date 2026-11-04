@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
+import { officialTemplates } from '../../src/templates/officialTemplates.ts'
 
 test('formata o cabeçalho de sábado e normaliza a data ISO', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'saturday',
+    template: officialTemplates.saturday,
     date: '2026-10-24',
   })
   assert.ok(result.startsWith('```Culto de Sábado (24/10/2026)```'))
@@ -12,7 +13,7 @@ test('formata o cabeçalho de sábado e normaliza a data ISO', () => {
 
 test('formata o cabeçalho de domingo com data brasileira', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
   })
   assert.ok(result.startsWith('```Culto de Domingo (25/10/2026)```'))
@@ -20,18 +21,18 @@ test('formata o cabeçalho de domingo com data brasileira', () => {
 
 test('rejeita datas impossíveis e formatos desconhecidos', () => {
   assert.throws(
-    () => formatWhatsAppSchedule({ templateId: 'saturday', date: '2026-02-30' }),
+    () => formatWhatsAppSchedule({ template: officialTemplates.saturday, date: '2026-02-30' }),
     /Data inválida/,
   )
   assert.throws(
-    () => formatWhatsAppSchedule({ templateId: 'saturday', date: '24-10-2026' }),
+    () => formatWhatsAppSchedule({ template: officialTemplates.saturday, date: '24-10-2026' }),
     /Data inválida/,
   )
 })
 
 test('preserva valores fixos protegidos e títulos estruturais', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'saturday',
+    template: officialTemplates.saturday,
     date: '24/10/2026',
   })
   assert.ok(result.includes('*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar'))
@@ -42,7 +43,7 @@ test('preserva valores fixos protegidos e títulos estruturais', () => {
 
 test('formata hino com campos vazios usando indefinido', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
     values: {
       'opening-hymn': { name: '', number: '' },
@@ -55,7 +56,7 @@ test('formata hino com campos vazios usando indefinido', () => {
 
 test('omite grupos de hinos congregacionais vazios e seus momentos prévios', () => {
   const saturday = formatWhatsAppSchedule({
-    templateId: 'saturday',
+    template: officialTemplates.saturday,
     date: '24/10/2026',
   })
   assert.ok(!saturday.includes('Hinos Congregacionais (E.S.)'))
@@ -64,7 +65,7 @@ test('omite grupos de hinos congregacionais vazios e seus momentos prévios', ()
   assert.ok(!saturday.includes('Momentos Prévios 2'))
 
   const sunday = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
   })
   assert.ok(!sunday.includes('Hinos Congregacionais'))
@@ -73,7 +74,7 @@ test('omite grupos de hinos congregacionais vazios e seus momentos prévios', ()
 
 test('limita os hinos congregacionais a três e numera-os na saída', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
     values: {
       'congregational-hymns': {
@@ -94,7 +95,7 @@ test('limita os hinos congregacionais a três e numera-os na saída', () => {
 
 test('omite campos musicais vazios e posiciona o link conforme o dia', () => {
   const saturday = formatWhatsAppSchedule({
-    templateId: 'saturday',
+    template: officialTemplates.saturday,
     date: '24/10/2026',
     values: {
       'musical-message-1': { song: 'Canção', responsible: '', link: 'https://example.com/audio' },
@@ -103,7 +104,7 @@ test('omite campos musicais vazios e posiciona o link conforme o dia', () => {
   assert.ok(saturday.includes('*● Mensagem Musical:* Canção\n\nLink: https://example.com/audio'))
 
   const sunday = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
     values: {
       'musical-message': { song: '', responsible: 'Grupo', link: 'https://example.com/audio' },
@@ -114,7 +115,7 @@ test('omite campos musicais vazios e posiciona o link conforme o dia', () => {
 
 test('usa Indefinido para mensagem musical totalmente vazia e responsáveis vazios', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
   })
   assert.ok(result.includes('*● Mensagem Musical:* Indefinido'))
@@ -128,7 +129,7 @@ test('mantém a seção de anúncios e limita a dez itens', () => {
     type: 'Imagem',
   }))
   const result = formatWhatsAppSchedule({
-    templateId: 'saturday',
+    template: officialTemplates.saturday,
     date: '24/10/2026',
     values: { announcements: { items } },
   })
@@ -140,7 +141,7 @@ test('mantém a seção de anúncios e limita a dez itens', () => {
 
 test('gera marcador padrão quando não há anúncios', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'saturday',
+    template: officialTemplates.saturday,
     date: '24/10/2026',
   })
   assert.ok(result.includes('*● Anúncios:*\n\n• indefinido'))
@@ -148,10 +149,25 @@ test('gera marcador padrão quando não há anúncios', () => {
 
 test('não produz linhas vazias no início ou no fim', () => {
   const result = formatWhatsAppSchedule({
-    templateId: 'sunday',
+    template: officialTemplates.sunday,
     date: '25/10/2026',
   })
   assert.equal(result, result.trim())
   assert.ok(!result.startsWith('\n'))
   assert.ok(!result.endsWith('\n'))
+})
+
+test('formata modelos personalizados sem depender dos modelos oficiais', () => {
+  const result = formatWhatsAppSchedule({
+    template: {
+      id: 'custom',
+      name: 'Programação Especial',
+      blocks: [],
+    },
+    date: '2026-11-07',
+  })
+
+  assert.ok(
+    result.startsWith('```Programação Especial (07/11/2026)```'),
+  )
 })
