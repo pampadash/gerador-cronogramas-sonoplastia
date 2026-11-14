@@ -19,3 +19,10 @@ test('identifica responsáveis indefinidos, links inválidos e não exige os opc
   assert.ok(issues.some(i=>i.message.includes('Link HTTP(S) inválido')))
   assert.ok(!issues.some(i=>i.label.includes('Mensagem Musical') && i.label.includes('Link')))
 })
+
+test('aceita dez anúncios oficiais e impede salvar uma lista acima do limite', () => {
+  const template = officialTemplates.saturday
+  const items = Array.from({ length: 11 }, (_, i) => ({ name: `Aviso ${i+1}`, type: 'Imagem' }))
+  assert.ok(!reviewSchedule(template, { announcements: { items: items.slice(0,10) } }, []).some(issue => issue.blockId === 'announcements' && issue.severity === 'error'))
+  assert.ok(reviewSchedule(template, { announcements: { items } }, []).some(issue => issue.blockId === 'announcements' && issue.severity === 'error'))
+})

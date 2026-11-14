@@ -1,11 +1,11 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.20
+- **Versão:** 1.21
 - **Estado:** requisitos funcionais aprovados; implementação em andamento, com pendências de integração e validação registradas neste documento.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
-- **Última consolidação:** 2026-10-28
+- **Última consolidação:** 2026-11-14 (solicitação 017)
 - **Implementação:** parcial; verificar a seção de estado atual e as pendências antes de considerar o produto concluído.
-- **Testes:** 86 testes automatizados aprovados em 2026-10-28; três cenários manuais de separação de cronogramas também aprovados. Os demais critérios continuam com estados próprios no plano de testes.
+- **Testes:** 154 testes automatizados, build e lint aprovados em 2026-11-14 (016-B); oito cenários MAN-17 aprovados pelo usuário em ambiente isolado. Etapa 03 validada no escopo previsto; demais critérios têm estados próprios em `docs/TESTES.md`.
 
 ## 1. Objetivo
 
@@ -91,13 +91,13 @@ Cada item permite música, responsável (cantor, compositor, grupo ou artista) e
 - Música + responsável: `Nome da Música - Nome do Artista`.
 - Só música: nome da música.
 - Só responsável: nome do responsável.
-- Link preenchido: em linha própria, sem prefixo `Link:`.
+- Link preenchido: em linha própria, sem prefixo `Link:`; o modelo de domingo conserva o marcador `• `. Links das demais seções seguem suas regras próprias.
 - Todos os campos vazios: `Indefinido`.
 
 Regência e Cantor(a) do Dia são campos independentes; quando vazios, ambos geram `Indefinido`. Cantor(a) do Dia identifica a pessoa responsável pelas mensagens musicais.
 
 ### 4.5 Anúncios
-Lista dinâmica sem limite artificial de itens. Cada anúncio tem nome e tipo: Imagem, Vídeo, Áudio ou Indefinido. O tipo inicial é Indefinido.
+Lista dinâmica de zero a dez anúncios no modelo oficial de sábado. Limite preventivo aprovado em 2026-11-14 (DEC-044), para previsibilidade e otimização; não implica comprovação de travamento acima do limite. Cada anúncio tem nome e tipo: Imagem, Vídeo, Áudio ou Indefinido. O tipo inicial é Indefinido.
 - Item preenchido: `• Nome do Anúncio - Tipo`.
 - Nome vazio em item ativo: `• indefinido - Indefinido`.
 - Nenhum anúncio: manter a seção e gerar `• indefinido`.
@@ -117,7 +117,7 @@ A estrutura oficial é protegida. As classificações abaixo foram aprovadas pel
 7. Estudo da Lição
 8. Hino Final (E.S.)
 9. Anúncios — seção obrigatória.
-10. Momentos Prévios 2 — grupo opcional, removível na cópia.
+10. Momentos Prévios 2 — grupo opcional, removível na cópia junto aos Hinos Congregacionais (Culto).
 11. Hinos Congregacionais (Culto) — zero a três; ocultar seção se vazia.
 12. Hino Inicial (Culto)
 13. Oração Intercessora
@@ -149,7 +149,7 @@ A estrutura oficial é protegida. As classificações abaixo foram aprovadas pel
 ### 5.3 Proteções
 - Não alterar diretamente a estrutura oficial.
 - Campos fixos preservam seus valores em cópias.
-- Momentos Prévios 2 do sábado pode ser removido da cópia.
+- Momentos Prévios 2 do sábado pode ser removido da cópia; a remoção omite também Hinos Congregacionais (Culto), mantendo os valores para restauração. Não modifica snapshots históricos.
 - Hinos congregacionais aceitam zero a três itens.
 - A seção de anúncios permanece no modelo oficial.
 - Valores protegidos “Quero Ofertar” e “Permaneça Em Mim” não podem ser alterados.
@@ -175,8 +175,8 @@ Legenda:
 | Mensagem Musical (após Informativo) | Obrigatório + conteúdo editável | Música, responsável e link opcionais conforme as regras da mensagem musical. |
 | Estudo da Lição | Fixo | Preservar o bloco oficial. |
 | Hino Final (E.S.) | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
-| Anúncios | Obrigatório + conteúdo editável | Seção não removível; lista dinâmica e tipos conforme as regras de anúncios. |
-| Momentos Prévios 2 | Opcional | Grupo pode ser removido de uma cópia. |
+| Anúncios | Obrigatório + conteúdo editável | Seção não removível; lista dinâmica de até dez itens e tipos conforme as regras de anúncios. |
+| Momentos Prévios 2 | Opcional | Grupo pode ser removido de uma cópia junto aos Hinos Congregacionais (Culto); valores restauráveis. |
 | Hinos Congregacionais (Culto) | Opcional | De zero a três; ocultar a seção se houver zero. |
 | Hino Inicial (Culto) | Obrigatório + conteúdo editável | Aplicar as regras de campos vazios de hinos. |
 | Oração Intercessora | Fixo | Preservar o bloco oficial. |
@@ -223,13 +223,16 @@ Permitir texto arbitrário, mantendo conteúdo literal, ordem, símbolos, links,
 - Não descartar conteúdo silenciosamente.
 - Permitir comparar original e resultado.
 - Preservar trechos não reconhecidos como blocos de texto livre.
-- Manter o original como versão separada; conversão não pode substituir irreversivelmente o conteúdo.
+- Manter o original integral como versão separada antes de persistir o rascunho visual; conversão não pode substituir irreversivelmente o conteúdo.
+- Reconhecer localmente conforme rótulos e formatos do modelo; não inferir campos ambíguos. Alternância de modo não equivale a conversão.
+- Exigir resolução explícita de conflitos com campos preenchidos; trechos recusados e não reconhecidos ficam como blocos literais editáveis, anexados após a estrutura visual em sua ordem relativa. A ordem integral é preservada na versão original.
+- Verificar espaço no histórico para original e futura versão visual. Cancelamento não cria versão; falha de persistência não deve anunciar sucesso. Listas acima do limite do modelo não devem ser truncadas durante a conversão.
 
 ## 7. Modelos personalizados
 
 Permitir criar, duplicar e organizar modelos próprios; adicionar, remover, duplicar e reordenar blocos; definir campos fixos, editáveis, obrigatórios e opcionais; personalizar rótulos, pontuação, marcadores literais, posição do valor, comportamento de campo vazio e ocultação de campos opcionais vazios.
 
-Configuração por controles da interface, sem execução de código arbitrário. Alterar um modelo não modifica cronogramas existentes criados a partir dele.
+Configuração por controles da interface, sem execução de código arbitrário. Alterar ou excluir um modelo não modifica cronogramas existentes criados a partir dele. Rascunhos visuais e versões conservam snapshots independentes da definição utilizada, inclusive regras de formatação e limites. Novos modelos oficiais podem evoluir sem reinterpretar snapshots anteriores; referências legadas não resolvidas não são substituídas silenciosamente por definições atuais.
 
 ## 8. Salvamento e criação de versões
 
@@ -245,7 +248,7 @@ Configuração por controles da interface, sem execução de código arbitrário
 2. Conferir a prévia completa.
 3. Destacar campos obrigatórios vazios.
 4. O usuário decide explicitamente quando salvar uma nova versão no histórico.
-O usuário pode voltar para editar antes de salvar. Campos vazios podem ser avisos, não bloqueios, quando houver marcador de substituição definido.
+O usuário pode voltar para editar antes de salvar. Campos vazios podem ser avisos, não bloqueios, quando houver marcador de substituição definido. A revisão distingue avisos (incluindo links inválidos) de bloqueios (por exemplo, excesso de itens ou ausência de substituto obrigatório); confirmação só ocorre com prévia válida e sem bloqueios. Cancelar não cria versão, e salvamento idêntico à versão de referência não duplica o histórico. Autosave não cria versões por si só.
 
 ### 8.3 Identificadores e versões
 - Cada cronograma possui identificador estável.
@@ -348,6 +351,7 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 - **DEC-023:** itens permanecem na lixeira até esvaziamento manual.
 - **DEC-024:** a antiga restrição especial de exclusão de versões finalizadas foi revogada pela DEC-043; permanecem válidas as regras gerais de exclusão e lixeira.
 - **DEC-043:** remoção integral do conceito de versões finalizadas; todas as versões seguem as mesmas regras de edição, histórico, exclusão recuperável, restauração e exclusão definitiva.
+- **DEC-044:** manter dez anúncios no oficial de sábado, remoção conjunta aprovada, preservação de snapshots e consolidação do editor na v1.21; ver registro de decisões.
 
 ## 17. Pendências de implementação e validação
 
@@ -357,7 +361,7 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que o código foi implementado nem que testes foram executados.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. A etapa 04 é a próxima. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
 
 ## 19. Regras aprovadas de histórico, limites e interface
 

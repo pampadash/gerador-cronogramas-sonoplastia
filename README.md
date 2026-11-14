@@ -4,15 +4,15 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 
 ## Estado do projeto
 
-- **Especificação funcional:** versão 1.20.
+- **Especificação funcional:** versão 1.21.
 - **Repositório:** privado — `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Stack:** React, Vite e TypeScript.
-- **Modelos oficiais e formatação para WhatsApp:** implementados e cobertos por testes automatizados.
-- **Persistência local:** camada IndexedDB para cronogramas, versões, rascunhos, modelos e lixeira com testes automatizados.
-- **Cobertura automatizada atual:** 99 testes definidos em seis arquivos de teste. **Última execução:** em 2026-11-02, 99 testes aprovados, build aprovado e lint aprovado.
-- **Teste manual recente:** separação de cronogramas por modelo, data e nova sessão, além de autosave sem criação de versões históricas, aprovada nos cenários descritos em `docs/TESTES.md`.
-- **Pendências importantes:** concluir a integração e a validação dos fluxos da especificação, incluindo limites, diálogos, edição de versões, restauração e conflitos.
+- **Editor e modelos (etapa 03):** modelos oficiais e personalizados, formatação, texto livre, conversão revisável, snapshots históricos e revisão de versões implementados e validados nos cenários registrados.
+- **Persistência local:** IndexedDB v6 para cronogramas, versões, rascunhos, modelos e lixeira; schema de backup 4, legados 1/2/3 aceitos no validador.
+- **Cobertura automatizada atual:** 154 testes em oito suítes. **Última execução relatada:** 2026-11-14 (016-B), 154 aprovados, build e lint aprovados.
+- **Teste manual recente:** MAN-17-A a H, oito cenários aprovados sem observações em ambiente isolado; ver `docs/TESTES.md`.
+- **Próxima etapa:** 04 — armazenamento, histórico, versões e lixeira; concluir validação de Home, diálogos, restauração, conflitos e demais fluxos. Backup integrado, PWA, compatibilidade, segurança e desempenho continuam pendentes.
 - **Backup criptografado:** módulo criptográfico inicial implementado; integração completa e validação de segurança continuam pendentes.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
@@ -20,7 +20,7 @@ Build, lint e testes aprovados não significam que todas as funcionalidades da e
 
 ## Documentação
 
-- [Especificação funcional v1.20](docs/ESPECIFICACAO-FUNCIONAL.md)
+- [Especificação funcional v1.21](docs/ESPECIFICACAO-FUNCIONAL.md)
 - [Registro de decisões](docs/DECISOES.md)
 - [Arquitetura técnica](docs/ARQUITETURA-TECNICA.md)
 - [Plano e registro de testes](docs/TESTES.md)
@@ -65,7 +65,7 @@ Os comandos devem ser executados após mudanças relevantes. Corrija falhas ante
 
 ## Situação atual e próximos passos
 
-A aplicação já possui uma base React/Vite/TypeScript, modelos oficiais, formatação de texto, uma interface inicial e validação local de links de vídeo. Os testes automatizados existentes cobrem módulos específicos, mas não substituem testes completos de integração, acessibilidade, persistência e compatibilidade.
+A etapa 03 foi validada no escopo de editores e modelos; novos oficiais utilizam dez anúncios no sábado, separador de hinos com um espaço de cada lado e links musicais sem `Link:`. Snapshots existentes mantêm suas regras. A etapa 04 é a próxima; os testes existentes não substituem a validação integral de persistência, backup, acessibilidade, desempenho e compatibilidade.
 
 A implementação deve continuar em etapas pequenas, seguindo a ordem definida na especificação e preservando o trabalho local. Antes de preparar um commit, revisar os arquivos alterados, o diff e os resultados de validação.
 

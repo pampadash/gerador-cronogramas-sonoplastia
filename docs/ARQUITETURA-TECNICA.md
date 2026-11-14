@@ -1,10 +1,10 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
 - **Estado:** implementação inicial em andamento.
-- **Especificação funcional de referência:** v1.20, aprovada.
+- **Especificação funcional de referência:** v1.21, aprovada na 017.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-14 (solicitação 011).
+- **Data desta revisão documental:** 2026-11-14 (solicitação 017).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -22,7 +22,7 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Salvamento de rascunho separado do histórico de versões; modos visual e texto livre preservados; edição histórica em novo rascunho. Snapshots de definições visuais independentes em rascunhos e versões.
 - Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
 - Conversão local de texto livre revisável, preservação de original e fragmentos e revisão explícita antes de registrar nova versão; validação MAN-16-T a Y.
-- A suíte atual contém 145 testes definidos. Em 2026-11-14 (014-rev2), a execução local relatada aprovou 145 testes, build e lint; seis cenários manuais de migração, conversão e revisão foram aprovados.
+- A suíte atual contém 154 testes definidos. Em 2026-11-14 (016-B), a execução local relatada aprovou 154 testes, build e lint; oito cenários MAN-17 de regressão integrada foram aprovados pelo usuário. Etapa 03 validada no escopo previsto.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -37,7 +37,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 
 - Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
 - Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13, MAN-14 e MAN-15), incluindo limites, conflitos e troca de modelos.
-- Completar regressões gerais da conversão revisável e revisão antes de salvar, validadas nos cenários MAN-16; gestão e seleção de personalizados validadas em MAN-15. Integração de importação/exportação ainda pendente.
+- Etapa 04: completar integração de armazenamento, histórico, lixeira, Home e tratamento de conflitos. Editor, conversão e revisão validados em MAN-15/16/17; importação/exportação ainda pendente.
 - Completar exclusão e restauração de qualquer versão, sem distinção de estado ou proteção por finalização.
 - Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
 - Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
@@ -140,7 +140,7 @@ O fluxo implementado permite:
 6. Visualizar o texto formatado.
 7. Copiar a prévia para a área de transferência.
 
-O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A seleção de personalizados foi integrada. A conversão revisável usa `textConversion.ts` para reconhecer rótulos/formatos com cautela, `EditorReview.tsx` para comparar original e resultado e resolver conflitos. Após confirmação, preserva o original como versão independente e persiste o rascunho visual com fragmentos antes de exibir sucesso; não altera conteúdo quando o reconhecimento é insuficiente. `scheduleReview.ts` verifica campos obrigatórios, URLs e limites; a revisão de salvamento permite cancelar ou confirmar. `TemplatesPage.tsx` usa controles de edição de blocos e prévia; `customTemplates.ts` contém funções de domínio e campos canônicos. O acabamento visual está reservado à etapa de estética.
+O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A seleção de personalizados foi integrada. A conversão revisável usa `textConversion.ts` para reconhecer rótulos/formatos com cautela, `EditorReview.tsx` para comparar original e resultado e resolver conflitos. Após confirmação, preserva o original como versão independente e persiste o rascunho visual com fragmentos antes de exibir sucesso; não altera conteúdo quando o reconhecimento é insuficiente. `scheduleReview.ts` verifica campos obrigatórios, URLs e limites; a revisão de salvamento permite cancelar ou confirmar. `TemplatesPage.tsx` usa controles de edição de blocos e prévia; `customTemplates.ts` contém funções de domínio e campos canônicos. Os oficiais atuais declaram `itemSeparator: ' - '` nos hinos e `linkPrefix: ''` nas mensagens musicais; domingo mantém marcador `• `. Anúncios oficiais de sábado permanecem limitados a dez. O reconhecedor aceita formatos novos e anteriores e preserva listas excedentes literalmente. Snapshots legados e padrões dos personalizados não mudam; IndexedDB v6/schema 4 mantidos. O acabamento visual está reservado à etapa de estética.
 
 O conteúdo editável possui autosave persistente de rascunho por meio de `src/storage/useDraftAutosave.ts`, separado do histórico de versões. O autosave não cria versões históricas. A criação de uma nova versão é uma ação explícita do usuário. O estado de salvamento deve refletir a confirmação efetiva da gravação no IndexedDB.
 
@@ -157,7 +157,7 @@ Os avisos dos campos de vídeo não bloqueiam a edição nem a geração da pré
 A evolução deve seguir a sequência funcional aprovada, sem antecipar toda a arquitetura:
 
 1. Consolidar modelos oficiais, regras de campos e formatação.
-2. Evoluir editores, modelos personalizados e conversão revisável.
+2. Editores, modelos personalizados e conversão revisável: etapa 03 validada no escopo previsto; prosseguir com persistência/histórico/lixeira.
 3. Implementar persistência, histórico, versões e lixeira.
 4. Integrar exportação, importação, validação e criptografia de backups.
 5. Implementar e validar PWA, offline, acessibilidade, responsividade e regressões.
@@ -229,18 +229,18 @@ O script de testes configurado utiliza os seguintes arquivos:
 | Suíte                                       | Testes definidos |
 | ------------------------------------------- | ---------------: |
 | `tests/backup/crypto.test.ts`               |               14 |
-| `tests/backup/backupValidator.test.ts`      |               35 |
-| `tests/formatter/whatsappFormatter.test.ts` |               27 |
-| `tests/templates/officialTemplates.test.ts` |               17 |
+| `tests/backup/backupValidator.test.ts`      |               36 |
+| `tests/formatter/whatsappFormatter.test.ts` |               29 |
+| `tests/templates/officialTemplates.test.ts` |               18 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               36 |
-| `tests/conversion/textConversion.test.ts`   |                9 |
-| `tests/validation/scheduleReview.test.ts`   |                3 |
-| **Total definido**                          |         **145** |
+| `tests/storage/database.test.ts`            |               37 |
+| `tests/conversion/textConversion.test.ts`   |               12 |
+| `tests/validation/scheduleReview.test.ts`   |                4 |
+| **Total definido**                          |         **154** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
-A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y. Consulte `docs/TESTES.md` para as evidências.
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H. Consulte `docs/TESTES.md` para as evidências.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes regressões adicionais de persistência, integração de personalizados, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 

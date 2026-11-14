@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { recognizeText, planConversion } from '../../src/conversion/textConversion.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
+import { legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
 import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
 import type { TemplateDefinition } from '../../src/templates/templateDefinition.ts'
 const model: TemplateDefinition = { id: 'custom-example', name: 'Especial', description: '', blocks: [{ id: 'welcome', title: 'Boas-vindas', kind: 'text', required: true }, { id: 'hymn', title: 'Hino', kind: 'hymn', required: true }, { id: 'music', title: 'Música', kind: 'music-message', required: false }] }
@@ -72,4 +73,53 @@ test('reconhece a saída oficial de sábado e domingo, desambiguando mensagens s
     assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-14', values: plan.values }), original)
   }
   assert.equal(recognizeText('Mensagem Musical: A - B', officialTemplates.saturday).status, 'none')
+})
+
+test('reconverte os modelos oficiais preenchidos com links novos e antigos', () => {
+  for (const template of Object.values(officialTemplates)) {
+    const values: NonNullable<Parameters<typeof formatWhatsAppSchedule>[0]['values']> = {}
+    for (const block of template.blocks) {
+      if (block.kind === 'music-message') values[block.id] = { song: 'Música A', responsible: 'Grupo A', link: 'https://example.com/a' }
+      if (block.kind === 'hymn') values[block.id] = { name: 'Hino A', number: '7' }
+      if (block.kind === 'hymn-group') values[block.id] = { items: [{ name: 'Hino B', number: '8' }] }
+    }
+    const legacy = legacyOfficialSnapshot(template.id)!
+    for (const sourceTemplate of [template, legacy]) {
+      const source = formatWhatsAppSchedule({ template: sourceTemplate, date: '2026-11-14', values })
+      const result = recognizeText(source, template)
+      assert.equal(result.status, 'complete')
+      const plan = planConversion(result, template, {}, [], [])
+      for (const [id, value] of Object.entries(values)) assert.deepEqual(plan.values[id], value)
+      assert.deepEqual(plan.freeTextBlocks, [])
+      assert.equal(formatWhatsAppSchedule({ template, date: result.date!, values: plan.values }), formatWhatsAppSchedule({ template, date: '2026-11-14', values }))
+    }
+    const legacyText = formatWhatsAppSchedule({ template: legacy, date: '2026-11-14', values })
+    const legacyPlan = planConversion(recognizeText(legacyText, legacy), legacy, {}, [], [])
+    assert.equal(formatWhatsAppSchedule({ template: legacy, date: '2026-11-14', values: legacyPlan.values }), legacyText)
+  }
+})
+
+test('não consome linha ambígua ou URL inválida como link sem prefixo', () => {
+  const template: TemplateDefinition = { ...model, blocks: model.blocks.map(block => block.id === 'music' ? { ...block, formatting: { linkPrefix: '' } } : block) }
+  for (const line of ['https://', 'https://example.com/a observação', 'Observação: https://example.com/a', 'ftp://example.com/a']) {
+    const result = recognizeText(`Música: A - B\n\n${line}\nBoas-vindas: Equipe`, template)
+    const plan = planConversion(result, template, {}, [], [])
+    assert.equal(result.status, 'partial')
+    assert.deepEqual(plan.values.music, { song: 'A', responsible: 'B', link: '' })
+    assert.ok(plan.freeTextBlocks.join('').includes(line))
+  }
+})
+
+test('reconhece dez anúncios e preserva literalmente listas acima do limite', () => {
+  const template = officialTemplates.saturday
+  const list = Array.from({ length: 11 }, (_, i) => `• Aviso ${i+1} - Imagem`)
+  const ten = `Anúncios:\n${list.slice(0,10).join('\n')}\nRegência: Equipe`
+  const plan = planConversion(recognizeText(ten, template), template, {}, [], [])
+  assert.deepEqual(plan.values.announcements, { items: Array.from({ length: 10 }, (_, i) => ({ name: `Aviso ${i+1}`, type: 'Imagem' })) })
+  const eleven = `Anúncios:\n${list.join('\n')}\nRegência: Equipe`
+  const result = recognizeText(eleven, template)
+  const overflow = planConversion(result, template, {}, [], [])
+  assert.equal(result.status, 'partial')
+  assert.equal(overflow.values.announcements, undefined)
+  assert.equal(overflow.freeTextBlocks.join(''), `Anúncios:\n${list.join('\n')}\n`)
 })

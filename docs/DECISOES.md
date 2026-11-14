@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.20, aprovada; regras de histórico e limites consolidadas, implementação ainda em andamento.
+- **Especificação funcional base:** v1.21, aprovada na 017; etapa 03 validada no escopo previsto, implementação do produto em andamento.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
@@ -155,9 +155,17 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Evidências:** 145 testes, build/lint aprovados após rev2; MAN-16-T a Y (37 verificações previstas) aprovados sem observações, dados fictícios e ambiente isolado. Ver `docs/TESTES.md`.
 - **Limites:** não garante reconhecer texto arbitrário; não valida migração dos dados reais nem toda a integração, backup, compatibilidade ou PWA. Não altera v1.20 nem autoriza deploy; regressões gerais e avaliação da v1.21 seguem pendentes.
 
+## DEC-044 — Consolidação de editores e modelos na v1.21
+
+- **Data e aprovação:** 2026-11-14; 016-A/B e 017. Revisão explícita da seção 4.5 da v1.20: manter dez anúncios no oficial de sábado por prioridade de otimização e previsibilidade, conforme decisão do usuário. Não há benchmark comprovando travamento com onze; reavaliar apenas com evidência e autorização.
+- **Adequações à v1.20:** separador de hinos ` - `, links musicais sem `Link:` nos oficiais atuais, preservando marcador de domingo e regras dos demais vídeos. Definições históricas e personalizados armazenados mantêm seus próprios formatos; não alterar os padrões legados do formatador.
+- **Requisitos consolidados:** remoção conjunta dos Momentos Prévios 2 e Hinos Congregacionais (Culto), snapshots independentes, conversão local revisável com conflitos resolvidos explicitamente, fragmentos literais e versão original integral, confirmação antes de salvar. Complementa DEC-008/009/010/012/022 e os registros anteriores; não revoga as proteções gerais do histórico.
+- **Impacto e evidência:** 016-B alterou dois módulos e seis testes, 154 testes/build/lint aprovados e oito cenários MAN-17 aprovados pelo usuário em ambiente isolado. IndexedDB v6/schema 4 mantidos, sem alteração de dependências ou criptografia. 017 autoriza seis documentos e commit/push restrito à branch de trabalho.
+- **Limites:** etapa 03 encerrada no escopo validado; etapa 04, integração de backup, PWA, segurança, desempenho, acessibilidade, compatibilidade e publicação não estão concluídos. Não autoriza deploy.
+
 ## Pendências abertas
 
-1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.
+1. Complementar a validação dos limites de 10 cronogramas e 10 versões (MAN-17-F aprovado), incluindo avisos, lixeira e restauração nos demais fluxos.
 2. Validar na interface a Home: contador de cronogramas ativos e até três cronogramas distintos na atividade recente; confirmar a atualização após criar, editar, salvar nova versão ou excluir cronogramas.
 3. Complementar a validação da edição histórica DEC-039 (cenários básicos e seleção inicial de modelo aprovados em 2026-11-13): limites, mudança de data, casos adicionais de troca de modelo e conflitos; testar exclusão recuperável, restauração e exclusão definitiva de versões pelas regras gerais, sem distinção por finalização.
 4. Validar os diálogos personalizados acessíveis e a resolução explícita de conflitos, sem sobrescrita silenciosa.

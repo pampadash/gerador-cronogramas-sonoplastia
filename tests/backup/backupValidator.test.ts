@@ -8,7 +8,9 @@ import {
   BackupValidationError,
 } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
-import { legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
+import { captureTemplateSnapshot, legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
+import { officialTemplates } from '../../src/templates/officialTemplates.ts'
+import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
 
 function makeBackup() {
   return {
@@ -367,4 +369,23 @@ test('rejects missing or non-string fragment arrays in schema 4 and missing snap
   const legacy = makeBackup(); (legacy as { schemaVersion: number }).schemaVersion = 3
   delete (legacy.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
   expectValidationError(legacy, 'INVALID_FIELD')
+})
+
+test('preserva regras novas e históricas no mesmo schema 4 sem migração', () => {
+  const backup = makeBackup()
+  const version = backup.versions[0]
+  const values = { 'opening-hymn-sabbath-school': { name: 'A', number: '1' }, 'musical-message-1': { song: 'B', responsible: 'C', link: 'https://example.com/a' } }
+  const legacy = legacyOfficialSnapshot('saturday')!
+  const current = captureTemplateSnapshot(officialTemplates.saturday)
+  const versions = [legacy, current].map((snapshot, i) => ({ ...version, id: `version-${i}`, content: { ...version.content, values, templateSnapshot: snapshot } }))
+  const result = validateBackupDocument(JSON.parse(JSON.stringify({ ...backup, versions })))
+  assert.equal(result.schemaVersion, 4)
+  for (const [index, stored] of result.versions.entries()) {
+    if (stored.content.mode !== 'visual' || !stored.content.templateSnapshot) throw new Error('Snapshot esperado')
+    assert.deepEqual(stored.content.templateSnapshot, versions[index].content.templateSnapshot)
+    assert.deepEqual(stored.content.values, values)
+    const output = formatWhatsAppSchedule({ template: stored.content.templateSnapshot, date: stored.date, values })
+    assert.ok(output.includes(index === 0 ? 'A  - 1' : 'A - 1'))
+    assert.ok(output.includes(index === 0 ? '\n\nLink: https://example.com/a' : '\n\nhttps://example.com/a'))
+  }
 })

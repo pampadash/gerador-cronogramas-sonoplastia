@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 145 testes definidos nas oito suítes configuradas. Na solicitação 014-rev2, 145 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 154 testes definidos nas oito suítes configuradas. Na solicitação 016-B, 154 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -13,7 +13,8 @@
 - **Snapshots e migração:** três cenários MAN-14-L a MAN-14-N (15 verificações) aprovados em 2026-11-14, em ambiente isolado com dados fictícios (solicitação 010).
 - **Modelos personalizados e integração:** cinco cenários MAN-15-O a MAN-15-S (28 verificações previstas) aprovados em 2026-11-14 (012/rev2).
 - **Migração v5/v6, conversão e revisão:** seis cenários MAN-16-T a MAN-16-Y (37 verificações previstas) aprovados em 2026-11-14 (014/rev2), em ambiente isolado com dados fictícios.
-- **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
+- **Regressões finais do editor:** MAN-17-A a H, oito cenários aprovados em 2026-11-14 (016-B), dados fictícios e ambiente isolado.
+- **Limitação geral:** os testes unitários existentes não comprovam a conclusão integral da especificação v1.21, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
 
@@ -36,8 +37,8 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-05  | Anúncios                        | Tipos de apresentação, nome vazio, lista sem itens e lista extensa.                                                                          | Parcial                                          |
 | T-06  | Modelos oficiais                | Ordem dos blocos, valores protegidos, campos e regras estruturais.                                                                           | Parcial                                          |
 | T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Parcial (MAN-08 e MAN-12) |
-| T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Aprovado nos cenários MAN-16-V/W/X; regressões adicionais pendentes |
-| T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Aprovado nos cenários MAN-15; regressões adicionais pendentes |
+| T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Aprovado nos cenários MAN-16-V/W/X e MAN-17-D |
+| T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Aprovado nos cenários MAN-15 e MAN-17-C/H |
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08 e MAN-12) |
 | T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08 e MAN-12) |
 | T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Não testado                                      |
@@ -55,14 +56,14 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | Arquivo | Quantidade de testes | Escopo conhecido |
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
-| `tests/backup/backupValidator.test.ts` | 35 | Estrutura, versões, IDs, referências, datas, timestamps, estados, snapshots, fragmentos no schema 4 e legados não resolvidos. |
-| `tests/formatter/whatsappFormatter.test.ts` | 27 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
-| `tests/templates/officialTemplates.test.ts` | 17 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
+| `tests/backup/backupValidator.test.ts` | 36 | Estrutura, versões, IDs, referências, datas, timestamps, estados, snapshots, fragmentos no schema 4 e legados não resolvidos. |
+| `tests/formatter/whatsappFormatter.test.ts` | 29 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
+| `tests/templates/officialTemplates.test.ts` | 18 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 36 | Persistência, lixeira, migrações v2/v4/v5 → v6, snapshots independentes, fragmentos e rejeição de novas gravações sem snapshot. |
-| `tests/conversion/textConversion.test.ts` | 9 | Reconhecimento, ambiguidades, listas, conflitos, texto literal e saídas oficiais. |
-| `tests/validation/scheduleReview.test.ts` | 3 | Obrigatoriedade, omissões, limites e URLs; avisos e bloqueios. |
-| **Total definido** | **145** | Oito arquivos de teste incluídos no comando `npm test`. |
+| `tests/storage/database.test.ts` | 37 | Persistência, lixeira, migrações v2/v4/v5 → v6, snapshots independentes, fragmentos e rejeição de novas gravações sem snapshot. |
+| `tests/conversion/textConversion.test.ts` | 12 | Reconhecimento, ambiguidades, listas, conflitos, texto literal e saídas oficiais. |
+| `tests/validation/scheduleReview.test.ts` | 4 | Obrigatoriedade, omissões, limites e URLs; avisos e bloqueios. |
+| **Total definido** | **154** | Oito arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -397,3 +398,33 @@ Ambiente: origem `http://127.0.0.1:5190`, perfil separado do Edge, dados fictíc
 | MAN-16-Y | 7: campos obrigatórios vazios, abrir revisão, conferir prévia/avisos, cancelar sem versão, editar e adicionar fragmento, confirmar, conferir histórico | Aprovado |
 
 Total: 6/6 cenários e 37 verificações previstas aprovadas sem observações. Não representa inspeção independente da interface nem validação dos dados reais. T-08 aprovado nos cenários executados; T-07/T-10/T-11 permanecem parciais no conjunto, com evidência adicional MAN-16. Regressões gerais, falhas/concorrência adicionais, importação/exportação integrada, compatibilidade e PWA permanecem pendentes. A consolidação 015 não altera a especificação v1.20.
+
+## Registro de 2026-11-14 — regressões finais do editor (016-B / 017)
+
+Base `83be28d`; 8 arquivos existentes (2 módulos, 6 testes), 26 operações, 224 inserções e 18 remoções. Backups `.backup-solicitacao016B-20261114-183803-820`. Evidência: terminal PowerShell e relato do usuário.
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run build` | Aprovado; Vite 8.3.4, 31 módulos, 1,47 s; JS 346,24 kB (gzip 99,03 kB); CSS 29,65 kB (gzip 6,96 kB) |
+| `npm test` | 154 aprovados, 0 falhas, cancelados ou ignorados; 12726,7498 ms |
+| `npm run lint` | Aprovado |
+| `git diff --check` | Sem erros reportados; avisos LF/CRLF |
+
+Nove testes adicionais: um de modelos, dois de formatação, três de conversão, um de revisão, um de banco e um de backup. Limite de dez anúncios mantido por decisão de produto; listas excedentes preservadas literalmente na conversão. Oficiais atuais com hinos e links corrigidos; snapshots históricos independentes. IndexedDB v6/schema 4 inalterados; não houve migração nova.
+
+### MAN-17 — regressões integradas da etapa 03
+
+Ambiente planejado e aprovado por relato: Edge com perfis isolados, origem `http://127.0.0.1:5191`, dados fictícios, base `83be28d` e versão local 016-B na mesma origem. Perfil separado para limites; falha de escrita simulada e restaurada sem apagar registros.
+
+| Cenário | Verificações previstas | Resultado |
+| --- | --- | --- |
+| MAN-17-A | Formatação oficial de sábado/domingo, dez anúncios, hinos e links, remoção/restauração conjunta, cópia e valores protegidos | Aprovado |
+| MAN-17-B | Texto livre, seleção/troca de modelos, autosave, retorno ao sábado, mudança de data e identidade | Aprovado |
+| MAN-17-C | Duplicação, regras atuais, CRUD/reordenação de blocos, histórico após edição/exclusão de modelo | Aprovado |
+| MAN-17-D | Hinos, links novos/antigos, conflitos, fragmentos e original; onze anúncios sem descarte silencioso | Aprovado |
+| MAN-17-E | Campos vazios e URL inválida, revisão, cancelamento, confirmação e ausência de duplicação idêntica | Aprovado |
+| MAN-17-F | Nove versões, bloqueio de conversão sem espaço, recuperação de vaga pela lixeira, original/visual e limite de dez cronogramas | Aprovado |
+| MAN-17-G | Falha simulada de escrita, aviso, ausência de falso sucesso, conteúdo em memória, recuperação e nova tentativa | Aprovado |
+| MAN-17-H | Coexistência de snapshots anteriores e atuais, personalizado e rascunho antigos, recarga/reabertura e persistência | Aprovado |
+
+Total: 8/8 cenários aprovados pelo usuário, sem observações. Não é inspeção independente nem benchmark de desempenho. Etapa 03 concluída no escopo validado; T-07/T-10/T-11/T-12/T-18 ainda requerem cobertura adicional nas etapas seguintes. Backup integrado, segurança, PWA, acessibilidade, compatibilidade e dados reais não foram validados. Consolidação 017 autoriza especificação v1.21 e exatamente 14 arquivos.

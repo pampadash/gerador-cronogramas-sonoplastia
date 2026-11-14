@@ -98,6 +98,7 @@ function hymnBlock(id: string, title: string): OfficialBlock {
     title,
     kind: 'hymn',
     required: true,
+    formatting: { itemSeparator: ' - ' },
     fields: hymnFields,
   }
 }
@@ -109,7 +110,7 @@ function hymnGroup(id: string, title: string): OfficialBlock {
     kind: 'hymn-group',
     required: false,
     maxItems: 3,
-    formatting: { hideWhenEmpty: true },
+    formatting: { hideWhenEmpty: true, itemSeparator: ' - ' },
     fields: hymnFields,
   }
 }
@@ -124,7 +125,7 @@ function musicMessageBlock(
     title,
     kind: 'music-message',
     required: true,
-    formatting: { emptyValue: 'Indefinido', linkMarker, linkPrefix: 'Link: ' },
+    formatting: { emptyValue: 'Indefinido', linkMarker, linkPrefix: '' },
     fields: musicMessageFields,
   }
 }

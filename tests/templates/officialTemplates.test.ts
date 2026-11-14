@@ -218,6 +218,15 @@ test('captures a validated independent snapshot of each official definition', ()
     for (const block of compatible.blocks) {
       delete block.removeTogetherWith
       for (const field of block.fields ?? []) delete field.inputType
+      if (block.kind === 'hymn' || block.kind === 'hymn-group') {
+        assert.equal(block.formatting?.itemSeparator, ' - ')
+        if (block.kind === 'hymn') delete block.formatting
+        else if (block.formatting) delete block.formatting.itemSeparator
+      }
+      if (block.kind === 'music-message' && block.formatting) {
+        assert.equal(block.formatting.linkPrefix, '')
+        block.formatting.linkPrefix = 'Link: '
+      }
     }
     assert.deepEqual(compatible, legacy)
     snapshot.blocks[0].title = 'Alterado'
@@ -279,4 +288,31 @@ test('validates cascade removal references and rejects cycles or required target
   const missing = structuredClone(template)
   missing.blocks[0].removeTogetherWith = ['missing']
   assert.throws(() => captureTemplateSnapshot(missing), /inválida/)
+})
+
+test('declara as novas regras oficiais sem alterar snapshots antigos ou o limite de anúncios', () => {
+  for (const template of [saturday, sunday]) {
+    const legacy = legacyOfficialSnapshot(template.id)!
+    const current = captureTemplateSnapshot(template)
+    const duplicate = duplicateTemplate(template, `custom-${template.id}`)
+    for (const block of current.blocks) {
+      const old = legacy.blocks.find(item => item.id === block.id)!
+      const copy = duplicate.blocks.find(item => item.id === block.id)!
+      if (block.kind === 'hymn' || block.kind === 'hymn-group') {
+        assert.equal(block.formatting?.itemSeparator, ' - ')
+        assert.equal(old.formatting?.itemSeparator, undefined)
+        assert.equal(copy.formatting?.itemSeparator, ' - ')
+      }
+      if (block.kind === 'music-message') {
+        assert.equal(block.formatting?.linkPrefix, '')
+        assert.equal(old.formatting?.linkPrefix, 'Link: ')
+        assert.equal(copy.formatting?.linkPrefix, '')
+        assert.equal(block.formatting?.linkMarker, old.formatting?.linkMarker)
+      }
+      if (block.kind === 'announcements') {
+        assert.equal(block.maxItems, 10)
+        assert.equal(old.maxItems, 10)
+      }
+    }
+  }
 })

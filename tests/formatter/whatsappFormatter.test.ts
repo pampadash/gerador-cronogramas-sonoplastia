@@ -53,7 +53,7 @@ test('formata hino com campos vazios usando indefinido', () => {
     },
   })
   assert.ok(result.includes('*● Hino Inicial:* indefinido'))
-  assert.ok(result.includes('*● Hino Final:* Hino Final  - 15'))
+  assert.ok(result.includes('*● Hino Final:* Hino Final - 15'))
 })
 
 test('omite grupos de hinos congregacionais vazios e seus momentos prévios', () => {
@@ -89,8 +89,8 @@ test('limita os hinos congregacionais a três e numera-os na saída', () => {
       },
     },
   })
-  assert.ok(result.includes('*• Hino 1:* Primeiro  - 1'))
-  assert.ok(result.includes('*• Hino 3:* Terceiro  - 3'))
+  assert.ok(result.includes('*• Hino 1:* Primeiro - 1'))
+  assert.ok(result.includes('*• Hino 3:* Terceiro - 3'))
   assert.ok(!result.includes('Quarto'))
   assert.ok(result.includes('*● Momentos Prévios:*'))
 })
@@ -103,7 +103,7 @@ test('omite campos musicais vazios e posiciona o link conforme o dia', () => {
       'musical-message-1': { song: 'Canção', responsible: '', link: 'https://example.com/audio' },
     },
   })
-  assert.ok(saturday.includes('*● Mensagem Musical:* Canção\n\nLink: https://example.com/audio'))
+  assert.ok(saturday.includes('*● Mensagem Musical:* Canção\n\nhttps://example.com/audio'))
 
   const sunday = formatWhatsAppSchedule({
     template: officialTemplates.sunday,
@@ -112,7 +112,7 @@ test('omite campos musicais vazios e posiciona o link conforme o dia', () => {
       'musical-message': { song: '', responsible: 'Grupo', link: 'https://example.com/audio' },
     },
   })
-  assert.ok(sunday.includes('*● Mensagem Musical:* Grupo\n\n• Link: https://example.com/audio'))
+  assert.ok(sunday.includes('*● Mensagem Musical:* Grupo\n\n• https://example.com/audio'))
 })
 
 test('usa Indefinido para mensagem musical totalmente vazia e responsáveis vazios', () => {
@@ -294,15 +294,15 @@ test('preserva integralmente a saída preenchida de domingo', () => {
     '```Culto de Domingo (08/11/2026)```',
     '*● Momentos Prévios:*',
     '*● Hinos Congregacionais:*',
-    '*• Hino 1:* Primeiro  - 1\n*• Hino 2:* Segundo  - indefinido\n*• Hino 3:* indefinido  - 3',
-    '*● Hino Inicial:* Hino de teste  - 15',
+    '*• Hino 1:* Primeiro - 1\n*• Hino 2:* Segundo - indefinido\n*• Hino 3:* indefinido - 3',
+    '*● Hino Inicial:* Hino de teste - 15',
     '*● Oração Inicial Intercessora*',
     '*● Provai e Vede (Ano Passado):*\nLink: https://example.com/video',
     '*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar',
     '*● Mensagem Musical:* Canção - Grupo',
-    '• Link: https://example.com/audio',
+    '• https://example.com/audio',
     '*● Sermão*',
-    '*● Hino Final:* Hino de teste  - 15',
+    '*● Hino Final:* Hino de teste - 15',
     '*● Oração Final*',
     '*● Música de Saída:* Permaneça Em Mim',
     '*Regência:* Pessoa de teste',
@@ -388,7 +388,10 @@ test('preserva a saída histórica quando a definição original é alterada', (
   current.blocks[2].formatting = { marker: '◆ ' }
   assert.notEqual(formatWhatsAppSchedule({ template: current, date: '2026-11-07', values }), original)
   assert.equal(formatWhatsAppSchedule({ template: snapshot, date: '2026-11-07', values }), original)
-  assert.equal(formatWhatsAppSchedule({ template: legacyOfficialSnapshot('saturday')!, date: '2026-11-07', values }), original)
+  const legacyOutput = formatWhatsAppSchedule({ template: legacyOfficialSnapshot('saturday')!, date: '2026-11-07', values })
+  assert.notEqual(legacyOutput, original)
+  assert.ok(legacyOutput.includes('*● Hino Inicial (E.S.):* Hino de teste  - 15'))
+  assert.ok(legacyOutput.includes('\n\nLink: https://example.com/audio'))
 })
 
 test('omite e restaura Momentos Prévios 2 e hinos do culto sem alterar valores ou histórico', () => {
@@ -406,7 +409,10 @@ test('omite e restaura Momentos Prévios 2 e hinos do culto sem alterar valores 
   assert.equal(formatWhatsAppSchedule(options), normal)
   assert.deepEqual(values, before)
   const legacy = legacyOfficialSnapshot('saturday')!
-  assert.equal(formatWhatsAppSchedule({ ...options, template: legacy }), normal)
+  const historic = formatWhatsAppSchedule({ ...options, template: legacy })
+  assert.notEqual(historic, normal)
+  assert.ok(historic.includes('*• Hino 1:* Primeiro  - 1'))
+  assert.ok(historic.includes('\n\nLink: https://example.com/audio'))
   assert.ok(formatWhatsAppSchedule({ ...options, template: legacy, removedBlockIds: ['pre-moments-2'] }).includes('Hinos Congregacionais (Culto)'))
 })
 
@@ -416,4 +422,54 @@ test('anexa blocos de texto livre literalmente e mantém a saída legada sem fra
   const fragments = ['  nota\r\n★  ', 'segunda linha  \n']
   assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-14', freeTextBlocks: [] }), base)
   assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-14', freeTextBlocks: fragments }), `${base}\n\n${fragments.join('\n\n')}`)
+})
+
+test('aplica separador e links novos em todo o sábado sem alterar vídeos ou valores protegidos', () => {
+  const template = officialTemplates.saturday
+  const output = formatWhatsAppSchedule({ template, date: '2026-11-07', values: filledOfficialValues(template) })
+  assert.equal(output, [
+    '```Culto de Sábado (07/11/2026)```',
+    '*● Momentos Prévios 1:*',
+    '*● Hinos Congregacionais (E.S.):*',
+    '*• Hino 1:* Primeiro - 1\n*• Hino 2:* Segundo - indefinido\n*• Hino 3:* indefinido - 3',
+    '*● Hino Inicial (E.S.):* Hino de teste - 15',
+    '*● Oração Inicial*',
+    '*● Informativo Mundial das Missões:*\nLink: https://example.com/video',
+    '*● Mensagem Musical:* Canção - Grupo',
+    'https://example.com/audio',
+    '*● Estudo da Lição*',
+    '*● Hino Final (E.S.):* Hino de teste - 15',
+    '*● Anúncios:*',
+    '• Aviso - Imagem\n• indefinido - Indefinido',
+    '*● Momentos Prévios 2:*',
+    '*● Hinos Congregacionais (Culto):*',
+    '*• Hino 1:* Primeiro - 1\n*• Hino 2:* Segundo - indefinido\n*• Hino 3:* indefinido - 3',
+    '*● Hino Inicial (Culto):* Hino de teste - 15',
+    '*● Oração Intercessora*',
+    '*● Provai e Vede:*\nLink: https://example.com/video',
+    '*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar',
+    '*● Mensagem Musical:* Canção - Grupo',
+    'https://example.com/audio',
+    '*● Sermão*',
+    '*● Hino Final (Culto):* Hino de teste - 15',
+    '*● Oração Final*',
+    '*● Música de Saída:* Permaneça Em Mim',
+    '*Regência:* Pessoa de teste',
+    '*Cantor(a) do Dia:* Pessoa de teste',
+  ].join('\n\n'))
+})
+
+test('preserva formatos legados de domingo e de modelos personalizados sem novas regras explícitas', () => {
+  const legacy = legacyOfficialSnapshot('sunday')!
+  const values = filledOfficialValues(legacy)
+  const output = formatWhatsAppSchedule({ template: legacy, date: '2026-11-08', values })
+  assert.ok(output.includes('*● Hino Inicial:* Hino de teste  - 15'))
+  assert.ok(output.includes('*• Hino 1:* Primeiro  - 1'))
+  assert.ok(output.includes('\n\n• Link: https://example.com/audio'))
+  const custom: TemplateDefinition = { id: 'custom-old', name: 'Legado', description: '', blocks: [
+    { id: 'h', title: 'Hino', kind: 'hymn', required: true },
+    { id: 'm', title: 'Música', kind: 'music-message', required: true },
+  ] }
+  const previous = formatWhatsAppSchedule({ template: custom, date: '2026-11-08', values: { h: { name: 'A', number: '1' }, m: { song: 'B', responsible: 'C', link: 'https://example.com/a' } } })
+  assert.equal(previous, ['```Legado (08/11/2026)```','*● Hino:* A  - 1','*● Música:* B - C','Link: https://example.com/a'].join('\n\n'))
 })

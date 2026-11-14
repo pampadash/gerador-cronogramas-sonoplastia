@@ -1,5 +1,6 @@
 import { formatWhatsAppSchedule, type BlockValues } from '../formatter/whatsappFormatter.ts'
 import { expandRemovedBlockIds, type BlockDefinition, type TemplateDefinition } from '../templates/templateDefinition.ts'
+import { validateVideoUrl } from '../validation/videoUrl.ts'
 
 export type ConversionSegment = { raw: string; blockId?: string; title?: string; value?: BlockValues; headerDate?: string }
 export type ConversionResult = { source: string; segments: ConversionSegment[]; status: 'complete' | 'partial' | 'none'; recognizedCount: number; date?: string }
@@ -151,10 +152,20 @@ export function recognizeText(source: string, template: TemplateDefinition): Con
       if (parsed && block.kind === 'music-message') {
         let next = end
         while (next < lines.length && !text[next]) next++
-        const prefix = `${block.formatting?.linkMarker ?? ''}${block.formatting?.linkPrefix ?? 'Link: '}`
-        if (prefix && text[next]?.startsWith(prefix) && matches[next].length === 0) {
-          const link = text[next].slice(prefix.length).trim()
-          if (/^https?:\/\/\S+$/i.test(link)) { parsed = { ...(parsed as object), link }; end = next+1 }
+        const marker = block.formatting?.linkMarker ?? ''
+        const linkPrefix = block.formatting?.linkPrefix ?? 'Link: '
+        // Quando não há prefixo, aceitar também a forma legada com Link:.
+        // A linha inteira deve ser uma URL HTTP(S) válida após o marcador declarado.
+        const prefixes = linkPrefix === '' ? [`${marker}Link: `, marker] : [`${marker}${linkPrefix}`]
+        const linkLine = text[next]
+        if (linkLine && matches[next].length === 0) {
+          for (const prefix of prefixes) {
+            if (!linkLine.startsWith(prefix)) continue
+            const link = linkLine.slice(prefix.length).trim()
+            if (/^https?:\/\/\S+$/i.test(link) && validateVideoUrl(link) === null) {
+              parsed = { ...(parsed as object), link }; end = next+1; break
+            }
+          }
         }
       }
     }

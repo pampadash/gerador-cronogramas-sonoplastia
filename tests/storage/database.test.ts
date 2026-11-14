@@ -37,6 +37,8 @@ import type {
 import type { EditableDraftRecord } from '../../src/storage/database.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
 import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
+import { officialTemplates } from '../../src/templates/officialTemplates.ts'
+import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
 
@@ -1028,4 +1030,26 @@ test('migra v5 para v6 acrescentando lista vazia sem perder o snapshot ou texto'
   assert.equal((await openAppDatabase()).version,6)
   assert.deepEqual((await getScheduleVersions(schedule.id))[0].content, {...version.content, freeTextBlocks: []})
   assert.deepEqual((await getEditableDraft(draft.id))?.contents, {...draft.contents, visual: {...draft.contents.visual, freeTextBlocks: []}})
+})
+
+test('mantém snapshots oficiais antigos e novos independentes no IndexedDB v6', async () => {
+  const schedule = createSchedule()
+  const values = { 'opening-hymn-sabbath-school': { name: 'A', number: '1' }, 'musical-message-1': { song: 'B', responsible: 'C', link: 'https://example.com/a' } }
+  const legacy = legacyOfficialSnapshot('saturday')!
+  const current = captureTemplateSnapshot(officialTemplates.saturday)
+  const original = createVersion({ content: { mode: 'visual', templateId: 'saturday', values, removedBlockIds: [], templateSnapshot: legacy, freeTextBlocks: [] } })
+  const next = createVersion({ id: 'version-new-rules', createdAt: '2026-10-22T13:00:00.000Z', content: { mode: 'visual', templateId: 'saturday', values, removedBlockIds: [], templateSnapshot: current, freeTextBlocks: [] } })
+  await saveDraft(schedule, original)
+  await createScheduleVersion(schedule.id, next)
+  await closeAppDatabase()
+  assert.equal((await openAppDatabase()).version, 6)
+  const stored = await getScheduleVersions(schedule.id)
+  assert.deepEqual(stored.find(v => v.id === original.id), original)
+  assert.deepEqual(stored.find(v => v.id === next.id), next)
+  for (const version of stored) {
+    if (version.content.mode !== 'visual' || !version.content.templateSnapshot) throw new Error('Snapshot esperado')
+    const output = formatWhatsAppSchedule({ template: version.content.templateSnapshot, date: version.date, values })
+    assert.ok(output.includes(version.id === original.id ? 'A  - 1' : 'A - 1'))
+    assert.ok(output.includes(version.id === original.id ? '\n\nLink: https://example.com/a' : '\n\nhttps://example.com/a'))
+  }
 })
