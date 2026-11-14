@@ -256,8 +256,9 @@ function filledOfficialValues(template: TemplateDefinition): NonNullable<Paramet
 }
 
 // Saídas de referência capturadas antes da refatoração, no commit bbc7f0c.
-test('preserva integralmente a saída preenchida de sábado e a remoção opcional', () => {
-  assert.equal(formatWhatsAppSchedule({ template: officialTemplates.saturday, date: '2026-11-07', values: filledOfficialValues(officialTemplates.saturday), removedBlockIds: ['pre-moments-2'] }), [
+test('preserva integralmente a saída histórica preenchida de sábado e a remoção opcional legada', () => {
+  const legacy = legacyOfficialSnapshot('saturday')!
+  assert.equal(formatWhatsAppSchedule({ template: legacy, date: '2026-11-07', values: filledOfficialValues(legacy), removedBlockIds: ['pre-moments-2'] }), [
     '```Culto de Sábado (07/11/2026)```',
     '*● Momentos Prévios 1:*',
     '*● Hinos Congregacionais (E.S.):*',
@@ -388,4 +389,23 @@ test('preserva a saída histórica quando a definição original é alterada', (
   assert.notEqual(formatWhatsAppSchedule({ template: current, date: '2026-11-07', values }), original)
   assert.equal(formatWhatsAppSchedule({ template: snapshot, date: '2026-11-07', values }), original)
   assert.equal(formatWhatsAppSchedule({ template: legacyOfficialSnapshot('saturday')!, date: '2026-11-07', values }), original)
+})
+
+test('omite e restaura Momentos Prévios 2 e hinos do culto sem alterar valores ou histórico', () => {
+  const template = captureTemplateSnapshot(officialTemplates.saturday)
+  const values = filledOfficialValues(template)
+  const before = structuredClone(values)
+  const options = { template, date: '2026-11-07', values }
+  const normal = formatWhatsAppSchedule(options)
+  const removed = formatWhatsAppSchedule({ ...options, removedBlockIds: ['pre-moments-2'] })
+  assert.ok(normal.includes('Momentos Prévios 2'))
+  assert.ok(normal.includes('Hinos Congregacionais (Culto)'))
+  assert.ok(!removed.includes('Momentos Prévios 2'))
+  assert.ok(!removed.includes('Hinos Congregacionais (Culto)'))
+  assert.ok(removed.includes('Hinos Congregacionais (E.S.)'))
+  assert.equal(formatWhatsAppSchedule(options), normal)
+  assert.deepEqual(values, before)
+  const legacy = legacyOfficialSnapshot('saturday')!
+  assert.equal(formatWhatsAppSchedule({ ...options, template: legacy }), normal)
+  assert.ok(formatWhatsAppSchedule({ ...options, template: legacy, removedBlockIds: ['pre-moments-2'] }).includes('Hinos Congregacionais (Culto)'))
 })

@@ -16,11 +16,12 @@ Este documento distingue a implementação existente das decisões arquiteturais
 
 - Aplicação React + Vite + TypeScript com navegação para início, criação, modelos, cronogramas e configurações.
 - Modelos oficiais de sábado e domingo, contrato compartilhado `TemplateDefinition`, regras declarativas e formatação para WhatsApp, com testes automatizados.
+- Gestão de modelos personalizados e seleção no editor visual; criação, edição, duplicação, exclusão confirmada e organização dos blocos, com snapshots independentes. Validação MAN-15-O a S.
 - Validação local de URLs HTTP(S) nos campos previstos.
 - Camada IndexedDB com operações para cronogramas, versões, rascunhos editáveis, modelos personalizados e lixeira; as funções de armazenamento possuem testes automatizados.
 - Salvamento de rascunho separado do histórico de versões; modos visual e texto livre preservados; edição histórica em novo rascunho. Snapshots de definições visuais independentes em rascunhos e versões.
 - Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
-- A suíte atual contém 123 testes definidos. Em 2026-11-14 (010), a execução local relatada aprovou 123 testes, build e lint; três cenários manuais de migração foram aprovados em ambiente isolado.
+- A suíte atual contém 128 testes definidos. Em 2026-11-14 (012-rev2), a execução local relatada aprovou 128 testes, build e lint; cinco cenários manuais de gestão/integração foram aprovados após os três de migração da 010.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -34,8 +35,8 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 ### 1.3 Pendências de implementação ou validação
 
 - Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
-- Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13 e MAN-14), incluindo limites, conflitos e troca de modelos.
-- Implementar gestão e seleção de modelos personalizados, integração ao editor, conversão revisável e revisão antes de salvar; a base de snapshots não equivale a esses fluxos completos.
+- Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13, MAN-14 e MAN-15), incluindo limites, conflitos e troca de modelos.
+- Implementar conversão revisável e revisão antes de salvar. Gestão e seleção de personalizados já validadas nos cenários MAN-15; ainda exigem regressões gerais e integração com importação/exportação.
 - Completar exclusão e restauração de qualquer versão, sem distinção de estado ou proteção por finalização.
 - Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
 - Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
@@ -51,7 +52,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 | Linguagem               | TypeScript                                                               |
 | Desenvolvimento e build | Vite                                                                     |
 | Estilização             | CSS em `src/App.css` e `src/index.css`                                   |
-| Modelos e snapshots     | `src/templates/templateDefinition.ts`, `officialTemplates.ts`, `templateSnapshot.ts` |
+| Modelos e snapshots     | `src/templates/templateDefinition.ts`, `officialTemplates.ts`, `templateSnapshot.ts`, `customTemplates.ts` |
 | Formatação              | `src/formatter/whatsappFormatter.ts`                                     |
 | Validação de links      | `src/validation/videoUrl.ts`                                             |
 | Criptografia            | `src/backup/crypto.ts`, com Web Crypto API                               |
@@ -71,6 +72,7 @@ src/
 ├── App.tsx
 ├── App.css
 ├── SchedulesPage.tsx
+├── TemplatesPage.tsx
 ├── TrashPage.tsx
 ├── index.css
 ├── main.tsx
@@ -81,6 +83,7 @@ src/
 ├── formatter/
 │   └── whatsappFormatter.ts
 ├── templates/
+│   ├── customTemplates.ts
 │   ├── officialTemplates.ts
 │   ├── templateDefinition.ts
 │   └── templateSnapshot.ts
@@ -120,7 +123,7 @@ A navegação é controlada pelo estado React. Histórico e lixeira consultam a 
 
 O fluxo implementado permite:
 
-1. Selecionar o modelo oficial de sábado ou domingo.
+1. Selecionar um modelo oficial de sábado/domingo ou um modelo personalizado válido.
 2. Informar a data.
 3. Editar os campos disponíveis.
 4. Adicionar ou remover itens repetíveis dentro dos limites definidos pela interface.
@@ -128,7 +131,7 @@ O fluxo implementado permite:
 6. Visualizar o texto formatado.
 7. Copiar a prévia para a área de transferência.
 
-O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A conversão revisável entre os modos e a seleção de modelos personalizados permanecem pendentes.
+O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A seleção de personalizados foi integrada; a conversão revisável entre modos permanece pendente. `TemplatesPage.tsx` usa controles de edição de blocos e prévia; `customTemplates.ts` contém funções de domínio e campos canônicos. O acabamento visual está reservado à etapa de estética.
 
 O conteúdo editável possui autosave persistente de rascunho por meio de `src/storage/useDraftAutosave.ts`, separado do histórico de versões. O autosave não cria versões históricas. A criação de uma nova versão é uma ação explícita do usuário. O estado de salvamento deve refletir a confirmação efetiva da gravação no IndexedDB.
 
@@ -160,7 +163,7 @@ As migrações anteriores removeram os campos e índice de finalização (`statu
 
 #### 5.1.1 Definições históricas
 
-`TemplateDefinition` descreve a estrutura compartilhada; `BlockFormatting`, `headerName`, limites e dependências permitem formatação declarativa sem código arbitrário. `templateSnapshot.ts` valida e copia definições, preservando a independência entre modelo atual, rascunho e versão histórica. O conteúdo visual contém `templateId`, `values`, `removedBlockIds` e `templateSnapshot`; a definição é utilizada pelo autosave, prévia, restauração e histórico. Novas gravações visuais exigem snapshot válido.
+`TemplateDefinition` descreve a estrutura compartilhada; `BlockFormatting`, `headerName`, limites e dependências permitem formatação declarativa sem código arbitrário. `templateSnapshot.ts` valida e copia definições, preservando a independência entre modelo atual, rascunho e versão histórica. O conteúdo visual contém `templateId`, `values`, `removedBlockIds` e `templateSnapshot`; a definição é utilizada pelo autosave, prévia, restauração e histórico. Novas gravações visuais exigem snapshot válido. `FieldDefinition.inputType` declara campos de texto/URL. `removeTogetherWith` permite omissões associadas, preservando valores; a nova definição oficial de sábado associa Momentos Prévios 2 aos hinos do culto sem mudar snapshots legados. A gestão interativa valida registros, protege identificadores oficiais e verifica concorrência via `updatedAt` antes de editar/excluir somente o modelo; definições legadas inválidas permanecem preservadas e indisponíveis para edição.
 
 Para dados legados sem snapshot, a migração usa uma referência oficial congelada de `c745a2a` para sábado/domingo. Não há reconstrução comprovável de definições nunca armazenadas; personalizados legados não resolvidos mantêm seus dados e `templateSnapshot: null`, sem consultar o modelo atual como substituto. A edição visual de personalizados ainda não está integrada. A estabilidade da saída também depende de futuras alterações compatíveis do formatador.
 
@@ -218,15 +221,15 @@ O script de testes configurado utiliza os seguintes arquivos:
 | ------------------------------------------- | ---------------: |
 | `tests/backup/crypto.test.ts`               |               14 |
 | `tests/backup/backupValidator.test.ts`      |               33 |
-| `tests/formatter/whatsappFormatter.test.ts` |               25 |
-| `tests/templates/officialTemplates.test.ts` |               14 |
+| `tests/formatter/whatsappFormatter.test.ts` |               26 |
+| `tests/templates/officialTemplates.test.ts` |               17 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               33 |
-| **Total definido**                          |         **123** |
+| `tests/storage/database.test.ts`            |               34 |
+| **Total definido**                          |         **128** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
-A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N. Consulte `docs/TESTES.md` para as evidências.
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S. Consulte `docs/TESTES.md` para as evidências.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes regressões adicionais de persistência, integração de personalizados, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 

@@ -5,12 +5,13 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
-- **Cobertura automatizada atual:** 123 testes definidos nas seis suítes configuradas. Na solicitação 010, 123 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 128 testes definidos nas seis suítes configuradas. Na solicitação 012-rev2, 128 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
 - **Regras declarativas:** quatro cenários MAN-13-H a MAN-13-K aprovados em 2026-11-14 (solicitação 008).
 - **Snapshots e migração:** três cenários MAN-14-L a MAN-14-N (15 verificações) aprovados em 2026-11-14, em ambiente isolado com dados fictícios (solicitação 010).
+- **Modelos personalizados e integração:** cinco cenários MAN-15-O a MAN-15-S (28 verificações previstas) aprovados em 2026-11-14 (012/rev2).
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
@@ -35,7 +36,7 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-06  | Modelos oficiais                | Ordem dos blocos, valores protegidos, campos e regras estruturais.                                                                           | Parcial                                          |
 | T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Parcial (MAN-08 e MAN-12) |
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Não testado                                      |
-| T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Não testado                                      |
+| T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Aprovado nos cenários MAN-15; regressões adicionais pendentes |
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08 e MAN-12) |
 | T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08 e MAN-12) |
 | T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Não testado                                      |
@@ -54,11 +55,11 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
 | `tests/backup/backupValidator.test.ts` | 33 | Estrutura, versões, IDs, referências, datas, timestamps, estados, snapshots no schema 3 e legados não resolvidos. |
-| `tests/formatter/whatsappFormatter.test.ts` | 25 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
-| `tests/templates/officialTemplates.test.ts` | 14 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
+| `tests/formatter/whatsappFormatter.test.ts` | 26 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
+| `tests/templates/officialTemplates.test.ts` | 17 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 33 | Persistência, lixeira, migrações v2/v4 → v5, snapshots independentes e rejeição de novas gravações sem snapshot. |
-| **Total definido** | **123** | Seis arquivos de teste incluídos no comando `npm test`. |
+| `tests/storage/database.test.ts` | 34 | Persistência, lixeira, migrações v2/v4 → v5, snapshots independentes e rejeição de novas gravações sem snapshot. |
+| **Total definido** | **128** | Seis arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -338,3 +339,30 @@ Procedimento: base `c745a2a` em cópia temporária, seguida da versão 010, na m
 | MAN-14-N | Edição da primeira versão; prévia original; terceira versão; duas originais intactas; recarga e persistência da terceira | Aprovado |
 
 Total: 3/3 cenários, 15/15 verificações previstas aprovadas pelo usuário, sem observações. Não foi executada a migração dos dados reais do navegador; backups do código não protegem esses dados. A integração de CRUD e seleção de personalizados, importação/exportação atômica, conflitos e segurança integral de backup seguem pendentes. Não altera o estado de MAN-13-J nem implementa a remoção conjunta solicitada.
+
+## Validação automatizada e manual — modelos personalizados (2026-11-14)
+
+**Solicitação 012/012-rev2 / 03.05 e 03.06.** Base `5436783`; 13 arquivos autorizados (11 existentes e dois novos). Ambiente PowerShell/Windows. A primeira execução passou 128 testes e lint, mas o build falhou em quatro TS2345: parâmetros `id` inferidos como tipo de UUID. A rev2 acrescentou `id: string` em `createBlock` e `duplicateBlock` de `customTemplates.ts`, com backup `.backup-solicitacao012-rev2-20261114-165944-583`.
+
+| Verificação após rev2 | Resultado |
+| --- | --- |
+| `npm run build` | Aprovado; Vite 8.3.4, 1,38 s, 28 módulos |
+| `npm test` | 128 aprovados, 0 falhas, cancelados ou ignorados; 12953,6453 ms |
+| `npm run lint` | Sem erros reportados |
+| `git diff --check` | Sem erros reportados; avisos LF/CRLF |
+
+Cinco novos testes: três de modelos (criação/duplicação/reordenação/remoção, validação gerenciada e proteção de IDs, referências de omissão conjunta), um de formatador (omissão/restauração e preservação histórica) e um de banco (gestão de modelos, conflitos e preservação de cronogramas).
+
+### MAN-15 — gestão de modelos e integração
+
+Ambiente de teste indicado: `127.0.0.1:5189`, perfil separado; navegador/versão não informados. Resultado relatado pelo usuário em 14/11/2026:
+
+| Cenário | Verificações previstas | Resultado |
+| --- | --- | --- |
+| MAN-15-O | 6: criar modelo, configurar tipos e formatação, duplicar/reordenar/remover bloco, salvar e recarregar | Aprovado |
+| MAN-15-P | 4: duplicar oficial, renomear, editar a cópia, preservar original | Aprovado |
+| MAN-15-Q | 7: utilizar, preencher e salvar personalizado, recarregar, alterar título do modelo, preservar versão histórica, excluir modelo e editar histórico | Aprovado |
+| MAN-15-R | 5: criar pela Home, digitar texto livre, selecionar personalizado, alternar modo, preservar após recarga | Aprovado |
+| MAN-15-S | 6: novo sábado, dois hinos do culto, remover Momentos Prévios 2, omitir ambos na prévia, restaurar e recuperar valores | Aprovado |
+
+Total: 5/5 cenários e 28 verificações previstas aprovadas, sem observações. MAN-13-J continua sendo a referência histórica do comportamento legado; a nova definição oficial de sábado aplica a omissão conjunta, sem alterar snapshots antigos. T-09 aprovado nos cenários executados; conversão, revisão de salvamento, importação/exportação, conflitos integrados adicionais e regressões gerais seguem pendentes. Nenhuma migração nova nem teste dos dados reais do navegador.

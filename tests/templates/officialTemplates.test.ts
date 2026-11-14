@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
 import type { TemplateDefinition } from '../../src/templates/templateDefinition.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
+import { createBlock, createEmptyTemplate, duplicateBlock, duplicateTemplate, makeCustomTemplateRecord, moveBlock, readCustomTemplateDefinition, removeBlock } from '../../src/templates/customTemplates.ts'
 
 const saturday = officialTemplates.saturday
 const sunday = officialTemplates.sunday
@@ -212,7 +213,13 @@ test('declares the three official dependencies on existing hymn groups', () => {
 test('captures a validated independent snapshot of each official definition', () => {
   for (const template of [saturday, sunday]) {
     const snapshot = captureTemplateSnapshot(template)
-    assert.deepEqual(snapshot, legacyOfficialSnapshot(template.id))
+    const legacy = legacyOfficialSnapshot(template.id)!
+    const compatible = structuredClone(snapshot)
+    for (const block of compatible.blocks) {
+      delete block.removeTogetherWith
+      for (const field of block.fields ?? []) delete field.inputType
+    }
+    assert.deepEqual(compatible, legacy)
     snapshot.blocks[0].title = 'Alterado'
     assert.notEqual(template.blocks[0].title, 'Alterado')
     assert.notEqual(legacyOfficialSnapshot(template.id)?.blocks[0].title, 'Alterado')
@@ -229,4 +236,47 @@ test('rejects duplicate IDs, invalid field types and invalid dependencies in sna
   const malformed = structuredClone(sunday)
   malformed.blocks[0].required = 'true' as never
   assert.throws(() => captureTemplateSnapshot(malformed), /inválida/)
+})
+
+test('creates, duplicates, reorders and removes custom blocks without mutating the source', () => {
+  const source = duplicateTemplate(saturday, 'custom-copy')
+  const before = structuredClone(source)
+  const duplicated = duplicateBlock(source, 'pre-moments-2', 'new-block')
+  assert.equal(duplicated.blocks.length, 23)
+  assert.equal(duplicated.blocks.find(block => block.id === 'new-block')?.removeTogetherWith, undefined)
+  const moved = moveBlock(duplicated, 'new-block', -1)
+  assert.equal(moved.blocks.findIndex(block => block.id === 'new-block'), duplicated.blocks.findIndex(block => block.id === 'new-block') - 1)
+  const removed = removeBlock(moved, 'congregational-hymns-worship')
+  assert.equal(removed.blocks.find(block => block.id === 'pre-moments-2')?.visibleWhenItemsIn, undefined)
+  assert.deepEqual(removed.blocks.find(block => block.id === 'pre-moments-2')?.removeTogetherWith, [])
+  assert.deepEqual(source, before)
+  assert.doesNotThrow(() => captureTemplateSnapshot(removed))
+})
+
+test('validates managed records and protects official identifiers', () => {
+  const definition = { ...createEmptyTemplate('custom-new'), blocks: [createBlock('text', 'welcome')] }
+  const record = makeCustomTemplateRecord(definition, null, '2026-11-14T00:00:00.000Z')
+  assert.deepEqual(readCustomTemplateDefinition(record), definition)
+  const updated = makeCustomTemplateRecord({ ...definition, name: 'Atualizado' }, record, record.updatedAt)
+  assert.ok(updated.updatedAt > record.updatedAt)
+  assert.equal(updated.createdAt, record.createdAt)
+  assert.throws(() => makeCustomTemplateRecord({ ...definition, id: 'saturday' }), /reservado/)
+  assert.throws(() => readCustomTemplateDefinition({ ...record, name: 'Incompatível' }), /Metadados/)
+  assert.throws(() => makeCustomTemplateRecord(createEmptyTemplate('custom-empty')), /bloco/)
+})
+
+test('validates cascade removal references and rejects cycles or required targets', () => {
+  const template = createEmptyTemplate('custom-cascade')
+  template.blocks = [{ id: 'a', title: 'A', kind: 'fixed', required: false, removableInCopy: true, removeTogetherWith: ['b'] },
+    { id: 'b', title: 'B', kind: 'text', required: false, removableInCopy: true }]
+  assert.doesNotThrow(() => captureTemplateSnapshot(template))
+  const cyclic = structuredClone(template)
+  cyclic.blocks[1].removeTogetherWith = ['a']
+  assert.throws(() => captureTemplateSnapshot(cyclic), /inválida/)
+  const required = structuredClone(template)
+  required.blocks[1].required = true
+  assert.throws(() => captureTemplateSnapshot(required), /inválida/)
+  const missing = structuredClone(template)
+  missing.blocks[0].removeTogetherWith = ['missing']
+  assert.throws(() => captureTemplateSnapshot(missing), /inválida/)
 })

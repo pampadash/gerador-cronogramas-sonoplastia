@@ -5,6 +5,7 @@ import type {
   ScheduleVersionRecord,
 } from '../backup/backupSchema.ts'
 import { normalizeVisualSnapshot } from '../templates/templateSnapshot.ts'
+import { isCustomTemplateId, readCustomTemplateDefinition } from '../templates/customTemplates.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
 const DATABASE_VERSION = 5
@@ -950,6 +951,7 @@ export async function deleteEditableDraft(id: string): Promise<void> {
 export async function saveCustomTemplate(
   template: CustomTemplateRecord,
 ): Promise<void> {
+  if (!isCustomTemplateId(template.id)) throw new Error('Modelos oficiais são protegidos.')
   const database = await openAppDatabase()
   const transaction = database.transaction(
     STORES.customTemplates,
@@ -960,6 +962,53 @@ export async function saveCustomTemplate(
   transaction.objectStore(STORES.customTemplates).put(template)
 
   await completion
+}
+
+export async function getCustomTemplate(id: string): Promise<CustomTemplateRecord | undefined> {
+  const database = await openAppDatabase()
+  const tx = database.transaction(STORES.customTemplates, 'readonly')
+  return await requestResult(tx.objectStore(STORES.customTemplates).get(id)) as CustomTemplateRecord | undefined
+}
+
+/** Gestão interativa: criação sem colisão, edição/exclusão com controle de concorrência. */
+async function changeManagedTemplate(id: string, expectedUpdatedAt: string | null, next: CustomTemplateRecord | null): Promise<void> {
+  if (!isCustomTemplateId(id)) throw new Error('Modelos oficiais são protegidos.')
+  if (next) {
+    const definition = readCustomTemplateDefinition(next)
+    if (next.id !== id || !definition.blocks.length) throw new Error('Definição vazia ou identificador incompatível.')
+    const created = Date.parse(next.createdAt)
+    const updated = Date.parse(next.updatedAt)
+    if (!Number.isFinite(created) || !Number.isFinite(updated) || updated < created) throw new Error('Datas do modelo inválidas.')
+    next = { ...next, definition }
+  }
+  const database = await openAppDatabase()
+  const tx = database.transaction(STORES.customTemplates, 'readwrite')
+  const completion = transactionResult(tx)
+  const store = tx.objectStore(STORES.customTemplates)
+  let conflict: Error | undefined
+  const req = store.get(id)
+  req.onsuccess = () => {
+    const current = req.result as CustomTemplateRecord | undefined
+    if ((expectedUpdatedAt === null ? current !== undefined : !current || current.updatedAt !== expectedUpdatedAt)
+      || (next && current && (next.createdAt !== current.createdAt || Date.parse(next.updatedAt) <= Date.parse(current.updatedAt)))) {
+      conflict = new Error('O modelo mudou ou foi removido em outra sessão. Reabra a lista antes de tentar novamente.')
+      tx.abort()
+      return
+    }
+    if (next) {
+      if (current) store.put(next)
+      else store.add(next)
+    } else store.delete(id)
+  }
+  try { await completion } catch (error) { throw conflict ?? error }
+}
+
+export async function saveManagedCustomTemplate(record: CustomTemplateRecord, expectedUpdatedAt: string | null): Promise<void> {
+  await changeManagedTemplate(record.id, expectedUpdatedAt, record)
+}
+
+export async function deleteManagedCustomTemplate(id: string, expectedUpdatedAt: string): Promise<void> {
+  await changeManagedTemplate(id, expectedUpdatedAt, null)
 }
 
 export async function getCustomTemplates(): Promise<CustomTemplateRecord[]> {

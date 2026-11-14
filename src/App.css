@@ -2262,3 +2262,15 @@
     gap: 0.5rem;
   }
 }
+
+/* Gestão funcional de modelos; acabamento visual reservado à etapa de estética. */
+.managed-template-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.managed-template-list { display: grid; gap: 12px; }
+.managed-template-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.managed-template-fields label { min-width: 0; }
+.managed-template-check { display: flex; align-items: center; gap: 8px; }
+.managed-template-check input { width: auto; }
+.managed-template-block { min-width: 0; }
+.managed-template-block details { margin-top: 12px; }
+.managed-template-block summary { cursor: pointer; margin-bottom: 8px; }
+.managed-template-preview { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 
 
-import type { BlockDefinition, TemplateDefinition } from '../templates/templateDefinition.ts'
+import { expandRemovedBlockIds, type BlockDefinition, type TemplateDefinition } from '../templates/templateDefinition.ts'
 
 export type HymnValues = {
   name?: string
@@ -26,7 +26,7 @@ export type BlockValues =
   | { items?: Array<HymnValues | AnnouncementValues> }
   | undefined
 
-export type FormatterBlock = Pick<BlockDefinition, 'id' | 'title' | 'kind' | 'protectedValues' | 'formatting' | 'maxItems' | 'visibleWhenItemsIn'> & Partial<Pick<BlockDefinition, 'required'>>
+export type FormatterBlock = Pick<BlockDefinition, 'id' | 'title' | 'kind' | 'protectedValues' | 'formatting' | 'maxItems' | 'visibleWhenItemsIn' | 'removeTogetherWith'> & Partial<Pick<BlockDefinition, 'required'>>
 
 export type FormatterTemplate = Pick<TemplateDefinition, 'id' | 'name' | 'headerName'> & {
   blocks: FormatterBlock[]
@@ -217,6 +217,7 @@ function formatFixedBlock(block: FormatterBlock): string[] {
  */
 export function formatWhatsAppSchedule(options: FormatScheduleOptions): string {
   const { template, values = {}, removedBlockIds = [] } = options
+  const omitted = expandRemovedBlockIds(template.blocks, removedBlockIds)
   const date = formatDate(options.date)
   const output: string[] = [`\`\`\`${template.headerName ?? template.name} (${date})\`\`\``]
 
@@ -230,7 +231,7 @@ export function formatWhatsAppSchedule(options: FormatScheduleOptions): string {
   }
 
   for (const block of template.blocks) {
-    if (removedBlockIds.includes(block.id)) continue
+    if (omitted.has(block.id)) continue
     if (block.visibleWhenItemsIn !== undefined && (itemCounts.get(block.visibleWhenItemsIn) ?? 0) === 0) continue
 
     let section: string[] = []

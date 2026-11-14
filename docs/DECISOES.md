@@ -125,7 +125,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 - **Solicitação do usuário:** ao remover Momentos Prévios 2, remover também os Hinos Congregacionais (Culto); realizar junto a uma etapa futura para evitar atrasar a conclusão funcional.
 - **Encaminhamento:** agrupar na 03.06, com testes de prévia, editor, persistência e regressões. Preservar cronogramas históricos. Proposta técnica ainda a detalhar: manter valores no rascunho, permitindo recuperação ao reinserir o bloco.
-- **Estado:** melhoria pendente, não implementada na solicitação 008 nem na consolidação 009. Não confundir com o comportamento atual aprovado no MAN-13-J (grupo permanece na saída).
+- **Estado:** não implementada na 008/009; implementada na 012 e aprovada no MAN-15-S em 14/11/2026. MAN-13-J registra o comportamento legado (grupo permanece na saída); snapshots anteriores não são alterados.
 - **Prioridade:** concluir programação funcional e validações necessárias, depois estética, antes de deploy autorizado.
 
 ## Registro de implementação — snapshots históricos (DEC-009, DEC-010 e DEC-012)
@@ -136,6 +136,14 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Persistência e backup:** IndexedDB v5, schema de backup 3, schemas 1 e 2 aceitos na normalização; migração oficial utiliza referência congelada do commit `c745a2a`. Personalizados legados sem definição comprovável mantêm dados e snapshot nulo, sem substituição pela definição atual. Texto livre, IDs e histórico preservados nos testes. Envelope e algoritmo criptográfico não mudam.
 - **Evidências:** 123 testes, build/lint aprovados; MAN-14-L/M/N aprovados em ambiente isolado com dados fictícios. Ver `docs/TESTES.md`.
 - **Limites:** não reconstitui definições nunca armazenadas; alterações futuras do formatador precisam preservar compatibilidade. CRUD de personalizados, integração genérica ao editor, validação integral de registros de modelos e fluxo de importação/exportação seguem pendentes. Não altera a v1.20 nem autoriza deploy. Não confundir backups de código com cópia dos dados reais.
+
+## Registro de implementação — modelos personalizados e integração (DEC-009, DEC-010, DEC-012 e DEC-014)
+
+- **Data:** 2026-11-14; 012/012-rev2, tarefas 03.05/03.06; consolidação 013 autorizada.
+- **Implementação:** gestão local por controles da interface, criação/edição/duplicação/exclusão confirmada, campos canônicos por tipo e regras declarativas. Oficiais protegidos; duplicações independentes. Operações gerenciadas validam definições e verificam concorrência pelo `updatedAt`; exclusão não remove cronogramas nem rascunhos com snapshot. Legados inválidos permanecem preservados e indisponíveis para uso/edição.
+- **Remoção conjunta:** `removeTogetherWith` expande omissões na cópia atual; nova definição de sábado associa Momentos Prévios 2 aos Hinos Congregacionais (Culto). Valores são mantidos, restauráveis; snapshots antigos mantêm suas regras. Aprovada pelo usuário no MAN-15-S.
+- **Evidências:** 128 testes aprovados, build e lint após correção de tipagem rev2, cinco cenários MAN-15-O a S aprovados sem observações. Ver `docs/TESTES.md`.
+- **Limites:** sem nova migração, sem mudança da v1.20, do schema 3, do envelope ou das dependências. Validação integral de registros no fluxo de importação, conversão revisável, revisão antes de salvar e regressões adicionais permanecem pendentes. Não autoriza publicação.
 
 ## Pendências abertas
 

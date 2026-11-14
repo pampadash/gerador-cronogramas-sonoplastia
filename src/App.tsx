@@ -1,16 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
-import type { OfficialBlock } from './templates/officialTemplates.ts'
+import { getOfficialTemplate, type OfficialBlock } from './templates/officialTemplates.ts'
+import { expandRemovedBlockIds, type TemplateDefinition } from './templates/templateDefinition.ts'
+import { blockFields, readCustomTemplateDefinition } from './templates/customTemplates.ts'
+import { TemplatesPage } from './TemplatesPage.tsx'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
 import { prepareHistoricalDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
 import { TrashPage } from './TrashPage.tsx'
-import { getSchedules, getScheduleVersions } from './storage/database.ts'
+import { getSchedules, getScheduleVersions, getCustomTemplates } from './storage/database.ts'
 import type { ScheduleVersionRecord } from './backup/backupSchema.ts'
 
 type Page = 'home' | 'create' | 'templates' | 'schedules' | 'trash' | 'settings'
-type TemplateId = 'saturday' | 'sunday'
+type TemplateId = string
 
 type IconName =
   | 'home'
@@ -137,7 +140,7 @@ const [sessionId, setSessionId] = useState(() => {
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId | null>(() => {
     try {
       const stored = sessionStorage.getItem(`sonoplastia:draft-template:${sessionId}`)
-      return stored === 'saturday' || stored === 'sunday' ? stored : null
+      return stored && stored !== 'free-text' ? stored : null
     } catch {
       return null
     }
@@ -156,8 +159,9 @@ const [sessionId, setSessionId] = useState(() => {
     setMobileMenuOpen(false)
   }
 
-function startNewSchedule() {
+function startNewSchedule(template: TemplateId | null = null) {
   const nextSessionId = crypto.randomUUID()
+  setSelectedTemplate(template)
 
   setSessionId(nextSessionId)
 
@@ -290,7 +294,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
               <p>{currentPage.subtitle}</p>
             </div>
             {page !== 'create' && (
-              <button className="button button-primary heading-action" onClick={startNewSchedule}>
+              <button className="button button-primary heading-action" onClick={() => startNewSchedule()}>
                 <Icon name="plus" size={18} />
                 Novo cronograma
               </button>
@@ -299,7 +303,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
 
           {page === 'home' && (
             <HomePage
-              onCreate={startNewSchedule}
+              onCreate={() => startNewSchedule()}
               onTemplates={() => navigate('templates')}
               onSchedules={() => navigate('schedules')}
             />
@@ -316,16 +320,13 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
 
 {page === 'templates' && (
   <TemplatesPage
-    onSelectTemplate={(template) => {
-      setSelectedTemplate(template)
-      startNewSchedule()
-    }}
+    onSelectTemplate={(template) => startNewSchedule(template)}
   />
 )}
 
           {page === 'schedules' && (
   <SchedulesPage
-    onCreate={startNewSchedule}
+    onCreate={() => startNewSchedule()}
     onEditVersion={handleEditHistoricalVersion}
   />
 )}
@@ -655,10 +656,28 @@ function CreatePage({
   })
 
   const template = autosave.templateSnapshot
+  const omittedBlocks = expandRemovedBlockIds(template?.blocks ?? [], removedBlockIds)
+  const [customModels, setCustomModels] = useState<TemplateDefinition[]>([])
+  const [customModelsError, setCustomModelsError] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    getCustomTemplates().then(records => {
+      if (cancelled) return
+      const valid: TemplateDefinition[] = []
+      let unavailable = 0
+      for (const record of records) {
+        try { valid.push(readCustomTemplateDefinition(record)) } catch { unavailable++ }
+      }
+      setCustomModels(valid)
+      if (unavailable) setCustomModelsError('Alguns modelos legados não possuem uma definição utilizável. Os registros foram preservados.')
+    }).catch(() => { if (!cancelled) setCustomModelsError('Não foi possível listar os modelos personalizados.') })
+    return () => { cancelled = true }
+  }, [])
 
   async function selectTemplate(id: TemplateId) {
-    if (autosave.versioning) return
+    if (autosave.versioning || autosave.status === 'loading') return
     setTemplateError('')
+    if (id === selectedTemplate) { setActiveMode('visual'); return }
 
     if (!selectedTemplate) {
       const nextSessionId = await autosave.prepareInitialTemplate(id)
@@ -711,7 +730,7 @@ function CreatePage({
         : 'Não foi possível gerar a prévia.'
     }
   } else if (activeMode === 'visual' && !template) {
-    previewError = 'Selecione um modelo oficial para usar o editor visual.'
+    previewError = 'Selecione um modelo disponível para usar o editor visual.'
   } else if (activeMode === 'visual' && !date) {
     previewError = 'Informe a data da programação.'
   }
@@ -731,11 +750,12 @@ function CreatePage({
   }
 
   function renderBlock(block: OfficialBlock) {
-    const isVideoLink = [
-      'world-mission-report',
-      'prove-and-see',
-      'last-year-prove-and-see',
-    ].includes(block.id)
+    const fields = blockFields(block)
+    const fieldLabel = (id: string, fallback: string) => fields.find(field => field.id === id)?.label ?? fallback
+    const fieldPlaceholder = (id: string, fallback: string) => fields.find(field => field.id === id)?.placeholder ?? fallback
+    const isVideoLink = fields.find(field => field.id === 'value')?.inputType === 'url' || (Boolean(template && getOfficialTemplate(template.id)) && [
+      'world-mission-report', 'prove-and-see', 'last-year-prove-and-see',
+    ].includes(block.id))
     const current = values[block.id]
     const fieldClass = 'editor-field'
     const textValue =
@@ -755,16 +775,16 @@ function CreatePage({
         ? current.items
         : []
 
-    if (removedBlockIds.includes(block.id)) {
+    if (omittedBlocks.has(block.id)) {
       return (
         <section className="editor-block editor-block-removed" key={block.id}>
           <div>
             <strong>{block.title}</strong>
             <p>Este bloco será omitido desta cópia.</p>
           </div>
-          <button className="button button-outline editor-small-button" onClick={() => toggleRemoved(block)}>
-            Restaurar
-          </button>
+          {removedBlockIds.includes(block.id) && block.removableInCopy ? (
+            <button className="button button-outline editor-small-button" onClick={() => toggleRemoved(block)}>Restaurar</button>
+          ) : <p>Restaure o bloco associado para recuperar este conteúdo.</p>}
         </section>
       )
     }
@@ -799,12 +819,12 @@ function CreatePage({
         {block.kind === 'text' && (
           <>
             <label className={fieldClass}>
-              <span>{isVideoLink ? "Link do vídeo" : (block.fields?.[0]?.label ?? block.title)}</span>
+              <span>{isVideoLink && template && getOfficialTemplate(template.id) ? "Link do vídeo" : fieldLabel('value', block.title)}</span>
               <input
                 type={isVideoLink ? 'url' : 'text'}
                 value={textValue}
                 onChange={(event) => updateBlock(block.id, { value: event.target.value })}
-                placeholder={isVideoLink ? 'https://...' : 'Digite o conteúdo'}
+                placeholder={fieldPlaceholder('value', isVideoLink ? 'https://...' : 'Digite o conteúdo')}
               />
             </label>
             {videoUrlIssue && (
@@ -820,19 +840,19 @@ function CreatePage({
         {block.kind === 'hymn' && (
           <div className="editor-field-grid">
             <label className={fieldClass}>
-              <span>Nome do hino/música</span>
+              <span>{fieldLabel('name', 'Nome do hino/música')}</span>
               <input
                 value={hymnValue.name ?? ''}
                 onChange={(event) => updateBlock(block.id, { ...hymnValue, name: event.target.value })}
-                placeholder="Nome do hino"
+                placeholder={fieldPlaceholder('name', 'Nome do hino')}
               />
             </label>
             <label className={fieldClass}>
-              <span>Nº no NHA / coletânea</span>
+              <span>{fieldLabel('number', 'Nº no NHA / coletânea')}</span>
               <input
                 value={hymnValue.number ?? ''}
                 onChange={(event) => updateBlock(block.id, { ...hymnValue, number: event.target.value })}
-                placeholder="Número ou coletânea"
+                placeholder={fieldPlaceholder('number', 'Número ou coletânea')}
               />
             </label>
           </div>
@@ -844,7 +864,7 @@ function CreatePage({
               <div className="editor-repeat-item" key={`${block.id}-${index}`}>
                 <div className="editor-field-grid">
                   <label className={fieldClass}>
-                    <span>Hino {index + 1} — nome</span>
+                    <span>{block.formatting?.itemLabel ?? 'Hino'} {index + 1} — {fieldLabel('name', 'nome')}</span>
                     <input
                       value={item.name ?? ''}
                       onChange={(event) => {
@@ -852,11 +872,11 @@ function CreatePage({
                         next[index] = { ...item, name: event.target.value }
                         updateBlock(block.id, { items: next })
                       }}
-                      placeholder="Nome do hino"
+                      placeholder={fieldPlaceholder('name', 'Nome do hino')}
                     />
                   </label>
                   <label className={fieldClass}>
-                    <span>Número / coletânea</span>
+                    <span>{fieldLabel('number', 'Número / coletânea')}</span>
                     <input
                       value={item.number ?? ''}
                       onChange={(event) => {
@@ -864,7 +884,7 @@ function CreatePage({
                         next[index] = { ...item, number: event.target.value }
                         updateBlock(block.id, { items: next })
                       }}
-                      placeholder="Número ou coletânea"
+                      placeholder={fieldPlaceholder('number', 'Número ou coletânea')}
                     />
                   </label>
                 </div>
@@ -890,28 +910,28 @@ function CreatePage({
         {block.kind === 'music-message' && (
           <div className="editor-field-grid">
             <label className={fieldClass}>
-              <span>Nome da música</span>
+              <span>{fieldLabel('song', 'Nome da música')}</span>
               <input
                 value={musicValue.song ?? ''}
                 onChange={(event) => updateBlock(block.id, { ...musicValue, song: event.target.value })}
-                placeholder="Nome da música"
+                placeholder={fieldPlaceholder('song', 'Nome da música')}
               />
             </label>
             <label className={fieldClass}>
-              <span>Cantor, compositor, grupo ou artista</span>
+              <span>{fieldLabel('responsible', 'Responsável')}</span>
               <input
                 value={musicValue.responsible ?? ''}
                 onChange={(event) => updateBlock(block.id, { ...musicValue, responsible: event.target.value })}
-                placeholder="Responsável"
+                placeholder={fieldPlaceholder('responsible', 'Responsável')}
               />
             </label>
             <label className={`${fieldClass} editor-field-full`}>
-              <span>Link da música (opcional)</span>
+              <span>{fieldLabel('link', 'Link da música')}</span>
               <input
                 type="url"
                 value={musicValue.link ?? ''}
                 onChange={(event) => updateBlock(block.id, { ...musicValue, link: event.target.value })}
-                placeholder="https://..."
+                placeholder={fieldPlaceholder('link', 'https://...')}
               />
             </label>
           </div>
@@ -922,7 +942,7 @@ function CreatePage({
             {(items as AnnouncementValues[]).map((item, index) => (
               <div className="editor-announcement-row" key={`${block.id}-${index}`}>
                 <label className={fieldClass}>
-                  <span>Anúncio {index + 1}</span>
+                  <span>{fieldLabel('name', 'Anúncio')} {index + 1}</span>
                   <input
                     value={item.name ?? ''}
                     onChange={(event) => {
@@ -930,11 +950,11 @@ function CreatePage({
                       next[index] = { ...item, name: event.target.value }
                       updateBlock(block.id, { items: next })
                     }}
-                    placeholder="Nome do anúncio"
+                    placeholder={fieldPlaceholder('name', 'Nome do anúncio')}
                   />
                 </label>
                 <label className={fieldClass}>
-                  <span>Tipo</span>
+                  <span>{fieldLabel('type', 'Tipo')}</span>
                   <select
                     value={item.type ?? 'Indefinido'}
                     onChange={(event) => {
@@ -957,12 +977,12 @@ function CreatePage({
                 </button>
               </div>
             ))}
-            {(items as AnnouncementValues[]).length < 10 && (
+            {(items as AnnouncementValues[]).length < (block.maxItems ?? 10) && (
               <button
                 className="button button-outline editor-add-button"
                 onClick={() => updateBlock(block.id, { items: [...(items as AnnouncementValues[]), { name: '', type: 'Indefinido' }] })}
               >
-                + Adicionar anúncio ({(items as AnnouncementValues[]).length}/10)
+                + Adicionar anúncio ({(items as AnnouncementValues[]).length}/{block.maxItems ?? 10})
               </button>
             )}
           </div>
@@ -977,7 +997,7 @@ function CreatePage({
         <div className="intro-icon"><Icon name="calendar" size={23} /></div>
         <div>
           <h2>Monte seu cronograma</h2>
-          <p>Selecione um modelo oficial, preencha os campos e revise a versão formatada para WhatsApp.</p>
+          <p>Selecione um modelo oficial ou personalizado, preencha os campos e revise a versão formatada para WhatsApp.</p>
         </div>
       </section>
 
@@ -1043,6 +1063,15 @@ function CreatePage({
             />
           </div>
 
+          {customModelsError && <p role="status">{customModelsError}</p>}
+          {customModels.length > 0 && <>
+            <h2>Modelos personalizados</h2>
+            <div className="template-grid">{customModels.map(model => (
+              <TemplateCard key={model.id} id={model.id} selected={selectedTemplate === model.id}
+                title={model.name} description={model.description} schedule="Personalizado" blocks={model.blocks.length}
+                disabled={autosave.versioning || autosave.status === 'loading'} onSelect={id => void selectTemplate(id)} />
+            ))}</div>
+          </>}
           {template ? (
             <>
               <section className="editor-panel">
@@ -1052,13 +1081,7 @@ function CreatePage({
                     <h2>{template.name}</h2>
                     <p>{template.description}</p>
                   </div>
-                  <button
-                    className="text-button"
-                    disabled={autosave.versioning || autosave.status === 'loading'}
-                    onClick={() => void selectTemplate(template.id === 'saturday' ? 'sunday' : 'saturday')}
-                  >
-                    Trocar modelo
-                  </button>
+                  <span className="editor-kind">Definição preservada neste rascunho</span>
                 </div>
 
                 <label className="editor-field editor-date-field">
@@ -1087,7 +1110,7 @@ function CreatePage({
               <span className="notice-icon"><Icon name="clock" size={19} /></span>
               <div>
                 <strong>Escolha um modelo para começar</strong>
-                <p>O formulário será montado de acordo com a estrutura oficial selecionada.</p>
+                <p>O formulário será montado de acordo com a definição selecionada.</p>
               </div>
             </div>
           )}
@@ -1203,7 +1226,7 @@ function TemplateCard({
 }) {
   return (
     <article className={`template-card ${selected ? 'selected' : ''}`}>
-      <div className={`template-visual ${id}`}>
+      <div className={`template-visual ${getOfficialTemplate(id) ? id : 'sunday'}`}>
         <div className="mini-paper">
           <div className="mini-paper-head"><span /><span /></div>
           {Array.from({ length: id === 'saturday' ? 5 : 4 }, (_, index) => (
@@ -1219,7 +1242,7 @@ function TemplateCard({
       </div>
       <div className="template-card-body">
         <div className="template-card-topline">
-          <span className="template-badge">MODELO OFICIAL</span>
+          <span className="template-badge">{getOfficialTemplate(id) ? 'MODELO OFICIAL' : 'PERSONALIZADO'}</span>
           {selected && <span className="selected-label">Selecionado</span>}
         </div>
         <h3>{title}</h3>
@@ -1238,30 +1261,6 @@ function TemplateCard({
   )
 }
 
-function TemplatesPage({ onSelectTemplate }: { onSelectTemplate: (template: TemplateId) => void }) {
-  return (
-    <div className="page-stack">
-      <section className="intro-panel">
-        <div className="intro-icon"><Icon name="layers" size={23} /></div>
-        <div>
-          <h2>Estruturas de programação</h2>
-          <p>As estruturas oficiais serão protegidas para preservar a ordem e os campos definidos para cada programação.</p>
-        </div>
-      </section>
-      <div className="template-grid">
-        <TemplateCard id="saturday" selected={false} title="Culto de sábado" description="Escola Sabatina, culto divino e seus momentos musicais." schedule="Escola Sabatina + Culto" blocks={22} onSelect={onSelectTemplate} />
-        <TemplateCard id="sunday" selected={false} title="Culto de domingo" description="Estrutura prevista para a programação de domingo." schedule="Culto" blocks={13} onSelect={onSelectTemplate} />
-      </div>
-      <div className="implementation-notice">
-        <span className="notice-icon"><Icon name="shield" size={19} /></span>
-        <div>
-          <strong>Modelos personalizados virão depois</strong>
-          <p>A criação e a edição de modelos personalizados ainda não estão disponíveis. As estruturas mostradas aqui são uma prévia visual da especificação aprovada.</p>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function SettingsPage() {
   return (

@@ -84,7 +84,8 @@ function textBlock(
 }
 
 function videoBlock(id: string, title: string): OfficialBlock {
-  return textBlock(id, title, true, { valuePosition: 'new-line', valuePrefix: 'Link: ' })
+  const block = textBlock(id, title, true, { valuePosition: 'new-line', valuePrefix: 'Link: ' })
+  return { ...block, fields: block.fields?.map(field => ({ ...field, inputType: 'url' })) }
 }
 
 function responsibleBlock(id: string, title: string): OfficialBlock {
@@ -170,6 +171,7 @@ const saturdayBlocks: OfficialBlock[] = [
     ...momentBlock('pre-moments-2', 'Momentos Prévios 2', 'congregational-hymns-worship'),
     required: false,
     removableInCopy: true,
+    removeTogetherWith: ['congregational-hymns-worship'],
   },
 
   hymnGroup('congregational-hymns-worship', 'Hinos Congregacionais (Culto)'),

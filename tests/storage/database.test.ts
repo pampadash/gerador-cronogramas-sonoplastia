@@ -8,6 +8,9 @@ import {
   closeAppDatabase,
   createScheduleVersion,
   getCustomTemplates,
+  getCustomTemplate,
+  saveManagedCustomTemplate,
+  deleteManagedCustomTemplate,
   getSchedule,
   getSchedules,
   getScheduleVersions,
@@ -33,6 +36,7 @@ import type {
 
 import type { EditableDraftRecord } from '../../src/storage/database.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
+import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
 
@@ -963,4 +967,22 @@ test('rejeita nova gravação visual sem snapshot antes de alterar o banco', asy
   delete version.content.templateSnapshot
   await assert.rejects(saveDraft(createSchedule(), version), /Snapshot obrigatório/)
   assert.deepEqual(await getSchedules(), [])
+})
+
+test('gestão de modelos cria, edita e exclui sem sobrescrever conflitos ou cronogramas', async () => {
+  const definition = { ...createEmptyTemplate('custom-managed'), blocks: [createBlock('text', 'a')] }
+  const original = makeCustomTemplateRecord(definition, null, '2026-11-14T00:00:00.000Z')
+  await saveManagedCustomTemplate(original, null)
+  assert.deepEqual(await getCustomTemplate(original.id), original)
+  await assert.rejects(saveManagedCustomTemplate(original, null), /mudou/)
+  const schedule = createSchedule()
+  const version = createVersion({ content: { mode: 'visual', templateId: definition.id, values: { a: 'Valor' }, removedBlockIds: [], templateSnapshot: definition }, sourceTemplateId: definition.id })
+  await saveDraft(schedule, version)
+  const edited = makeCustomTemplateRecord({ ...definition, name: 'Revisado' }, original, original.updatedAt)
+  await saveManagedCustomTemplate(edited, original.updatedAt)
+  await assert.rejects(deleteManagedCustomTemplate(original.id, original.updatedAt), /mudou/)
+  await deleteManagedCustomTemplate(edited.id, edited.updatedAt)
+  assert.equal(await getCustomTemplate(edited.id), undefined)
+  assert.deepEqual((await getScheduleVersions(schedule.id))[0], version)
+  await assert.rejects(deleteManagedCustomTemplate('saturday', original.updatedAt), /protegidos/)
 })

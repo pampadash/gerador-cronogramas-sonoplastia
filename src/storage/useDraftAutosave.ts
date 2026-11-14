@@ -5,18 +5,22 @@ import type {
   ScheduleRecord,
   ScheduleVersionRecord,
 } from '../backup/backupSchema.ts'
-import { getOfficialTemplate, type TemplateId } from '../templates/officialTemplates.ts'
+import { getOfficialTemplate } from '../templates/officialTemplates.ts'
+import { isCustomTemplateId, readCustomTemplateDefinition } from '../templates/customTemplates.ts'
 import type { TemplateDefinition } from '../templates/templateDefinition.ts'
 import { captureTemplateSnapshot, resolveTemplateSnapshot } from '../templates/templateSnapshot.ts'
 
 import {
   createScheduleVersion,
   getEditableDraft,
+  getCustomTemplate,
   getSchedule,
   getScheduleVersions,
   saveDraft,
   saveEditableDraft,
 } from './database.ts'
+
+type TemplateId = string
 
 export type DraftSaveStatus =
   | 'loading'
@@ -147,8 +151,8 @@ export async function prepareHistoricalDraft(version: ScheduleVersionRecord): Pr
   let templateId: TemplateId | null = null
   if (source.content.mode === 'visual') {
     const id = source.content.templateId
-    if (id !== 'saturday' && id !== 'sunday') {
-      throw new Error('Este modelo ainda não pode ser editado pelo editor visual.')
+    if (!getOfficialTemplate(id) && !isCustomTemplateId(id)) {
+      throw new Error('O identificador histórico deste modelo é reservado ou inválido.')
     }
     if (!resolveTemplateSnapshot(source.content)) {
       throw new Error('A definição histórica deste modelo não está disponível.')
@@ -222,19 +226,18 @@ function isCompatibleVersion(
   return version.content.templateId === templateId
 }
 
-function currentOfficialSnapshot(templateId: TemplateId): TemplateDefinition {
-  return captureTemplateSnapshot(getOfficialTemplate(templateId), templateId)
+async function currentTemplateSnapshot(templateId: TemplateId): Promise<TemplateDefinition> {
+  const official = getOfficialTemplate(templateId)
+  if (official) return captureTemplateSnapshot(official, templateId)
+  const record = await getCustomTemplate(templateId)
+  if (!record) throw new Error('O modelo foi removido ou não está disponível.')
+  return readCustomTemplateDefinition(record)
 }
 
-function emptyVisualContent(
-  templateId: TemplateId,
-): VisualContent {
+function emptyVisualContent(templateId: TemplateId, snapshot: TemplateDefinition): VisualContent {
   return {
-    mode: 'visual',
-    templateId,
-    values: {},
-    removedBlockIds: [],
-    templateSnapshot: currentOfficialSnapshot(templateId),
+    mode: 'visual', templateId, values: {}, removedBlockIds: [],
+    templateSnapshot: captureTemplateSnapshot(snapshot, templateId),
   }
 }
 
@@ -261,6 +264,7 @@ export function useDraftAutosave({
   const [versioning, setVersioning] = useState(false)
   const [versionMessage, setVersionMessage] = useState('')
 
+  const initialDate = useRef(date)
   const restoreCallback = useRef(onRestore)
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
   const revision = useRef(0)
@@ -338,8 +342,9 @@ export function useDraftAutosave({
         const templateSnapshot = templateId
           ? persistedVisual
             ? resolveTemplateSnapshot(persistedVisual)
-            : currentOfficialSnapshot(templateId)
+            : await currentTemplateSnapshot(templateId)
           : null
+        if (cancelled) return
         if (templateId && (!templateSnapshot || templateSnapshot.id !== templateId)) {
           throw new Error('A definição histórica do modelo não está disponível ou não corresponde ao rascunho.')
         }
@@ -371,7 +376,7 @@ export function useDraftAutosave({
             content.mode === 'visual'
               ? content
               : templateId
-                ? emptyVisualContent(templateId)
+                ? emptyVisualContent(templateId, templateSnapshot!)
                 : null
 
           const text: FreeTextContent | null =
@@ -393,6 +398,13 @@ export function useDraftAutosave({
           if (cancelled) return
         }
 
+        // Fixar a definição também no primeiro carregamento, antes da edição e do autosave.
+        if (!editableDraft && !baselineVersion && templateId && templateSnapshot) {
+          await saveEditableDraft({ id: draftId, templateId, date: initialDate.current,
+            contents: { visual: emptyVisualContent(templateId, templateSnapshot), freeText: null },
+            activeMode: 'visual', createdAt: identity.createdAt, updatedAt: new Date().toISOString() })
+          if (cancelled) return
+        }
         baseline.current = baselineVersion
 
         if (restored) {
@@ -613,7 +625,7 @@ export function useDraftAutosave({
         id: nextDraftId,
         templateId: nextTemplateId,
         date: currentDate,
-        contents: { visual: emptyVisualContent(nextTemplateId), freeText: text },
+        contents: { visual: emptyVisualContent(nextTemplateId, await currentTemplateSnapshot(nextTemplateId)), freeText: text },
         activeMode: 'visual',
         createdAt: now,
         updatedAt: now,

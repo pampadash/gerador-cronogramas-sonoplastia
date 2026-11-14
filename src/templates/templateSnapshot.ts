@@ -66,6 +66,10 @@ function field(value: unknown, path: string): FieldDefinition {
     label: text(input.label, `${path}.label`),
     required: bool(input.required, `${path}.required`),
   }
+  if (input.inputType !== undefined) {
+    if (input.inputType !== 'text' && input.inputType !== 'url') invalid(`${path}.inputType`)
+    result.inputType = input.inputType
+  }
   for (const key of ['placeholder', 'defaultValue'] as const) {
     if (input[key] !== undefined) result[key] = text(input[key], `${path}.${key}`, true)
   }
@@ -93,6 +97,10 @@ function block(value: unknown, path: string): BlockDefinition {
   }
   if (input.formatting !== undefined) result.formatting = formatting(input.formatting, `${path}.formatting`)
   if (input.visibleWhenItemsIn !== undefined) result.visibleWhenItemsIn = id(input.visibleWhenItemsIn, `${path}.visibleWhenItemsIn`)
+  if (input.removeTogetherWith !== undefined) {
+    result.removeTogetherWith = array(input.removeTogetherWith, `${path}.removeTogetherWith`).map((v, i) => id(v, `${path}.removeTogetherWith[${i}]`))
+    if (new Set(result.removeTogetherWith).size !== result.removeTogetherWith.length) invalid(`${path}.removeTogetherWith`)
+  }
   return result
 }
 
@@ -109,7 +117,23 @@ export function captureTemplateSnapshot(value: unknown, expectedId?: string): Te
   if (input.headerName !== undefined) result.headerName = text(input.headerName, 'template.headerName')
   unique(result.blocks, 'template.blocks')
   const byId = new Map(result.blocks.map(item => [item.id, item]))
+  const checked = new Set<string>()
+  const visiting = new Set<string>()
+  function checkRemoval(item: BlockDefinition) {
+    if (visiting.has(item.id)) invalid(`template.blocks.${item.id}.removeTogetherWith`)
+    if (checked.has(item.id)) return
+    visiting.add(item.id)
+    if (item.removeTogetherWith?.length && (!item.removableInCopy || item.required)) invalid(`template.blocks.${item.id}.removeTogetherWith`)
+    for (const targetId of item.removeTogetherWith ?? []) {
+      const target = byId.get(targetId)
+      if (!target || target.required) invalid(`template.blocks.${item.id}.removeTogetherWith`)
+      checkRemoval(target)
+    }
+    visiting.delete(item.id)
+    checked.add(item.id)
+  }
   for (const item of result.blocks) {
+    checkRemoval(item)
     const visited = new Set([item.id])
     let next = item.visibleWhenItemsIn
     while (next !== undefined) {
