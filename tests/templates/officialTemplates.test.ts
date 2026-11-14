@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
+import type { TemplateDefinition } from '../../src/templates/templateDefinition.ts'
 
 const saturday = officialTemplates.saturday
 const sunday = officialTemplates.sunday
@@ -168,4 +169,15 @@ test('uses Indefinido as the default for conductor and singer fields', () => {
       assert.equal(block.fields?.[0]?.defaultValue, 'Indefinido')
     }
   }
+})
+
+test('accepts official templates through the shared definition without changing their IDs', () => {
+  const templates: TemplateDefinition[] = [saturday, sunday]
+  assert.deepEqual(templates.map((template) => template.id), ['saturday', 'sunday'])
+  assert.deepEqual(templates.map((template) => template.blocks.length), [22, 13])
+  const copy: TemplateDefinition = structuredClone(templates[0])
+  copy.id = 'custom-example'
+  copy.blocks[0].title = 'Personalizado'
+  assert.equal(saturday.id, 'saturday')
+  assert.equal(saturday.blocks[0].title, 'Momentos Prévios 1')
 })

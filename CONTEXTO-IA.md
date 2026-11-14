@@ -2,17 +2,17 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação: 13/11/2026 — preservação dos modos e retomada da generalização de modelos (solicitações 004 e 005).
+> Consolidação: 13/11/2026 — contrato compartilhado de modelos (solicitações 006 e 007).
 
 ## 1. Identificação
 
 - Repositório privado: `pampadash/gerador-cronogramas-sonoplastia`
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
-- Base da correção E01: `4868c23db7d1bffbc160aa93d098ce0d2174b085` (solicitação 003); contexto anterior `2d2652a`; código anterior `a829714`. Consultar a ponta da branch para confirmar a consolidação 005.
+- Base da subtarefa 03.04-A: `1c2f0d620b92bbed99f3f33b3ae70a696ae2e600` (solicitação 005); marcos anteriores `4868c23`, `2d2652a` e `a829714`. Consultar a ponta da branch para confirmar a consolidação 007.
 - Especificação funcional aprovada: **v1.20**. Avaliar v1.21 somente após concluir e validar a grande etapa do editor.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v4** no código; schema de backup **2**.
-- A consolidação 005 inclui dois arquivos de código e três documentos; não altera o schema, dependências ou requisitos funcionais.
+- A consolidação 007 inclui três arquivos de código, dois de testes e três documentos; não altera o schema, dependências ou requisitos funcionais.
 
 ## 2. Objetivo do projeto
 
@@ -65,7 +65,7 @@ O commit `a829714` concluiu o desacoplamento do formatador e incorporou texto li
 | --- | --- | --- |
 | E01 | Texto livre desaparecia da interface na seleção inicial de modelo devido à remontagem e troca da identidade do rascunho. | Reproduzido no teste C; corrigido na solicitação 004 e validado nos cinco cenários C–G. |
 | E02 | Alternância de modo não executa conversão: não há reconhecimento, comparação, revisão ou preservação de trechos não reconhecidos no fluxo atual. | Lacuna observada em relação à seção 6 da v1.20. |
-| E03 | Persistência possui registros de modelos personalizados, porém a interface só seleciona modelos oficiais. O conteúdo visual do cronograma guarda ID/valores/blocos removidos, não uma cópia da definição; deve-se preservar cronogramas ao alterar o modelo. | Implementação parcial; investigar contrato e estratégia de preservação antes de alterar schema. |
+| E03 | Persistência possui registros de modelos personalizados, porém a interface só seleciona modelos oficiais. O conteúdo visual do cronograma guarda ID/valores/blocos removidos, não uma cópia da definição; deve-se preservar cronogramas ao alterar o modelo. | Parcial: contrato compartilhado implementado na 03.04-A; regras declarativas, preservação histórica e interface pendentes. |
 | E04 | Botão de nova versão chama diretamente `saveNewVersion`, sem revisão explícita dos campos obrigatórios vazios prevista na seção 8.2. | Lacuna observada no fluxo de revisão; a criação em si é acionada pelo usuário. |
 
 Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi uma validação integral de interface ou segurança.
@@ -95,15 +95,25 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - Pendências: mudança de data após transição, falhas de armazenamento, conflitos entre sessões, limites integrados e cobertura automatizada direta do hook React. Não declarar aprovação integral do histórico ou de todos os fluxos do editor.
 - Solicitação 005 autorizou atualizar exclusivamente os três documentos e versionar os cinco arquivos (dois de código e três documentos), com push à branch de trabalho. Confirmar SHA e sincronização via Git; este registro não comprova por si só a conclusão do push.
 
+### Solicitações 006 e 007 — contrato compartilhado de modelos (13/11/2026)
+
+- Base `1c2f0d620b92bbed99f3f33b3ae70a696ae2e600`: solicitação 005 confirmada no GitHub, exclusivamente cinco arquivos.
+- Subdivisão operacional da 03.04: A — contrato compartilhado; B — regras declarativas de formatação; C — estratégia de preservação de definições históricas; D — validação e regressões. Não constitui alteração da especificação v1.20.
+- Solicitação 006 autorizou criar `src/templates/templateDefinition.ts` e modificar `src/templates/officialTemplates.ts`, `src/formatter/whatsappFormatter.ts`, `tests/templates/officialTemplates.test.ts` e `tests/formatter/whatsappFormatter.test.ts`, com backups `.backup-solicitacao006-20261113-233940-728`. Diff rastreado: 89 inserções, 50 remoções, mais o novo arquivo.
+- Contrato compartilhado: `BlockKind`, `FieldDefinition`, `BlockDefinition` e `TemplateDefinition<TId extends string = string>`. Os tipos oficiais mantêm aliases e IDs `saturday`/`sunday`; o formatador usa projeções `Pick` dos tipos compartilhados e mantém seu contrato mínimo. Nenhuma lógica executável, ordem, valores oficiais, interface, autosave, schema ou dependência foi alterada.
+- Quatro novos testes: compatibilidade dos modelos oficiais e isolamento de cópia com `structuredClone`, modelo fictício preenchido e saída padrão integral de sábado e domingo. Validação relatada: `npm test` 104/104, 0 falhas, ignorados ou cancelados (8781,9424 ms); build aprovado (Vite 8.3.4, 853 ms), lint e `git diff --check` sem erros reportados, com avisos LF/CRLF. Artefato JS do build manteve o nome e tamanho relatados na 004; não houve novo teste manual integrado nesta subtarefa.
+- Revisão do diff e conteúdo do novo arquivo aprovada. Não confundir o isolamento de uma cópia em memória com preservação histórica no IndexedDB. Regras declarativas, integração de personalizados, estratégia de snapshots/versionamento e validação integrada permanecem pendentes.
+- Solicitação 007 autorizou atualizar três documentos e versionar exclusivamente os oito arquivos (cinco de implementação/testes e três documentos), com backups e push à branch de trabalho. Confirmar SHA e sincronização via Git; este registro não comprova por si só a conclusão do push.
+
 ## 6. Evidências e estado Git
 
 - Branch de trabalho confirmada no GitHub em 12/11/2026: `feature/backup-criptografado`; commit-base `a829714`, mensagem: refactor: conclui desacoplamento do formatador, texto livre e atualiza testes com 100% de aprovação.
 - O commit-base alterou `src/App.tsx`, `src/formatter/whatsappFormatter.ts`, `src/storage/database.ts`, `src/storage/useDraftAutosave.ts`, `tests/formatter/whatsappFormatter.test.ts` e `tests/storage/database.test.ts`.
 - Especificação v1.20 confirmada no README e no documento funcional. O contexto anterior indicava v1.15; a arquitetura ainda indica IndexedDB v3, enquanto o código indica v4. Corrigir documentação normativa em etapa autorizada, sem antecipar v1.21.
-- Total de **100 testes definidos**, contado estaticamente nos seis arquivos configurados em `package.json`: criptografia 14, validador de backup 30, modelos oficiais 9, formatador 13, URLs de vídeo 4, banco 30.
+- Total de **104 testes definidos** nos seis arquivos configurados em `package.json`: criptografia 14, validador de backup 30, modelos 10, formatador 16, URLs de vídeo 4, banco 30.
 - Resultado histórico relatado em 04/11: 100 testes aprovados após a etapa de editor/formatador. O registro anterior deste documento comprovava 99 testes, build e lint aprovados, e `git diff --check` sem erros de whitespace (avisos LF/CRLF). README e demais documentos ainda registram 99 ou 86 em diferentes revisões.
-- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais. Revalidar após novas alterações.
-- Estado local inspecionado em 13/11: após o push de `4868c23`, os dois arquivos da solicitação 004 estavam modificados, sem arquivos preparados no índice. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
+- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais; a 006 aprovou 104 testes, build e lint. Revalidar após novas alterações.
+- Estado local inspecionado em 13/11: após o push de `1c2f0d6`, quatro arquivos rastreados estavam modificados e o novo `src/templates/templateDefinition.ts` não rastreado, todos da solicitação 006. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
 
 ### Registro anterior preservado
 
@@ -123,7 +133,7 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | 03.01 | Desacoplar o formatador | Implementado |
 | 03.02 | Adicionar modo de texto livre | Implementado; validado nos cenários executados; integração ampla pendente |
 | 03.03 | Validar e consolidar preservação dos dois modos | Implementado e validado nos cenários C–G |
-| 03.04 | Generalizar a estrutura de modelos | **Próxima tarefa** |
+| 03.04 | Generalizar a estrutura de modelos | Em andamento: A implementada; **B próxima**; C e D pendentes |
 | 03.05 | Implementar gestão de modelos personalizados | Pendente |
 | 03.06 | Integrar modelos personalizados ao editor | Pendente |
 | 03.07 | Implementar conversão revisável e não destrutiva | Pendente |
@@ -131,14 +141,14 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | 03.09 | Executar testes de integração e regressão | Pendente |
 | 03.10 | Consolidar documentação e avaliar v1.21 | Pendente |
 
-### Retomada imediata: 03.04 — Generalizar a estrutura de modelos
+### Retomada imediata: 03.04-B — Regras declarativas de formatação
 
-Após confirmar o commit/push da solicitação 005, iniciar diagnóstico em leitura. A 03.03 foi implementada e validada nos cenários C–G; as pendências de integração ficam registradas para regressão.
+Após confirmar o commit/push da solicitação 007, iniciar diagnóstico em leitura. A 03.04-A foi implementada e validada automaticamente; manter a compatibilidade do contrato compartilhado e as regressões já registradas.
 
 1. Conferir ponta da branch e estado local (`git status --short --branch` e `git log -5 --oneline`).
-2. Revisar a seção 7 da especificação v1.20, `src/templates/officialTemplates.ts`, `src/formatter/whatsappFormatter.ts`, os tipos do editor e os registros de modelos no schema e no banco; mapear dependências de sábado/domingo, regras de blocos e formatação.
-3. Delimitar um contrato de modelo generalizado sem alterar os modelos oficiais nem perder a capacidade de reproduzir versões antigas. Avaliar a necessidade de snapshots ou versionamento da definição; não decidir mudança de schema sem autorização.
-4. Propor uma etapa mínima de implementação e testes, separada de CRUD de personalizados (03.05) e integração ao editor (03.06); solicitar autorização específica antes de editar.
+2. Revisar a seção 7 da especificação v1.20 e o contrato `src/templates/templateDefinition.ts`; mapear regras de cabeçalho, marcadores, pontuação, posição de valores, campos vazios, limites e dependências hoje codificadas no formatador.
+3. Propor regras declarativas com defaults compatíveis, preservar integralmente as saídas oficiais e adicionar casos de teste preenchidos e personalizados. Solicitar autorização específica antes de editar.
+4. Manter a estratégia de preservação histórica (03.04-C) separada: avaliar snapshots ou versionamento de definições e impactos em backup/persistência, sem decidir mudança de schema sem autorização. CRUD (03.05) e integração ao editor (03.06) permanecem posteriores.
 5. Preservar as regressões validadas (MAN-08 e MAN-12), reexecutar testes, build e lint e registrar evidências reais.
 
 ### Etapas posteriores

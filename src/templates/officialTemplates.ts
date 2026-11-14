@@ -1,39 +1,10 @@
 
+import type { BlockDefinition, FieldDefinition, TemplateDefinition } from './templateDefinition.ts'
+
+export type { BlockKind, FieldDefinition } from './templateDefinition.ts'
 export type TemplateId = 'saturday' | 'sunday'
-
-export type BlockKind =
-  | 'fixed'
-  | 'text'
-  | 'hymn'
-  | 'hymn-group'
-  | 'music-message'
-  | 'announcements'
-
-export type FieldDefinition = {
-  id: string
-  label: string
-  required: boolean
-  placeholder?: string
-  defaultValue?: string
-}
-
-export type OfficialBlock = {
-  id: string
-  title: string
-  kind: BlockKind
-  required: boolean
-  removableInCopy?: boolean
-  protectedValues?: string[]
-  maxItems?: number
-  fields?: FieldDefinition[]
-}
-
-export type OfficialTemplate = {
-  id: TemplateId
-  name: string
-  description: string
-  blocks: OfficialBlock[]
-}
+export type OfficialBlock = BlockDefinition
+export type OfficialTemplate = TemplateDefinition<TemplateId>
 
 const hymnFields: FieldDefinition[] = [
   {

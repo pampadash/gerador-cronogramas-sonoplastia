@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
+import type { TemplateDefinition } from '../../src/templates/templateDefinition.ts'
 
 test('formata o cabeçalho de sábado e normaliza a data ISO', () => {
   const result = formatWhatsAppSchedule({
@@ -170,4 +171,70 @@ test('formata modelos personalizados sem depender dos modelos oficiais', () => {
   assert.ok(
     result.startsWith('```Programação Especial (07/11/2026)```'),
   )
+})
+
+test('formata uma definição compartilhada com blocos e ID personalizados', () => {
+  const template: TemplateDefinition = {
+    id: 'custom-example',
+    name: 'Programação Especial',
+    description: 'Modelo de teste',
+    blocks: [
+      { id: 'welcome', title: 'Boas-vindas', kind: 'fixed', required: true },
+      { id: 'speaker', title: 'Responsável', kind: 'text', required: true, fields: [
+        { id: 'value', label: 'Responsável', required: true },
+      ] },
+      { id: 'song', title: 'Hino Especial', kind: 'hymn', required: true },
+    ],
+  }
+  assert.equal(formatWhatsAppSchedule({
+    template,
+    date: '2026-11-07',
+    values: { speaker: { value: 'Pessoa de teste' }, song: { name: 'Hino de teste', number: '15' } },
+  }), [
+    '```Programação Especial (07/11/2026)```',
+    '*● Boas-vindas:*',
+    '*● Responsável:* Pessoa de teste',
+    '*● Hino Especial:* Hino de teste  - 15',
+  ].join('\n\n'))
+})
+
+test('preserva integralmente a saída padrão do modelo de sábado', () => {
+  assert.equal(formatWhatsAppSchedule({ template: officialTemplates.saturday, date: '2026-11-07' }), [
+    '```Culto de Sábado (07/11/2026)```',
+    '*● Hino Inicial (E.S.):* indefinido',
+    '*● Oração Inicial*',
+    '*● Informativo Mundial das Missões:*\nLink: indefinido',
+    '*● Mensagem Musical:* Indefinido',
+    '*● Estudo da Lição*',
+    '*● Hino Final (E.S.):* indefinido',
+    '*● Anúncios:*\n\n• indefinido',
+    '*● Hino Inicial (Culto):* indefinido',
+    '*● Oração Intercessora*',
+    '*● Provai e Vede:*\nLink: indefinido',
+    '*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar',
+    '*● Mensagem Musical:* Indefinido',
+    '*● Sermão*',
+    '*● Hino Final (Culto):* indefinido',
+    '*● Oração Final*',
+    '*● Música de Saída:* Permaneça Em Mim',
+    '*Regência:* Indefinido',
+    '*Cantor(a) do Dia:* Indefinido',
+  ].join('\n\n'))
+})
+
+test('preserva integralmente a saída padrão do modelo de domingo', () => {
+  assert.equal(formatWhatsAppSchedule({ template: officialTemplates.sunday, date: '2026-11-08' }), [
+    '```Culto de Domingo (08/11/2026)```',
+    '*● Hino Inicial:* indefinido',
+    '*● Oração Inicial Intercessora*',
+    '*● Provai e Vede (Ano Passado):*\nLink: indefinido',
+    '*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar',
+    '*● Mensagem Musical:* Indefinido',
+    '*● Sermão*',
+    '*● Hino Final:* indefinido',
+    '*● Oração Final*',
+    '*● Música de Saída:* Permaneça Em Mim',
+    '*Regência:* Indefinido',
+    '*Cantor(a) do Dia:* Indefinido',
+  ].join('\n\n'))
 })

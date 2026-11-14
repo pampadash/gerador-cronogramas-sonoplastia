@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
-- **Cobertura automatizada atual:** 100 testes definidos nas seis suítes configuradas. Em 2026-11-13, 100 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 104 testes definidos nas seis suítes configuradas. Em 2026-11-13 (solicitação 006), 104 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -52,11 +52,11 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
 | `tests/backup/backupValidator.test.ts` | 30 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup. |
-| `tests/formatter/whatsappFormatter.test.ts` | 13 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, linhas externas vazias e cabeçalho de modelo genérico. |
-| `tests/templates/officialTemplates.test.ts` | 9 | Modelos de sábado e domingo, ordem, unicidade, limites e valores protegidos. |
+| `tests/formatter/whatsappFormatter.test.ts` | 16 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, linhas externas vazias, modelos genéricos preenchidos e saída padrão integral dos oficiais. |
+| `tests/templates/officialTemplates.test.ts` | 10 | Modelos de sábado e domingo, ordem, unicidade, limites, valores protegidos, contrato compartilhado e isolamento de cópia. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
 | `tests/storage/database.test.ts` | 30 | Persistência de cronogramas, versões, rascunhos, modelos, lixeira e migração do banco. |
-| **Total definido** | **100** | Seis arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **104** | Seis arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -265,3 +265,23 @@ Diagnóstico anterior à correção: teste C, passo 6, reprovado (texto livre de
 | MAN-12-G | Abrir versão histórica em texto livre, selecionar modelo, preservar texto e salvar nova versão visual no mesmo cronograma sem mudar data. | Aprovado |
 
 Cinco cenários aprovados; nenhuma observação adicional relatada. Permanecem pendentes testes de mudança de data após seleção inicial, conflitos entre sessões, falhas de armazenamento e limites integrados, além de cobertura automatizada direta da integração React. A aprovação não implica conversão automática nem validação integral das etapas T-07, T-10 e T-11.
+
+## Validação automatizada — contrato compartilhado de modelos (2026-11-13)
+
+**Solicitação 006 / 03.04-A / DEC-009 e DEC-010.** Base `1c2f0d6`; quatro arquivos rastreados modificados (89 inserções, 50 remoções) e `src/templates/templateDefinition.ts` criado. Ambiente relatado: PowerShell/Windows. Evidências: saída de terminal e revisão do diff/conteúdo do novo arquivo.
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run build` | Aprovado; Vite 8.3.4, 853 ms |
+| `npm test` | 104 aprovados, 0 falhas, ignorados ou cancelados; 8781,9424 ms |
+| `npm run lint` | Sem erros reportados |
+| `git diff --check` | Sem erros reportados nos arquivos rastreados; avisos LF/CRLF |
+
+| Novo teste | Resultado |
+| --- | --- |
+| Compatibilidade de sábado/domingo com contrato comum e isolamento de cópia com `structuredClone` | Aprovado |
+| Formatação de definição compartilhada fictícia com blocos preenchidos | Aprovado |
+| Saída padrão integral de sábado | Aprovado |
+| Saída padrão integral de domingo | Aprovado |
+
+O bundle JS manteve nome e tamanho relatados na solicitação 004, consistente com a alteração estrutural. Não foram realizados novos testes manuais integrados. A aprovação não valida persistência histórica de definições, CRUD de personalizados, regras declarativas completas ou integração ao editor. T-06 permanece parcial e T-09 não testado como fluxo integrado; preservar as evidências MAN-08 e MAN-12 para regressão.

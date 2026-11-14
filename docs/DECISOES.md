@@ -107,6 +107,13 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Histórico decisório:** esta decisão revisa as disposições conflitantes das DEC-012, DEC-016, DEC-022 e DEC-024 que pressupunham finalização ou proteções associadas a ela. As demais disposições dessas decisões permanecem válidas. As DEC-038 e DEC-040 permanecem inalteradas.
 - **Estado:** decisão aprovada; remoção implementada e validada pelos testes automatizados. Validação funcional integrada permanece pendente.
 
+## Registro de implementação — contrato compartilhado (DEC-009 e DEC-010)
+
+- **Data:** 2026-11-13; solicitação 006, subtarefa 03.04-A.
+- **Implementação:** `TemplateDefinition<TId>`, `BlockDefinition`, `BlockKind` e `FieldDefinition` em contrato comum. Os modelos oficiais preservam os IDs, blocos, valores e tipos públicos compatíveis. O formatador continua aceitando a projeção mínima do contrato.
+- **Evidência:** 104 testes aprovados, incluindo quatro novos casos de compatibilidade, isolamento de cópia em memória e formatação; build e lint aprovados. Ver `docs/TESTES.md`.
+- **Limites:** não altera a especificação, não libera personalização na interface e não define ainda regras declarativas completas nem persistência histórica das definições. A escolha entre snapshot e versionamento permanece em avaliação na 03.04-C; nenhuma mudança de schema foi aprovada nesta solicitação.
+
 ## Pendências abertas
 
 1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.

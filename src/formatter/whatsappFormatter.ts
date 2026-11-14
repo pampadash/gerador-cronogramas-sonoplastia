@@ -1,5 +1,7 @@
 
 
+import type { BlockDefinition, TemplateDefinition } from '../templates/templateDefinition.ts'
+
 export type HymnValues = {
   name?: string
   number?: string
@@ -24,22 +26,9 @@ export type BlockValues =
   | { items?: Array<HymnValues | AnnouncementValues> }
   | undefined
 
-export type FormatterBlock = {
-  id: string
-  title: string
-  kind:
-    | 'fixed'
-    | 'text'
-    | 'hymn'
-    | 'hymn-group'
-    | 'music-message'
-    | 'announcements'
-  protectedValues?: string[]
-}
+export type FormatterBlock = Pick<BlockDefinition, 'id' | 'title' | 'kind' | 'protectedValues'>
 
-export type FormatterTemplate = {
-  id: string
-  name: string
+export type FormatterTemplate = Pick<TemplateDefinition, 'id' | 'name'> & {
   blocks: FormatterBlock[]
 }
 
