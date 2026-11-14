@@ -5,8 +5,9 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
-- **Cobertura automatizada atual:** 99 testes definidos nas seis suítes configuradas. A execução mais recente aprovou os 99 testes definidos. Isso não valida, por si só, todos os fluxos integrados.
-- **Última execução histórica registrada:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
+- **Cobertura automatizada atual:** 100 testes definidos nas seis suítes configuradas. Em 2026-11-13, 100 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
+- **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
+- **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
@@ -29,11 +30,11 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-04  | Mensagem musical                | Música e responsável juntos ou isolados, link isolado, campos vazios, Regência e Cantor(a) do Dia.                                           | Parcial                                          |
 | T-05  | Anúncios                        | Tipos de apresentação, nome vazio, lista sem itens e lista extensa.                                                                          | Parcial                                          |
 | T-06  | Modelos oficiais                | Ordem dos blocos, valores protegidos, campos e regras estruturais.                                                                           | Parcial                                          |
-| T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Não testado                                      |
+| T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Parcial (MAN-08, 2026-11-13)                    |
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Não testado                                      |
 | T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Não testado                                      |
-| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Não testado                                      |
-| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Não testado                                      |
+| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08, 2026-11-13)                    |
+| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08, 2026-11-13)                    |
 | T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Não testado                                      |
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
@@ -50,11 +51,11 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
 | `tests/backup/backupValidator.test.ts` | 30 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup. |
-| `tests/formatter/whatsappFormatter.test.ts` | 12 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios e linhas externas vazias. |
+| `tests/formatter/whatsappFormatter.test.ts` | 13 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, linhas externas vazias e cabeçalho de modelo genérico. |
 | `tests/templates/officialTemplates.test.ts` | 9 | Modelos de sábado e domingo, ordem, unicidade, limites e valores protegidos. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
 | `tests/storage/database.test.ts` | 30 | Persistência de cronogramas, versões, rascunhos, modelos, lixeira e migração do banco. |
-| **Total definido** | **99** | Seis arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **100** | Seis arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -190,7 +191,7 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 | MAN-05 | Atingir 10 cronogramas ativos e verificar bloqueio, diálogo e liberação de vaga pela lixeira. | Não testado |
 | MAN-06 | Atingir 10 versões ativas e verificar bloqueio, exclusão recuperável de qualquer versão e restauração respeitando o limite. | Não testado |
 | MAN-07 | Mover uma versão individual para a lixeira e restaurá-la; restaurar um cronograma completo e excluí-lo permanentemente pela lixeira. | Aprovado em 2026-11-02 |
-| MAN-08 | Editar uma versão histórica específica sem alterar a original. | Não disponível na interface; pendente de implementação |
+| MAN-08 | Editar uma versão histórica específica sem alterar a original. | Aprovado em 2026-11-13 nos cenários MAN-08-A/B; casos adicionais pendentes |
 | MAN-09 | Conferir Home: contador de cronogramas e no máximo três cronogramas distintos recentes. | Aprovado em 2026-10-28 |
 | MAN-10 | Verificar diálogos personalizados e resolução de conflitos sem sobrescrita silenciosa. | Não testado |
 | MAN-11 | Investigar caracteres corrompidos no navegador e testar regressão de codificação. | Não testado |
@@ -206,4 +207,37 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 - Não existe exclusão permanente individual de versão; a exclusão definitiva ocorre pela remoção do cronograma completo.
 - A edição de uma versão histórica não está disponível na interface e permanece pendente.
 
-A aprovação de MAN-01 a MAN-04, MAN-07 e MAN-09 não implica aprovação dos cenários de limites, edição histórica, diálogos, conflitos ou codificação. Os cenários ainda não testados permanecem pendentes.
+À data da observação de 2026-11-02, a aprovação de MAN-01 a MAN-04, MAN-07 e MAN-09 não implicava aprovação dos cenários de limites, edição histórica, diálogos, conflitos ou codificação. Os cenários ainda não testados permanecem pendentes. A edição histórica foi posteriormente validada nos cenários de 2026-11-13 abaixo.
+
+## Validação manual e automatizada — edição histórica (2026-11-13)
+
+**Solicitação 002 / DEC-039 / MAN-08.** Base: commit `2d2652a`, com correções locais em `src/App.tsx`, `src/SchedulesPage.tsx` e `src/storage/useDraftAutosave.ts` (119 inserções, 11 remoções). Ambiente: PowerShell/Windows, Vite em `localhost:5174`, dados fictícios. Navegador e versão não informados. Evidências: saídas do terminal e relato de execução do usuário.
+
+| Verificação automatizada | Resultado observado |
+| --- | --- |
+| `npm run build` | Aprovado; TypeScript e Vite 8.3.4, build Vite em 1,02 s |
+| `npm test` | 100 aprovados, 0 falhas, 0 ignorados/cancelados; 9125,0518 ms |
+| `npm run lint` | Aprovado, sem erros reportados |
+| `git diff --check` | Sem erros reportados; avisos LF/CRLF |
+
+### MAN-08 — cenários manuais
+
+| ID | Verificação executada | Estado |
+| --- | --- | --- |
+| MAN-08-A01 | Criar cronograma de sábado com hino Teste A e salvar versão 1. | Aprovado |
+| MAN-08-A02 | Alterar hino para Teste B e salvar versão 2 sem mudar a data. | Aprovado |
+| MAN-08-A03 | Abrir Meus cronogramas e selecionar a versão 1. | Aprovado |
+| MAN-08-A04 | Acionar Editar esta versão em novo rascunho. | Aprovado |
+| MAN-08-A05 | Recuperar Teste A, não Teste B. | Aprovado |
+| MAN-08-A06 | Alterar para Teste C e aguardar confirmação do autosave. | Aprovado |
+| MAN-08-A07 | Consultar histórico: ainda somente duas versões. | Aprovado |
+| MAN-08-A08 | Retornar ao rascunho e recuperar Teste C. | Aprovado |
+| MAN-08-A09 | Salvar nova versão: três versões no mesmo cronograma. | Aprovado |
+| MAN-08-A10 | Conferir versões 1 e 2 intactas. | Aprovado |
+| MAN-08-B01 | Criar outro cronograma em texto livre com Teste Livre A e salvar. | Aprovado |
+| MAN-08-B02 | Abrir a versão histórica para edição. | Aprovado |
+| MAN-08-B03 | Recuperar literalmente o texto no editor. | Aprovado |
+| MAN-08-B04 | Alterar para Teste Livre B e aguardar autosave. | Aprovado |
+| MAN-08-B05 | Salvar nova versão e confirmar original intacto no mesmo cronograma. | Aprovado |
+
+Total: 15 verificações aprovadas em dois cenários. Nenhuma falha relatada pelo usuário. A cobertura de texto livre é limitada ao conteúdo de teste; não comprova todos os espaços, símbolos e quebras de linha. Continuam pendentes os testes integrados de mudança de data, troca de modelo, limites, conflitos, falhas de armazenamento e recuperação em diferentes navegadores. A suíte automatizada existente não cobre integralmente a integração do hook React com a interface. Não atribuir aprovação integral às etapas T-07, T-10 ou T-11.

@@ -2,17 +2,17 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação: 12/11/2026 — transferência de contexto e auditoria estática do editor (solicitação 001).
+> Consolidação: 13/11/2026 — edição histórica, validações e retomada do editor (solicitações 002 e 003).
 
 ## 1. Identificação
 
 - Repositório privado: `pampadash/gerador-cronogramas-sonoplastia`
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
-- Último commit de código inspecionado: `a8297145333f81a924e70a80b606271af891e57d` (04/11/2026).
+- Base de código anterior: `a8297145333f81a924e70a80b606271af891e57d` (04/11/2026); contexto anterior `2d2652a` (solicitação 001). Consultar a ponta da branch para confirmar o commit de consolidação 003.
 - Especificação funcional aprovada: **v1.20**. Avaliar v1.21 somente após concluir e validar a grande etapa do editor.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v4** no código; schema de backup **2**.
-- O commit desta atualização é exclusivamente documental; consultar a ponta da branch para obter seu SHA.
+- A consolidação 003 inclui três arquivos de código e três documentos; não altera o schema, dependências ou requisitos funcionais.
 
 ## 2. Objetivo do projeto
 
@@ -46,7 +46,7 @@ Aplicação web local-first/offline para criar, editar, reutilizar e organizar c
 
 Consultar `README.md`, `docs/DECISOES.md`, `docs/ARQUITETURA-TECNICA.md`, `docs/ESPECIFICACAO-FUNCIONAL.md` e `docs/TESTES.md`. Documentos normativos e decisões recentes orientam requisitos; código e histórico Git comprovam implementação. Divergências devem ser explicitadas, não resolvidas silenciosamente.
 
-## 5. Estado observado — 12/11/2026
+## 5. Estado observado — 13/11/2026
 
 ### Etapa 03 — Editores, modelos personalizados e conversão
 
@@ -70,6 +70,19 @@ O commit `a829714` concluiu o desacoplamento do formatador e incorporou texto li
 
 Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi uma validação integral de interface ou segurança.
 
+### Solicitações 002 e 003 — edição histórica (13/11/2026)
+
+- A edição histórica iniciada localmente em `App.tsx` e `SchedulesPage.tsx` apresentava 12 erros TS2304. A solicitação 002 autorizou a correção local desses dois arquivos e de `src/storage/useDraftAutosave.ts`, sem commit ou push.
+- A primeira tentativa do script de correção foi interrompida antes de modificar arquivos por divergência de uma linha em branco; a revisão 2 foi aplicada com sucesso. Backups dos três arquivos: sufixo `.backup-solicitacao002-20261113-221341-805`.
+- `App.tsx`: inicia sessão de edição histórica via `prepareHistoricalDraft`; persiste seleção do modelo e sessão ativa no sessionStorage; delega a restauração ao editor/autosave.
+- `SchedulesPage.tsx`: botão de edição da versão selecionada, callback assíncrono, estado de abertura e mensagem de erro.
+- `useDraftAutosave.ts`: prepara sessão vinculada ao cronograma e à versão de origem, verifica disponibilidade, restaura o conteúdo histórico e evita criação silenciosa de outro cronograma quando o vínculo histórico está indisponível. Não houve alteração do schema IndexedDB ou das dependências.
+- Diff de código revisado: três arquivos, 119 inserções e 11 remoções.
+- Validação local relatada em 13/11: `npm run build` aprovado (Vite 8.3.4, 1,02 s); `npm test` 100/100, 0 falhas (9,125 s); `npm run lint` sem erros reportados; `git diff --check` sem erros reportados, com avisos LF/CRLF.
+- Validação manual em ambiente de teste Vite `localhost:5174`: 15 verificações aprovadas (10 editor visual, 5 texto livre). Recuperação da versão selecionada, autosave sem versão extra, retorno ao rascunho visual, nova versão no mesmo cronograma e preservação das versões de origem. Nenhuma falha relatada. Ver `docs/TESTES.md`, MAN-08.
+- DEC-039 implementada e aprovada nos cenários executados; ainda não há cobertura integrada completa do hook React, troca de modelo, mudança de data, limites ou conflitos. Não considerar todo o histórico concluído.
+- Solicitação 003: autorização explícita para atualizar este arquivo, `docs/TESTES.md` e `docs/DECISOES.md`, criar commit exclusivamente desses documentos e dos três arquivos de código acima, e enviar à branch de trabalho. Preservar backups e demais arquivos. Consultar Git para confirmar o SHA e a sincronização desse marco; não presumir push concluído com base apenas neste registro.
+
 ## 6. Evidências e estado Git
 
 - Branch de trabalho confirmada no GitHub em 12/11/2026: `feature/backup-criptografado`; commit-base `a829714`, mensagem: refactor: conclui desacoplamento do formatador, texto livre e atualiza testes com 100% de aprovação.
@@ -77,8 +90,8 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - Especificação v1.20 confirmada no README e no documento funcional. O contexto anterior indicava v1.15; a arquitetura ainda indica IndexedDB v3, enquanto o código indica v4. Corrigir documentação normativa em etapa autorizada, sem antecipar v1.21.
 - Total de **100 testes definidos**, contado estaticamente nos seis arquivos configurados em `package.json`: criptografia 14, validador de backup 30, modelos oficiais 9, formatador 13, URLs de vídeo 4, banco 30.
 - Resultado histórico relatado em 04/11: 100 testes aprovados após a etapa de editor/formatador. O registro anterior deste documento comprovava 99 testes, build e lint aprovados, e `git diff --check` sem erros de whitespace (avisos LF/CRLF). README e demais documentos ainda registram 99 ou 86 em diferentes revisões.
-- **Nenhum teste, build, lint ou teste manual novo executado na auditoria de 12/11.** Reexecutar `npm test`, `npm run build` e `npm run lint` no ambiente apropriado antes de afirmar aprovação atual.
-- Estado local (`git status`, mudanças não enviadas e backups) não inspecionado nesta transferência. Não presumir árvore limpa.
+- A auditoria de 12/11 não executou testes. Em 13/11, a validação local da solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais. Revalidar após novas alterações.
+- Estado local inspecionado em 13/11: após a sincronização de `2d2652a`, os três arquivos de código da solicitação 002 estavam modificados, sem arquivos preparados no índice. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
 
 ### Registro anterior preservado
 
@@ -87,7 +100,7 @@ Antes do commit `a829714`, a inspeção de 04/11 registrava `3d0d04f` (remoção
 - `src/App.tsx.backup-formatador-20261104-141939`
 - `tests/formatter/whatsappFormatter.test.ts.backup-formatador-20261104-142049`
 
-Havia outros backups, `LEIA-ME.txt` e assets não rastreados. O estado atual desses arquivos locais é desconhecido. Preservar todos; não incluir automaticamente em commits. A versão anterior deste documento está disponível no commit-base `a829714` (blob `0dfcfeb9ea2a114279c667a8aeb208a7a488ab15`).
+Havia outros backups, `LEIA-ME.txt` e assets não rastreados; a listagem local de 13/11 confirmou sua presença. Preservar todos; não incluir automaticamente em commits. A versão anterior deste documento está disponível no commit-base `a829714` (blob `0dfcfeb9ea2a114279c667a8aeb208a7a488ab15`).
 
 ## 7. Próximas ações — plano de trabalho proposto
 
@@ -107,6 +120,8 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | 03.10 | Consolidar documentação e avaliar v1.21 | Pendente |
 
 ### Retomada imediata: 03.03
+
+A correção intermediária da edição histórica (002) foi validada nos cenários executados. Após confirmar o commit/push da solicitação 003, retomar E01 sem presumir que a preservação dos modos esteja resolvida.
 
 1. Conferir ponta da branch e estado local do usuário (`git status --short --branch` e `git log -5 --oneline`).
 2. Revisar `App.tsx` e `useDraftAutosave.ts` no escopo de identidade da sessão, troca de modelo, alternância e restauração dos dois conteúdos.
@@ -130,7 +145,7 @@ Não generalizar ou modificar `src/storage/database.ts`, `src/storage/useDraftAu
 4. Conferir estado local antes de alterações de código; não reconstruir todo o histórico se as fontes forem suficientes.
 5. Continuar da próxima tarefa indicada; registrar decisões, testes reais, pendências e próximo passo ao final de cada marco.
 
-## 10. Registro desta atualização — solicitação 001
+## 10. Registro histórico — solicitação 001
 
 - Data: 12/11/2026.
 - Autorização explícita do usuário: atualizar e criar commit exclusivamente de `CONTEXTO-IA.md` na branch `feature/backup-criptografado`, preservando os demais arquivos.

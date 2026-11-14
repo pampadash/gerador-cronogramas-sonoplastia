@@ -3,10 +3,11 @@ import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { officialTemplates, type OfficialBlock } from './templates/officialTemplates.ts'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
-import { useDraftAutosave } from './storage/useDraftAutosave.ts'
+import { prepareHistoricalDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
 import { TrashPage } from './TrashPage.tsx'
 import { getSchedules, getScheduleVersions } from './storage/database.ts'
+import type { ScheduleVersionRecord } from './backup/backupSchema.ts'
 
 type Page = 'home' | 'create' | 'templates' | 'schedules' | 'trash' | 'settings'
 type TemplateId = 'saturday' | 'sunday'
@@ -116,7 +117,7 @@ function App() {
 
 const [page, setPage] = useState<Page>('home')
 const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-const [selectedTemplate, setSelectedTemplate] = useState<TemplateId | null>(null)
+
 const [sessionId, setSessionId] = useState(() => {
   const storageKey = 'sonoplastia:active-draft-session'
 
@@ -133,6 +134,22 @@ const [sessionId, setSessionId] = useState(() => {
   }
 })
 
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateId | null>(() => {
+    try {
+      const stored = sessionStorage.getItem(`sonoplastia:draft-template:${sessionId}`)
+      return stored === 'saturday' || stored === 'sunday' ? stored : null
+    } catch {
+      return null
+    }
+  })
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(`sonoplastia:draft-template:${sessionId}`, selectedTemplate ?? 'free-text')
+    } catch {
+      // A selecao continua disponivel em memoria.
+    }
+  }, [sessionId, selectedTemplate])
 
   function navigate(nextPage: Page) {
     setPage(nextPage)
@@ -159,6 +176,16 @@ function startNewSchedule() {
 function selectTemplateForNewSchedule(template: TemplateId) {
   setSelectedTemplate(template)
 }
+
+  async function handleEditHistoricalVersion(version: ScheduleVersionRecord) {
+    const { sessionId: nextSessionId, templateId } = await prepareHistoricalDraft(version)
+
+    sessionStorage.setItem(`sonoplastia:draft-template:${nextSessionId}`, templateId ?? 'free-text')
+    sessionStorage.setItem('sonoplastia:active-draft-session', nextSessionId)
+    setSelectedTemplate(templateId)
+    setSessionId(nextSessionId)
+    navigate('create')
+  }
 
   const currentPage = pageTitles[page]
   const today = new Intl.DateTimeFormat('pt-BR', {
@@ -292,7 +319,10 @@ function selectTemplateForNewSchedule(template: TemplateId) {
 )}
 
           {page === 'schedules' && (
-  <SchedulesPage onCreate={startNewSchedule} />
+  <SchedulesPage
+    onCreate={startNewSchedule}
+    onEditVersion={handleEditHistoricalVersion}
+  />
 )}
 
           {page === 'trash' && <TrashPage />}
@@ -625,7 +655,6 @@ function CreatePage({
     setActiveMode('visual')
     setCopyMessage('')
   }
-
 
   function updateBlock(id: string, value: BlockValues) {
     setValues((previous) => ({ ...previous, [id]: value }))

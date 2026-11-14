@@ -19,6 +19,7 @@ interface ScheduleListItem {
 
 interface SchedulesPageProps {
   onCreate: () => void
+  onEditVersion: (version: ScheduleVersionRecord) => Promise<void>
 }
 
 function formatDate(value: string): string {
@@ -139,7 +140,7 @@ function getVersionDescription(version: ScheduleVersionRecord): string {
   }`
 }
 
-export function SchedulesPage({ onCreate }: SchedulesPageProps) {
+export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   const [items, setItems] = useState<ScheduleListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -186,6 +187,21 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
   }
   const [deletingScheduleId, setDeletingScheduleId] = useState('')
   const [deletingVersionId, setDeletingVersionId] = useState('')
+  const [editingVersionId, setEditingVersionId] = useState('')
+  const [editError, setEditError] = useState('')
+
+  async function handleEditVersion(version: ScheduleVersionRecord) {
+    if (editingVersionId) return
+    setEditError('')
+    setEditingVersionId(version.id)
+    try {
+      await onEditVersion(version)
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : 'Não foi possível abrir esta versão.')
+    } finally {
+      setEditingVersionId('')
+    }
+  }
 
   async function handleDeleteVersion(version: ScheduleVersionRecord) {
 
@@ -467,7 +483,20 @@ export function SchedulesPage({ onCreate }: SchedulesPageProps) {
                     )}
                 </>
               )}
+              {selectedVersion && (
+                <div className="history-version-actions" style={{ marginTop: '1.5rem' }}>
+                  <button
+                    className="button button-primary"
+                    disabled={Boolean(editingVersionId) || Boolean(deletingVersionId)}
+                    onClick={() => void handleEditVersion(selectedVersion)}
+                  >
+                    {editingVersionId ? 'Abrindo rascunho…' : 'Editar esta versão em novo rascunho →'}
+                  </button>
+                  {editError && <p className="schedule-feedback-error" role="alert">{editError}</p>}
+                </div>
+              )}
             </section>
+
           </div>
         )}
 

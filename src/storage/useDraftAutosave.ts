@@ -39,6 +39,7 @@ interface DraftIdentity {
   versionId: string
   createdAt: string
   versionCreatedAt: string
+  historical?: boolean
 }
 
 interface DraftLoadState {
@@ -98,6 +99,7 @@ function readIdentity(
       versionId: candidate.versionId,
       createdAt: candidate.createdAt,
       versionCreatedAt: candidate.versionCreatedAt,
+      historical: candidate.historical === true,
     }
   } catch {
     return null
@@ -124,6 +126,39 @@ function createIdentity(): DraftIdentity {
     createdAt: now,
     versionCreatedAt: now,
   }
+}
+
+export async function prepareHistoricalDraft(version: ScheduleVersionRecord): Promise<{
+  sessionId: string
+  templateId: TemplateId | null
+}> {
+  const schedule = await getSchedule(version.scheduleId)
+  if (!schedule || schedule.deletedAt != null) {
+    throw new Error('O cronograma de origem não está disponível.')
+  }
+
+  const versions = await getScheduleVersions(schedule.id)
+  const source = versions.find((item) => item.id === version.id)
+  if (!source) throw new Error('A versão de origem não está disponível.')
+
+  let templateId: TemplateId | null = null
+  if (source.content.mode === 'visual') {
+    const id = source.content.templateId
+    if (id !== 'saturday' && id !== 'sunday') {
+      throw new Error('Este modelo ainda não pode ser editado pelo editor visual.')
+    }
+    templateId = id
+  }
+
+  const sessionId = crypto.randomUUID()
+  writeIdentity(sessionId, templateId, {
+    scheduleId: schedule.id,
+    versionId: source.id,
+    createdAt: schedule.createdAt,
+    versionCreatedAt: source.createdAt,
+    historical: true,
+  })
+  return { sessionId, templateId }
 }
 
 function createContent(
@@ -222,7 +257,7 @@ export function useDraftAutosave({
     loadState.key === loadKey &&
     loadState.identity !== null
 
-  const status = !ready ? 'loading' : saveStatus
+  const status = !ready && saveStatus !== 'error' ? 'loading' : saveStatus
 
   useEffect(() => {
     let cancelled = false
@@ -249,8 +284,14 @@ export function useDraftAutosave({
 
         if (cancelled) return
 
-        if (schedule && schedule.deletedAt === null) {
-          const versions = await getScheduleVersions(identity.scheduleId)
+        if (identity.historical && (!schedule || schedule.deletedAt != null)) {
+          throw new Error('O cronograma de origem não está disponível.')
+        }
+
+        if (schedule && schedule.deletedAt == null) {
+          const versions = await getScheduleVersions(identity.scheduleId, {
+            includeDeleted: identity.historical === true,
+          })
 
           if (cancelled) return
 
@@ -260,10 +301,14 @@ export function useDraftAutosave({
 
           if (
             candidate &&
-            isCompatibleVersion(candidate, templateId)
+            (isCompatibleVersion(candidate, templateId) ||
+              (identity.historical && candidate.content.mode === 'free-text'))
           ) {
             baselineVersion = candidate
           } else {
+            if (identity.historical) {
+              throw new Error('A versão vinculada ao rascunho não está disponível.')
+            }
             identity = createIdentity()
             writeIdentity(sessionId, templateId, identity)
           }
@@ -329,12 +374,14 @@ export function useDraftAutosave({
         setLoadState({ key: loadKey, identity })
         setSaveStatus('waiting')
         setVersionMessage('')
-      } catch {
+      } catch (error) {
         if (cancelled) return
 
         setSaveStatus('error')
         setVersionMessage(
-          'Não foi possível carregar o rascunho. Nenhuma versão nova foi criada.',
+          error instanceof Error
+            ? `Não foi possível carregar o rascunho: ${error.message}`
+            : 'Não foi possível carregar o rascunho. Nenhuma versão nova foi criada.',
         )
       }
     }
@@ -577,6 +624,9 @@ export function useDraftAutosave({
         const existingSchedule = await getSchedule(targetIdentity.scheduleId)
 
         if (!existingSchedule) {
+          if (targetIdentity.historical) {
+            throw new Error('O cronograma de origem não está mais disponível.')
+          }
           const schedule: ScheduleRecord = {
             id: targetIdentity.scheduleId,
             name: `Cronograma ${currentDate}`,
