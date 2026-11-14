@@ -753,7 +753,7 @@ test('exclui somente o rascunho editável solicitado', async () => {
   assert.deepEqual(await getEditableDraft(second.id), second)
 })
 
-test('migra o banco da versão 2 para a 5 sem perder registros e remove campos legados', async () => {
+test('migra o banco da versão 2 para a 6 sem perder registros e remove campos legados', async () => {
   const legacySchedule = createSchedule()
   const expectedVersion = createVersion()
   const legacyVersion = {
@@ -784,6 +784,7 @@ test('migra o banco da versão 2 para a 5 sem perder registros e remove campos l
         values: { conductor: 'Responsável inicial' },
         removedBlockIds: [],
         templateSnapshot: legacyOfficialSnapshot('saturday'),
+        freeTextBlocks: [],
       },
       freeText: null,
     },
@@ -857,7 +858,7 @@ test('migra o banco da versão 2 para a 5 sem perder registros e remove campos l
 
   const migratedDatabase = await openAppDatabase()
 
-  assert.equal(migratedDatabase.version, 5)
+  assert.equal(migratedDatabase.version, 6)
   assert.equal(migratedDatabase.objectStoreNames.contains('drafts'), true)
   assert.equal(
     migratedDatabase
@@ -914,7 +915,7 @@ test('mantém snapshots de versões e rascunhos após atualização do modelo pe
   assert.deepEqual((await getScheduleVersions(schedule.id))[0].content, stored.content)
 })
 
-test('migra v4 para v5 sem substituir modelo personalizado legado por definição atual', async () => {
+test('migra v4 para v6 sem substituir modelo personalizado legado por definição atual', async () => {
   const schedule = createSchedule()
   const official = createVersion()
   if (official.content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
@@ -951,7 +952,7 @@ test('migra v4 para v5 sem substituir modelo personalizado legado por definiçã
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error)
   })
-  assert.equal((await openAppDatabase()).version, 5)
+  assert.equal((await openAppDatabase()).version, 6)
   const versions = await getScheduleVersions(schedule.id)
   const migratedOfficial = versions.find(v => v.id === official.id)?.content
   const migratedCustom = versions.find(v => v.id === custom.id)?.content
@@ -985,4 +986,46 @@ test('gestão de modelos cria, edita e exclui sem sobrescrever conflitos ou cron
   assert.equal(await getCustomTemplate(edited.id), undefined)
   assert.deepEqual((await getScheduleVersions(schedule.id))[0], version)
   await assert.rejects(deleteManagedCustomTemplate('saturday', original.updatedAt), /protegidos/)
+})
+
+test('persiste fragmentos literais em rascunhos e versões sem sobrescrever original', async () => {
+  const schedule = createSchedule()
+  const original = createVersion({ content: { mode: 'free-text', text: 'Hino: A - 1\r\n  Observação  \r\n' }, sourceTemplateId: null })
+  await saveDraft(schedule, original)
+  const visual = createVersion({ id: 'converted-version', createdAt: '2026-10-22T13:00:00.000Z' })
+  if (visual.content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
+  visual.content.freeTextBlocks = ['  Observação  \r\n', '', '★']
+  await createScheduleVersion(schedule.id, visual)
+  const draft = createEditableDraft({ contents: { visual: visual.content, freeText: original.content.mode === 'free-text' ? original.content : null } })
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  await saveEditableDraft(draft)
+  await closeAppDatabase()
+  assert.deepEqual((await getScheduleVersions(schedule.id)).find(v=>v.id===original.id)?.content, original.content)
+  assert.deepEqual((await getScheduleVersions(schedule.id)).find(v=>v.id===visual.id)?.content, visual.content)
+  assert.deepEqual((await getEditableDraft(draft.id))?.contents, draft.contents)
+})
+test('migra v5 para v6 acrescentando lista vazia sem perder o snapshot ou texto', async () => {
+  const schedule = createSchedule(), version = createVersion(), draft = createEditableDraft()
+  if (version.content.mode !== 'visual' || !draft.contents.visual) throw new Error('Conteúdo visual esperado')
+  delete version.content.freeTextBlocks; delete draft.contents.visual.freeTextBlocks
+  draft.contents.freeText = { mode: 'free-text', text: 'Original\r\n  ' }
+  const old = await new Promise<IDBDatabase>((resolve,reject) => {
+    const req = indexedDB.open(DATABASE_NAME,5)
+    req.onupgradeneeded = () => {
+      const db = req.result
+      const schedules = db.createObjectStore('schedules',{keyPath:'id'}); schedules.createIndex('updatedAt','updatedAt'); schedules.createIndex('deletedAt','deletedAt')
+      const versions = db.createObjectStore('versions',{keyPath:'id'}); versions.createIndex('scheduleId','scheduleId'); versions.createIndex('createdAt','createdAt')
+      const drafts = db.createObjectStore('drafts',{keyPath:'id'}); drafts.createIndex('templateId','templateId'); drafts.createIndex('updatedAt','updatedAt')
+      db.createObjectStore('customTemplates',{keyPath:'id'}).createIndex('updatedAt','updatedAt')
+    }
+    req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error)
+  })
+  await new Promise<void>((resolve,reject) => {
+    const tx = old.transaction(['schedules','versions','drafts'],'readwrite')
+    tx.objectStore('schedules').put(schedule); tx.objectStore('versions').put(version); tx.objectStore('drafts').put(draft)
+    tx.oncomplete = () => { old.close(); resolve() }; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error)
+  })
+  assert.equal((await openAppDatabase()).version,6)
+  assert.deepEqual((await getScheduleVersions(schedule.id))[0].content, {...version.content, freeTextBlocks: []})
+  assert.deepEqual((await getEditableDraft(draft.id))?.contents, {...draft.contents, visual: {...draft.contents.visual, freeTextBlocks: []}})
 })

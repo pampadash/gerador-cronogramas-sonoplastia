@@ -409,3 +409,11 @@ test('omite e restaura Momentos Prévios 2 e hinos do culto sem alterar valores 
   assert.equal(formatWhatsAppSchedule({ ...options, template: legacy }), normal)
   assert.ok(formatWhatsAppSchedule({ ...options, template: legacy, removedBlockIds: ['pre-moments-2'] }).includes('Hinos Congregacionais (Culto)'))
 })
+
+test('anexa blocos de texto livre literalmente e mantém a saída legada sem fragmentos', () => {
+  const template = officialTemplates.saturday
+  const base = formatWhatsAppSchedule({ template, date: '2026-11-14' })
+  const fragments = ['  nota\r\n★  ', 'segunda linha  \n']
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-14', freeTextBlocks: [] }), base)
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-14', freeTextBlocks: fragments }), `${base}\n\n${fragments.join('\n\n')}`)
+})

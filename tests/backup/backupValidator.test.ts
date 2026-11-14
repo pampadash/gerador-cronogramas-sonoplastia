@@ -36,6 +36,7 @@ function makeBackup() {
           templateId: 'saturday',
           values: { hymn: 'Hino de exemplo' },
           removedBlockIds: [],
+          freeTextBlocks: [] as string[],
           templateSnapshot: legacyOfficialSnapshot('saturday'),
         },
         sourceTemplateId: 'saturday',
@@ -180,7 +181,7 @@ test('accepts schema 2 without legacy version fields', () => {
   delete (backup.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
   const result = validateBackupDocument(backup)
 
-  assert.equal(result.schemaVersion, 3)
+  assert.equal(result.schemaVersion, 4)
   assert.ok(result.versions[0].content.mode === 'visual' && result.versions[0].content.templateSnapshot)
   assert.equal('status' in result.versions[0], false)
   assert.equal('finalizedAt' in result.versions[0], false)
@@ -196,7 +197,7 @@ test('accepts schema 1 and normalizes legacy version fields', () => {
 
   const result = validateBackupDocument(backup)
 
-  assert.equal(result.schemaVersion, 3)
+  assert.equal(result.schemaVersion, 4)
   assert.equal('status' in result.versions[0], false)
   assert.equal('finalizedAt' in result.versions[0], false)
 })
@@ -304,7 +305,7 @@ test('returns validated content without retaining unrelated properties', () => {
   assert.equal('unexpected' in result.schedules[0], false)
 })
 
-test('preserves historical snapshot through schema 3 validation and JSON round-trip', () => {
+test('preserves historical snapshot through schema 4 validation and JSON round-trip', () => {
   const backup = makeBackup()
   const snapshot = backup.versions[0].content.templateSnapshot!
   snapshot.blocks[0].title = 'Título histórico'
@@ -317,7 +318,7 @@ test('preserves historical snapshot through schema 3 validation and JSON round-t
   assert.equal(content.templateSnapshot?.blocks[0].title, 'Título histórico')
 })
 
-test('rejects schema 3 missing snapshot, mismatched ID and invalid formatting', () => {
+test('rejects schema 4 missing snapshot, mismatched ID and invalid formatting', () => {
   const missing = makeBackup()
   delete (missing.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
   expectValidationError(missing, 'INVALID_FIELD')
@@ -343,4 +344,27 @@ test('preserves unresolved legacy custom references without substituting the lat
   assert.equal(content.templateSnapshot, null)
   assert.deepEqual(content.values, legacy.content.values)
   assert.deepEqual(validateBackupDocument(result), result)
+})
+
+test('normalizes schema 3 fragments and preserves schema 4 literal blocks on round-trip', () => {
+  const legacy = makeBackup()
+  ;(legacy as { schemaVersion: number }).schemaVersion = 3
+  delete (legacy.versions[0].content as { freeTextBlocks?: unknown }).freeTextBlocks
+  const result = validateBackupDocument(legacy)
+  assert.equal(result.schemaVersion, 4)
+  assert.deepEqual(result.versions[0].content.mode === 'visual' && result.versions[0].content.freeTextBlocks, [])
+  const backup = makeBackup()
+  backup.versions[0].content.freeTextBlocks = ['  nota\r\n★  ', '', '  ']
+  const checked = validateBackupDocument(JSON.parse(JSON.stringify(backup)))
+  assert.deepEqual(checked.versions[0].content.mode === 'visual' && checked.versions[0].content.freeTextBlocks, backup.versions[0].content.freeTextBlocks)
+  assert.deepEqual(validateBackupDocument(checked), checked)
+})
+test('rejects missing or non-string fragment arrays in schema 4 and missing snapshots in schema 3', () => {
+  const missing = makeBackup(); delete (missing.versions[0].content as { freeTextBlocks?: unknown }).freeTextBlocks
+  expectValidationError(missing, 'INVALID_FIELD')
+  const bad = makeBackup(); bad.versions[0].content.freeTextBlocks = [7] as never
+  expectValidationError(bad, 'INVALID_FIELD')
+  const legacy = makeBackup(); (legacy as { schemaVersion: number }).schemaVersion = 3
+  delete (legacy.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
+  expectValidationError(legacy, 'INVALID_FIELD')
 })

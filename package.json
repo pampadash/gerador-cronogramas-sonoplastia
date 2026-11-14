@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test ./tests/backup/crypto.test.ts ./tests/backup/backupValidator.test.ts ./tests/templates/officialTemplates.test.ts ./tests/formatter/whatsappFormatter.test.ts ./tests/validation/videoUrl.test.ts ./tests/storage/database.test.ts"
+    "test": "node --test ./tests/backup/crypto.test.ts ./tests/backup/backupValidator.test.ts ./tests/templates/officialTemplates.test.ts ./tests/formatter/whatsappFormatter.test.ts ./tests/validation/videoUrl.test.ts ./tests/storage/database.test.ts ./tests/conversion/textConversion.test.ts ./tests/validation/scheduleReview.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

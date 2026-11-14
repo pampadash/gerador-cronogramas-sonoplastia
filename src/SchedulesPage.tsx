@@ -463,6 +463,9 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
                     </dl>
                   )}
 
+                  {selectedVersion.content.mode === 'visual' && Boolean(selectedVersion.content.freeTextBlocks?.length) && (
+                    <section><h3>Blocos de texto livre</h3>{selectedVersion.content.freeTextBlocks?.map((fragment, index) => <pre className="history-free-text" key={index}>{fragment}</pre>)}</section>
+                  )}
                   {selectedVersion.content.mode === 'visual' &&
                     selectedVersion.content.removedBlockIds.length > 0 && (
                       <p className="history-removed-note">

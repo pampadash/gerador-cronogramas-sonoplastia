@@ -720,5 +720,9 @@ export function normalizeVisualSnapshot(content: VisualContent, allowUnresolved 
   if (!snapshot && (!allowUnresolved || content.templateId === 'saturday' || content.templateId === 'sunday')) {
     throw new Error(`Modelo histórico não resolvido: ${content.templateId}.`)
   }
-  return { ...content, templateSnapshot: snapshot }
+  const fragments: unknown = content.freeTextBlocks
+  if (fragments !== undefined && (!Array.isArray(fragments) || Array.from(fragments).some(value => typeof value !== 'string'))) {
+    throw new Error('Blocos de texto livre inválidos.')
+  }
+  return { ...content, templateSnapshot: snapshot, freeTextBlocks: fragments === undefined ? [] : Array.from(fragments as string[]) }
 }

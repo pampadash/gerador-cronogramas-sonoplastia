@@ -8,7 +8,7 @@ import { normalizeVisualSnapshot } from '../templates/templateSnapshot.ts'
 import { isCustomTemplateId, readCustomTemplateDefinition } from '../templates/customTemplates.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
-const DATABASE_VERSION = 5
+const DATABASE_VERSION = 6
 const MAX_ACTIVE_SCHEDULES = 10
 const MAX_ACTIVE_VERSIONS_PER_SCHEDULE = 10
 

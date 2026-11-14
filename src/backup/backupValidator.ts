@@ -232,8 +232,15 @@ function validateContent(value: unknown, path: string, schemaVersion: number): S
       values: requireStringRecord(record.values, `${path}.values`),
       removedBlockIds: requireStringArray(record.removedBlockIds, `${path}.removedBlockIds`),
     }
-    if (schemaVersion === BACKUP_SCHEMA_VERSION && record.templateSnapshot === undefined) {
+    if (schemaVersion >= 3 && record.templateSnapshot === undefined) {
       fail('INVALID_FIELD', `${path}.templateSnapshot`, 'Snapshot ausente no schema 3.')
+    }
+    if (schemaVersion >= 4 && record.freeTextBlocks === undefined) {
+      fail('INVALID_FIELD', `${path}.freeTextBlocks`, 'Blocos de texto livre ausentes no schema 4.')
+    }
+    if (record.freeTextBlocks !== undefined) {
+      if (!Array.isArray(record.freeTextBlocks)) fail('INVALID_FIELD', `${path}.freeTextBlocks`, 'Esperado um array de textos.')
+      content.freeTextBlocks = Array.from(record.freeTextBlocks, (item, index) => requireString(item, `${path}.freeTextBlocks[${index}]`, { allowEmpty: true }))
     }
     try {
       if (record.templateSnapshot !== undefined) {
@@ -401,11 +408,11 @@ export function validateBackupDocument(value: unknown): BackupDocument {
 
   const schemaVersion = document.schemaVersion
 
-  if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
+  if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
     fail(
       'UNSUPPORTED_VERSION',
       '$.schemaVersion',
-      `Versão não suportada. Versões aceitas: 1, 2 e ${BACKUP_SCHEMA_VERSION}.`,
+      `Versão não suportada. Versões aceitas: 1, 2, 3 e ${BACKUP_SCHEMA_VERSION}.`,
     )
   }
 

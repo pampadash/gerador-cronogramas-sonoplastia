@@ -40,6 +40,8 @@ export type FormatScheduleOptions = {
   values?: Record<string, BlockValues>
   /** IDs de blocos opcionais removidos desta cópia. */
   removedBlockIds?: string[]
+  /** Texto literal; não passar pelo trim ou pela formatação de campos. */
+  freeTextBlocks?: readonly string[]
 }
 
 const EMPTY_VALUE = 'indefinido'
@@ -257,5 +259,6 @@ export function formatWhatsAppSchedule(options: FormatScheduleOptions): string {
     }
     if (section.length > 0) output.push(section.join('\n'))
   }
-  return output.join('\n\n').trim()
+  const structured = output.join('\n\n').trim()
+  return options.freeTextBlocks?.length ? `${structured}\n\n${options.freeTextBlocks.join('\n\n')}` : structured
 }

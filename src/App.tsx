@@ -5,6 +5,9 @@ import { getOfficialTemplate, type OfficialBlock } from './templates/officialTem
 import { expandRemovedBlockIds, type TemplateDefinition } from './templates/templateDefinition.ts'
 import { blockFields, readCustomTemplateDefinition } from './templates/customTemplates.ts'
 import { TemplatesPage } from './TemplatesPage.tsx'
+import { ConversionReview, VersionReview } from './EditorReview.tsx'
+import { recognizeText, planConversion, type ConflictChoice, type ConversionResult } from './conversion/textConversion.ts'
+import { reviewSchedule } from './validation/scheduleReview.ts'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
 import { prepareHistoricalDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
@@ -628,6 +631,7 @@ function CreatePage({
   })
     const [values, setValues] = useState<Record<string, BlockValues>>({})
   const [removedBlockIds, setRemovedBlockIds] = useState<string[]>([])
+  const [freeTextBlocks, setFreeTextBlocks] = useState<string[]>([])
   const [freeText, setFreeText] = useState('')
   const [activeMode, setActiveMode] = useState<'visual' | 'free-text'>(
     selectedTemplate ? 'visual' : 'free-text',
@@ -635,6 +639,11 @@ function CreatePage({
   const [copyMessage, setCopyMessage] = useState('')
   const [dateError, setDateError] = useState('')
   const [templateError, setTemplateError] = useState('')
+  const [conversion, setConversion] = useState<ConversionResult | null>(null)
+  const [choices, setChoices] = useState<Record<string, ConflictChoice>>({})
+  const [saveReviewOpen, setSaveReviewOpen] = useState(false)
+  const [reviewBusy, setReviewBusy] = useState(false)
+  const [reviewError, setReviewError] = useState('')
 
   const autosave = useDraftAutosave({
     templateId: selectedTemplate,
@@ -642,12 +651,14 @@ function CreatePage({
     date,
     values,
     removedBlockIds,
+    freeTextBlocks,
     freeText,
     activeMode,
     onRestore: (draft) => {
       setDate(draft.date)
       setValues(draft.values as Record<string, BlockValues>)
       setRemovedBlockIds(draft.removedBlockIds)
+      setFreeTextBlocks(draft.freeTextBlocks)
       setFreeText(draft.freeText)
       setActiveMode(draft.activeMode)
       setCopyMessage('')
@@ -716,6 +727,7 @@ function CreatePage({
 
   if (activeMode === 'free-text') {
     preview = freeText
+    try { formatWhatsAppSchedule({ template: { id: 'free-text', name: 'Texto livre', blocks: [] }, date }) } catch { previewError = 'Informe uma data válida para salvar a versão.' }
   } else if (template && date) {
     try {
       preview = formatWhatsAppSchedule({
@@ -723,6 +735,7 @@ function CreatePage({
         date,
         values,
         removedBlockIds,
+        freeTextBlocks,
       })
     } catch (error) {
       previewError = error instanceof Error
@@ -735,8 +748,42 @@ function CreatePage({
     previewError = 'Informe a data da programação.'
   }
 
+  const conversionPlan = conversion && template ? planConversion(conversion, template, values, removedBlockIds, freeTextBlocks, choices) : null
+  const conversionDate = conversion?.date ?? date
+  let conversionPreview = ''
+  if (conversionPlan && conversion?.status !== 'none' && template) {
+    try { conversionPreview = formatWhatsAppSchedule({ template, date: conversionDate, values: conversionPlan.values, removedBlockIds, freeTextBlocks: conversionPlan.freeTextBlocks }) } catch { /* não confirmar data inválida */ }
+  }
+  const issues = activeMode === 'visual' && template ? reviewSchedule(template, values, removedBlockIds) : []
+  function openConversion() {
+    if (!template || !freeText.trim() || autosave.versioning) return
+    setReviewError(''); setChoices({}); setConversion(recognizeText(freeText, template))
+  }
+  async function confirmConversion() {
+    if (!conversion || conversion.status === 'none' || !conversionPlan || conversionPlan.unresolved || !conversionPreview || reviewBusy || autosave.versioning || activeMode !== 'free-text' || freeText !== conversion.source) return
+    setReviewBusy(true); setReviewError('')
+    try {
+      const saved = await autosave.saveNewVersion({ date: conversionDate, values: conversionPlan.values, freeTextBlocks: conversionPlan.freeTextBlocks })
+      if (!saved) { setReviewError('A gravação necessária não foi concluída. A conversão não foi aplicada; o texto livre foi mantido. Confira o histórico antes de tentar novamente.'); return }
+      setDate(conversionDate)
+      setValues(conversionPlan.values)
+      setFreeTextBlocks(conversionPlan.freeTextBlocks)
+      setActiveMode('visual')
+      setConversion(null)
+      setCopyMessage('Original preservado no histórico. Revise o rascunho visual antes de salvar sua versão.')
+    } finally { setReviewBusy(false) }
+  }
+  async function confirmVersion() {
+    if (reviewBusy || autosave.versioning || previewError || issues.some(issue => issue.severity === 'error') || !preview.trim()) return
+    setReviewBusy(true); setReviewError('')
+    try {
+      if (await autosave.saveNewVersion()) setSaveReviewOpen(false)
+      else setReviewError('Não foi possível confirmar a gravação. O rascunho foi mantido.')
+    } finally { setReviewBusy(false) }
+  }
+
   async function copySchedule() {
-    if (!preview || previewError) {
+    if (!preview || (activeMode === 'visual' && previewError)) {
       setCopyMessage('Corrija a data antes de copiar.')
       return
     }
@@ -1104,6 +1151,15 @@ function CreatePage({
               <section className="editor-block-list" aria-label="Blocos do cronograma">
                 {template.blocks.map(renderBlock)}
               </section>
+              <section className="editor-panel">
+                <h3>Blocos de texto livre</h3>
+                <p>Trechos literais aparecem após os blocos do modelo e são preservados no histórico.</p>
+                {freeTextBlocks.map((fragment, index) => <div className="editor-review-fragment" key={index}>
+                  <label className="editor-field"><span>Trecho {index + 1}</span><textarea rows={4} value={fragment} onChange={event => setFreeTextBlocks(previous => previous.map((item,i) => i === index ? event.target.value : item))} /></label>
+                  <button type="button" className="text-button" onClick={() => { if (window.confirm('Remover este trecho desta cópia? As versões já salvas não serão alteradas.')) setFreeTextBlocks(previous => previous.filter((_,i) => i !== index)) }}>Remover trecho</button>
+                </div>)}
+                <button type="button" className="button button-outline" onClick={() => setFreeTextBlocks(previous => [...previous, ''])}>+ Adicionar trecho literal</button>
+              </section>
             </>
           ) : (
             <div className="implementation-notice">
@@ -1127,6 +1183,7 @@ function CreatePage({
             </div>
           </div>
 
+          <label className="editor-field editor-date-field"><span>Data da programação</span><input type="date" value={date} disabled={autosave.versioning || autosave.status === 'loading'} onChange={event => setDate(event.target.value)} /></label>
           <label className="editor-field">
             <span>Conteúdo do cronograma</span>
             <textarea
@@ -1141,9 +1198,15 @@ function CreatePage({
               spellCheck={false}
             />
           </label>
+          <div className="preview-actions">
+            {template ? <button type="button" className="button button-outline" disabled={!freeText.trim() || autosave.versioning || autosave.status === 'loading'} onClick={openConversion}>Revisar conversão para {template.name}</button> : <button type="button" className="button button-outline" disabled={autosave.versioning || autosave.status === 'loading'} onClick={() => setActiveMode('visual')}>Selecionar modelo para conversão</button>}
+          </div>
+          {!template && <p>Escolha um modelo no editor visual e volte ao texto livre para reconhecer os campos. Seu texto será preservado.</p>}
         </section>
       )}
 
+      {conversion && conversionPlan && <ConversionReview result={conversion} plan={conversionPlan} choices={choices} onChoice={(id, choice) => setChoices(previous => ({ ...previous, [id]: choice }))} date={conversionDate} preview={conversionPreview} busy={reviewBusy || autosave.versioning} error={reviewError ? `${reviewError} ${autosave.versionMessage}` : ''} onCancel={() => setConversion(null)} onConfirm={() => void confirmConversion()} />}
+      {saveReviewOpen && <VersionReview preview={preview} date={date} issues={issues} busy={reviewBusy || autosave.versioning} error={reviewError ? `${reviewError} ${autosave.versionMessage}` : ''} onCancel={() => setSaveReviewOpen(false)} onConfirm={() => void confirmVersion()} />}
       <section className="preview-panel">
         <div className="editor-panel-heading">
           <div>
@@ -1163,13 +1226,13 @@ function CreatePage({
 
             <button
               className="button button-outline version-save-button"
-              onClick={() => void autosave.saveNewVersion()}
+              onClick={() => { setReviewError(''); setSaveReviewOpen(true) }}
               disabled={
                 autosave.status === 'loading' ||
                 autosave.status === 'saving' ||
                 autosave.versioning ||
                 !preview.trim() ||
-                Boolean(activeMode === 'visual' && previewError)
+                Boolean(previewError)
               }
             >
               Salvar nova versão
@@ -1177,6 +1240,7 @@ function CreatePage({
           </div>
         </div>
 
+        {activeMode === 'free-text' && previewError && <p className="editor-error">{previewError}</p>}
         {activeMode === 'visual' && previewError ? (
           <p className="editor-error">{previewError}</p>
         ) : (

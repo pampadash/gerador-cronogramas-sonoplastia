@@ -145,6 +145,16 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Evidências:** 128 testes aprovados, build e lint após correção de tipagem rev2, cinco cenários MAN-15-O a S aprovados sem observações. Ver `docs/TESTES.md`.
 - **Limites:** sem nova migração, sem mudança da v1.20, do schema 3, do envelope ou das dependências. Validação integral de registros no fluxo de importação, conversão revisável, revisão antes de salvar e regressões adicionais permanecem pendentes. Não autoriza publicação.
 
+## Registro de implementação — conversão revisável e revisão de versões (DEC-008)
+
+- **Data:** 2026-11-14; 014/014-rev2, tarefas 03.07/03.08; consolidação 015 autorizada.
+- **Motivo:** atender às seções 6 e 8.2 da v1.20, sem descartar o original nem sobrescrever valores silenciosamente. Reconhecimento local conservador por definição; não usar serviço externo ou código arbitrário.
+- **Conversão:** apresentar original e resultado, classificação e conflitos; exigir confirmação explícita. Preservar trechos não reconhecidos/recusados como `freeTextBlocks`, em ordem relativa após a estrutura visual. Manter original integral como versão independente antes de persistir o rascunho visual. Reconhecimento insuficiente mantém texto livre; cancelamento não cria versão. Verificar espaço no histórico e não declarar conversão concluída sem persistência confirmada.
+- **Revisão:** destacar campos obrigatórios vazios, links e limites; distinguir avisos de bloqueios; permitir voltar a editar antes de confirmar nova versão. Autosave não cria versões por si só.
+- **Persistência:** IndexedDB v6, schema 4, legados 1/2/3 aceitos; fragmentos normalizados para lista vazia quando ausentes nos legados, snapshots preservados; quatro armazenamentos, sem alteração do envelope, criptografia ou dependências.
+- **Evidências:** 145 testes, build/lint aprovados após rev2; MAN-16-T a Y (37 verificações previstas) aprovados sem observações, dados fictícios e ambiente isolado. Ver `docs/TESTES.md`.
+- **Limites:** não garante reconhecer texto arbitrário; não valida migração dos dados reais nem toda a integração, backup, compatibilidade ou PWA. Não altera v1.20 nem autoriza deploy; regressões gerais e avaliação da v1.21 seguem pendentes.
+
 ## Pendências abertas
 
 1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.

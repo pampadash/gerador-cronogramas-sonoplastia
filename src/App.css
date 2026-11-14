@@ -2274,3 +2274,14 @@
 .managed-template-block details { margin-top: 12px; }
 .managed-template-block summary { cursor: pointer; margin-bottom: 8px; }
 .managed-template-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Solicitação 014: revisão funcional, acabamento posterior. */
+.editor-review-dialog { width: min(960px, calc(100% - 2rem)); max-height: 90vh; overflow: auto; border: 0; border-radius: 12px; padding: 0; color: inherit; }
+.editor-review-dialog::backdrop { background: rgba(15, 23, 42, .55); }
+.editor-review-content { margin: 0; display: grid; gap: 1rem; }
+.editor-review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.editor-review-grid pre, .editor-review-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22rem; overflow: auto; }
+.editor-review-conflict { margin: .75rem 0; padding: .75rem; border: 1px solid #94a3b8; border-radius: 8px; min-width: 0; }
+.editor-review-warning { color: #9a5700; }
+.editor-review-fragment { display: grid; gap: .5rem; margin: .75rem 0; }
+@media (max-width: 700px) { .editor-review-grid { grid-template-columns: 1fr; } }

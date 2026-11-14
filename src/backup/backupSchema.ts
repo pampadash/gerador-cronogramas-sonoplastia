@@ -2,7 +2,7 @@
 
 export const BACKUP_FORMAT = 'gerador-cronogramas-sonoplastia' as const
 export const BACKUP_FORMAT_VERSION = 1 as const
-export const BACKUP_SCHEMA_VERSION = 3 as const
+export const BACKUP_SCHEMA_VERSION = 4 as const
 
 export type ScheduleContent =
   | {
@@ -10,6 +10,8 @@ export type ScheduleContent =
       templateId: string
       values: Record<string, unknown>
       removedBlockIds: string[]
+      /** Fragmentos literais independentes, acrescentados depois da estrutura visual. */
+      freeTextBlocks?: string[]
       /** Ausente apenas em entradas legadas; null indica definição histórica não resolvida. */
       templateSnapshot?: TemplateDefinition | null
     }
