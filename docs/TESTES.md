@@ -8,6 +8,7 @@
 - **Cobertura automatizada atual:** 100 testes definidos nas seis suítes configuradas. Em 2026-11-13, 100 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
+- **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
@@ -30,11 +31,11 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-04  | Mensagem musical                | Música e responsável juntos ou isolados, link isolado, campos vazios, Regência e Cantor(a) do Dia.                                           | Parcial                                          |
 | T-05  | Anúncios                        | Tipos de apresentação, nome vazio, lista sem itens e lista extensa.                                                                          | Parcial                                          |
 | T-06  | Modelos oficiais                | Ordem dos blocos, valores protegidos, campos e regras estruturais.                                                                           | Parcial                                          |
-| T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Parcial (MAN-08, 2026-11-13)                    |
+| T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Parcial (MAN-08 e MAN-12) |
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Não testado                                      |
 | T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Não testado                                      |
-| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08, 2026-11-13)                    |
-| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08, 2026-11-13)                    |
+| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08 e MAN-12) |
+| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08 e MAN-12) |
 | T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Não testado                                      |
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
@@ -241,3 +242,26 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 | MAN-08-B05 | Salvar nova versão e confirmar original intacto no mesmo cronograma. | Aprovado |
 
 Total: 15 verificações aprovadas em dois cenários. Nenhuma falha relatada pelo usuário. A cobertura de texto livre é limitada ao conteúdo de teste; não comprova todos os espaços, símbolos e quebras de linha. Continuam pendentes os testes integrados de mudança de data, troca de modelo, limites, conflitos, falhas de armazenamento e recuperação em diferentes navegadores. A suíte automatizada existente não cobre integralmente a integração do hook React com a interface. Não atribuir aprovação integral às etapas T-07, T-10 ou T-11.
+
+## Validação manual e automatizada — preservação dos modos (2026-11-13)
+
+**Solicitação 004 / E01 / tarefa 03.03 / MAN-12.** Base: `4868c23`, com alterações locais em `src/App.tsx` e `src/storage/useDraftAutosave.ts` (144 inserções, 17 remoções). Ambiente: PowerShell/Windows, Vite, dados fictícios; navegador e versão não confirmados. Evidência: saída do terminal e relato do usuário.
+
+Diagnóstico anterior à correção: teste C, passo 6, reprovado (texto livre desapareceu completamente da interface após selecionar sábado); teste D, sete passos aprovados, inclusive recarga. Não foi comprovada exclusão física no IndexedDB.
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run build` | Aprovado; Vite 8.3.4, 924 ms |
+| `npm test` | 100 aprovados, zero falhas, ignorados ou cancelados; 11127,1729 ms |
+| `npm run lint` | Sem erros reportados |
+| `git diff --check` | Sem erros reportados; aviso LF/CRLF |
+
+| ID | Cenário executado após a correção | Resultado relatado |
+| --- | --- | --- |
+| MAN-12-C | Selecionar sábado a partir de texto livre sem modelo; retornar e conferir texto com símbolos e linhas em branco. | Aprovado |
+| MAN-12-D | Preencher modelo visual, alternar para texto livre, retornar aos dois modos e recarregar. | Aprovado |
+| MAN-12-E | Selecionar domingo antes da confirmação do autosave e recuperar texto livre. | Aprovado |
+| MAN-12-F | Salvar sábado e domingo na mesma data; recuperar campos e históricos separados. | Aprovado |
+| MAN-12-G | Abrir versão histórica em texto livre, selecionar modelo, preservar texto e salvar nova versão visual no mesmo cronograma sem mudar data. | Aprovado |
+
+Cinco cenários aprovados; nenhuma observação adicional relatada. Permanecem pendentes testes de mudança de data após seleção inicial, conflitos entre sessões, falhas de armazenamento e limites integrados, além de cobertura automatizada direta da integração React. A aprovação não implica conversão automática nem validação integral das etapas T-07, T-10 e T-11.

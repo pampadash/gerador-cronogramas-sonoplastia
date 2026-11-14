@@ -173,7 +173,12 @@ function startNewSchedule() {
   navigate('create')
 }
 
-function selectTemplateForNewSchedule(template: TemplateId) {
+function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: string) {
+  if (nextSessionId) {
+    sessionStorage.setItem(`sonoplastia:draft-template:${nextSessionId}`, template)
+    sessionStorage.setItem('sonoplastia:active-draft-session', nextSessionId)
+    setSessionId(nextSessionId)
+  }
   setSelectedTemplate(template)
 }
 
@@ -610,7 +615,7 @@ function CreatePage({
 }: {
   selectedTemplate: TemplateId | null
   sessionId: string
-  onSelect: (template: TemplateId) => void
+  onSelect: (template: TemplateId, nextSessionId?: string) => void
 }) {
 
   const [date, setDate] = useState(() => {
@@ -628,6 +633,7 @@ function CreatePage({
   )
   const [copyMessage, setCopyMessage] = useState('')
   const [dateError, setDateError] = useState('')
+  const [templateError, setTemplateError] = useState('')
 
   const autosave = useDraftAutosave({
     templateId: selectedTemplate,
@@ -650,7 +656,23 @@ function CreatePage({
 
   const template = selectedTemplate ? officialTemplates[selectedTemplate] : null
 
-  function selectTemplate(id: TemplateId) {
+  async function selectTemplate(id: TemplateId) {
+    if (autosave.versioning) return
+    setTemplateError('')
+
+    if (!selectedTemplate) {
+      const nextSessionId = await autosave.prepareInitialTemplate(id)
+      if (!nextSessionId) return
+      try {
+        onSelect(id, nextSessionId)
+      } catch (error) {
+        setTemplateError(error instanceof Error
+          ? `Não foi possível ativar o modelo: ${error.message}`
+          : 'Não foi possível ativar o modelo. O rascunho original foi preservado.')
+      }
+      return
+    }
+
     onSelect(id)
     setActiveMode('visual')
     setCopyMessage('')
@@ -971,6 +993,7 @@ function CreatePage({
           <button
             className={`button ${activeMode === 'visual' ? 'button-primary' : 'button-outline'}`}
             onClick={() => setActiveMode('visual')}
+            disabled={autosave.versioning || autosave.status === 'loading'}
             aria-pressed={activeMode === 'visual'}
           >
             Editor visual
@@ -979,11 +1002,13 @@ function CreatePage({
           <button
             className={`button ${activeMode === 'free-text' ? 'button-primary' : 'button-outline'}`}
             onClick={() => setActiveMode('free-text')}
+            disabled={autosave.versioning || autosave.status === 'loading'}
             aria-pressed={activeMode === 'free-text'}
           >
             Texto livre
           </button>
         </div>
+        {templateError && <p className="editor-error" role="alert">{templateError}</p>}
       </section>
       {activeMode === 'visual' && (
         <>
@@ -1003,7 +1028,8 @@ function CreatePage({
               description="Estrutura prevista para Escola Sabatina e culto divino."
               schedule="Escola Sabatina + Culto"
               blocks={22}
-              onSelect={selectTemplate}
+              disabled={autosave.versioning || autosave.status === 'loading'}
+              onSelect={(id) => void selectTemplate(id)}
             />
             <TemplateCard
               id="sunday"
@@ -1012,7 +1038,8 @@ function CreatePage({
               description="Estrutura prevista para a programação de domingo."
               schedule="Culto"
               blocks={13}
-              onSelect={selectTemplate}
+              disabled={autosave.versioning || autosave.status === 'loading'}
+              onSelect={(id) => void selectTemplate(id)}
             />
           </div>
 
@@ -1027,7 +1054,8 @@ function CreatePage({
                   </div>
                   <button
                     className="text-button"
-                    onClick={() => onSelect(template.id === 'saturday' ? 'sunday' : 'saturday')}
+                    disabled={autosave.versioning || autosave.status === 'loading'}
+                    onClick={() => void selectTemplate(template.id === 'saturday' ? 'sunday' : 'saturday')}
                   >
                     Trocar modelo
                   </button>
@@ -1080,6 +1108,7 @@ function CreatePage({
             <span>Conteúdo do cronograma</span>
             <textarea
               value={freeText}
+              disabled={autosave.versioning || autosave.status === 'loading'}
               onChange={(event) => {
                 setFreeText(event.target.value)
                 setCopyMessage('')
@@ -1161,6 +1190,7 @@ function TemplateCard({
   schedule,
   blocks,
   onSelect,
+  disabled = false,
 }: {
   id: TemplateId
   selected: boolean
@@ -1168,6 +1198,7 @@ function TemplateCard({
   description: string
   schedule: string
   blocks: number
+  disabled?: boolean
   onSelect: (template: TemplateId) => void
 }) {
   return (
@@ -1197,6 +1228,7 @@ function TemplateCard({
         <button
           className={selected ? 'button button-selected' : 'button button-outline'}
           onClick={() => onSelect(id)}
+          disabled={disabled}
           aria-pressed={selected}
         >
           {selected ? <><Icon name="check" size={17} /> Modelo selecionado</> : <>Selecionar modelo <Icon name="chevron-right" size={17} /></>}

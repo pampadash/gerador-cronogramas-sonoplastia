@@ -199,14 +199,11 @@ function isCompatibleVersion(
   version: ScheduleVersionRecord,
   templateId: TemplateId | null,
 ): boolean {
-  if (templateId === null) {
-    return version.content.mode === 'free-text'
-  }
+  // A identidade já foi localizada pelo ID da versão dentro do cronograma.
+  // Uma versão em texto livre também pode pertencer ao rascunho de um modelo.
+  if (version.content.mode === 'free-text') return true
 
-  return (
-    version.content.mode === 'visual' &&
-    version.content.templateId === templateId
-  )
+  return version.content.templateId === templateId
 }
 
 function emptyVisualContent(
@@ -246,6 +243,7 @@ export function useDraftAutosave({
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
   const revision = useRef(0)
   const versioningRef = useRef(false)
+  const mountedRef = useRef(false)
   const baseline = useRef<ScheduleVersionRecord | null>(null)
   const persistSnapshotOnUnmount = useRef<(() => Promise<void>) | null>(null)
 
@@ -301,8 +299,7 @@ export function useDraftAutosave({
 
           if (
             candidate &&
-            (isCompatibleVersion(candidate, templateId) ||
-              (identity.historical && candidate.content.mode === 'free-text'))
+            isCompatibleVersion(candidate, templateId)
           ) {
             baselineVersion = candidate
           } else {
@@ -504,7 +501,9 @@ export function useDraftAutosave({
   ])
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       const persist = persistSnapshotOnUnmount.current
       if (!persist) return
 
@@ -513,6 +512,100 @@ export function useDraftAutosave({
       })
     }
   }, [])
+
+  async function prepareInitialTemplate(nextTemplateId: TemplateId): Promise<string | null> {
+    if (versioningRef.current) return null
+    if (templateId !== null || !ready || !loadState.identity) {
+      setVersionMessage('Aguarde o carregamento do rascunho antes de selecionar um modelo.')
+      return null
+    }
+
+    versioningRef.current = true
+    setVersioning(true)
+    setSaveStatus('saving')
+    setVersionMessage('')
+
+    const identity = loadState.identity
+    const currentDate = date
+    const currentFreeText = freeText
+
+    try {
+      // Aguarda gravações já iniciadas; o bloqueio evita novos autosaves concorrentes.
+      await writeQueue.current.catch(() => undefined)
+      const previous = await getEditableDraft(draftId)
+      const now = new Date().toISOString()
+      const text: FreeTextContent = { mode: 'free-text', text: currentFreeText }
+
+      // A origem continua disponível mesmo se a preparação do destino falhar.
+      await saveEditableDraft({
+        id: draftId,
+        templateId: null,
+        date: currentDate,
+        contents: { visual: null, freeText: text },
+        activeMode: 'free-text',
+        createdAt: previous?.createdAt ?? identity.createdAt,
+        updatedAt: now,
+      })
+
+      const originSchedule = await getSchedule(identity.scheduleId)
+      const originVersion = baseline.current
+      if ((identity.historical || originVersion) && !originSchedule) {
+        throw new Error('O cronograma de origem não está disponível.')
+      }
+      if (originSchedule && originSchedule.deletedAt != null) {
+        throw new Error('O cronograma de origem está na lixeira.')
+      }
+      if (originSchedule) {
+        const versions = await getScheduleVersions(identity.scheduleId, {
+          includeDeleted: identity.historical === true,
+        })
+        const version = versions.find((item) => item.id === identity.versionId)
+        if (!version || version.content.mode !== 'free-text') {
+          throw new Error('A versão em texto livre vinculada ao rascunho não está disponível.')
+        }
+      }
+
+      // Uma nova sessão evita sobrescrever qualquer rascunho de outro modelo.
+      // O ID do cronograma e a versão-base permanecem os mesmos.
+      const nextSessionId = crypto.randomUUID()
+      const nextDraftId = `${nextSessionId}:${nextTemplateId}`
+      if (await getEditableDraft(nextDraftId) || readIdentity(nextSessionId, nextTemplateId)) {
+        throw new Error('Já existe um rascunho no destino. Tente novamente.')
+      }
+
+      await saveEditableDraft({
+        id: nextDraftId,
+        templateId: nextTemplateId,
+        date: currentDate,
+        contents: { visual: emptyVisualContent(nextTemplateId), freeText: text },
+        activeMode: 'visual',
+        createdAt: now,
+        updatedAt: now,
+      })
+      writeIdentity(nextSessionId, nextTemplateId, {
+        ...identity,
+        historical: identity.historical === true || originVersion !== null,
+      })
+
+      // A gravação explícita acima já preservou a origem; invalida callbacks antigos.
+      ++revision.current
+      persistSnapshotOnUnmount.current = null
+      if (!mountedRef.current) return null
+      setSaveStatus('saved')
+      return nextSessionId
+    } catch (error) {
+      if (mountedRef.current) {
+        setSaveStatus('error')
+        setVersionMessage(error instanceof Error
+          ? `Não foi possível preparar o modelo: ${error.message}`
+          : 'Não foi possível preparar o modelo. Tente novamente.')
+      }
+      return null
+    } finally {
+      versioningRef.current = false
+      if (mountedRef.current) setVersioning(false)
+    }
+  }
 
   const saveNewVersion = useCallback(async () => {
     if (!ready || !loadState.identity) {
@@ -583,10 +676,11 @@ export function useDraftAutosave({
               }
             : previousDraft?.contents.visual ?? null
 
+        // Usa também o texto livre em memória ao salvar uma versão visual antes do autosave.
         const text: FreeTextContent | null =
-          currentMode === 'free-text'
+          currentMode === 'free-text' || currentFreeText !== '' || previousDraft?.contents.freeText
             ? { mode: 'free-text', text: currentFreeText }
-            : previousDraft?.contents.freeText ?? null
+            : null
 
         await saveEditableDraft({
           id: draftId,
@@ -696,6 +790,7 @@ export function useDraftAutosave({
 
   return {
     status,
+    prepareInitialTemplate,
     saveNewVersion,
     versionMessage,
     versioning,

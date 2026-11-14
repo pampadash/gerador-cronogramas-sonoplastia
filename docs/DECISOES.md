@@ -81,7 +81,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 ## DEC-039 — Editar uma versão específica
 - **Decisão:** permitir iniciar a edição a partir de uma versão histórica selecionada, criando um rascunho independente.
 - **Implicação:** a versão de origem permanece intacta; salvar cria nova versão e não sobrescreve o histórico.
-- **Estado:** requisito aprovado; implementado em 2026-11-13 e validado nos cenários manuais MAN-08-A/B (15 verificações aprovadas) e na suíte automatizada existente (100/100). A edição em rascunho preservou a origem e o salvamento criou nova versão no mesmo cronograma sem mudar a data. Permanecem pendentes testes integrados de limites, mudança de data, troca de modelo e conflitos; ver `docs/TESTES.md`. Não equivale à aprovação de todo o histórico.
+- **Estado:** requisito aprovado; implementado em 2026-11-13 e validado nos cenários manuais MAN-08-A/B (15 verificações aprovadas) e na suíte automatizada existente (100/100). A edição em rascunho preservou a origem e o salvamento criou nova versão no mesmo cronograma sem mudar a data. A regressão de edição histórica com seleção inicial de modelo foi aprovada na solicitação 004 (MAN-12-G). Permanecem pendentes testes integrados adicionais de limites, mudança de data, troca de modelo e conflitos; ver `docs/TESTES.md`. Não equivale à aprovação de todo o histórico.
 
 ## DEC-040 — Conflitos e janelas personalizadas
 - **Decisão:** usar diálogos próprios e acessíveis para limites, exclusão, restauração e conflitos.
@@ -96,7 +96,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 ## DEC-042 — Identidade de cronogramas e autosave
 - **Decisão:** a identidade de um cronograma é independente de modelo e data; a data não pode ser usada para agrupar cronogramas distintos.
 - **Implicação:** nova criação gera identidade própria; mudar a data e salvar uma nova versão cria outro cronograma; sábado e domingo não compartilham histórico. Autosave atualiza somente o rascunho e não cria versão histórica.
-- **Estado:** correção local testada manualmente em 2026-10-28 nos cenários registrados em `docs/TESTES.md`.
+- **Estado:** correção local testada manualmente em 2026-10-28 nos cenários registrados em `docs/TESTES.md`. Em 2026-11-13, a solicitação 004 corrigiu E01: seleção inicial de modelo preserva texto e data, prepara nova sessão com a identidade do cronograma quando aplicável e mantém a origem; cinco cenários C–G aprovados (MAN-12). Não altera a decisão de separação por modelo/data nem autoriza conversão automática. Mudança de data após a transição, falhas e conflitos ainda pendentes.
 
 ## DEC-043 — Remoção do conceito de versões finalizadas
 
@@ -111,7 +111,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.
 2. Validar na interface a Home: contador de cronogramas ativos e até três cronogramas distintos na atividade recente; confirmar a atualização após criar, editar, salvar nova versão ou excluir cronogramas.
-3. Complementar a validação da edição histórica DEC-039 (cenários básicos aprovados em 2026-11-13): limites, mudança de data, troca de modelo e conflitos; testar exclusão recuperável, restauração e exclusão definitiva de versões pelas regras gerais, sem distinção por finalização.
+3. Complementar a validação da edição histórica DEC-039 (cenários básicos e seleção inicial de modelo aprovados em 2026-11-13): limites, mudança de data, casos adicionais de troca de modelo e conflitos; testar exclusão recuperável, restauração e exclusão definitiva de versões pelas regras gerais, sem distinção por finalização.
 4. Validar os diálogos personalizados acessíveis e a resolução explícita de conflitos, sem sobrescrita silenciosa.
 5. Diagnosticar e corrigir os caracteres corrompidos com teste de regressão.
 6. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e benchmark antes de liberar o backup criptografado.

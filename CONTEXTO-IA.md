@@ -2,17 +2,17 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação: 13/11/2026 — edição histórica, validações e retomada do editor (solicitações 002 e 003).
+> Consolidação: 13/11/2026 — preservação dos modos e retomada da generalização de modelos (solicitações 004 e 005).
 
 ## 1. Identificação
 
 - Repositório privado: `pampadash/gerador-cronogramas-sonoplastia`
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
-- Base de código anterior: `a8297145333f81a924e70a80b606271af891e57d` (04/11/2026); contexto anterior `2d2652a` (solicitação 001). Consultar a ponta da branch para confirmar o commit de consolidação 003.
+- Base da correção E01: `4868c23db7d1bffbc160aa93d098ce0d2174b085` (solicitação 003); contexto anterior `2d2652a`; código anterior `a829714`. Consultar a ponta da branch para confirmar a consolidação 005.
 - Especificação funcional aprovada: **v1.20**. Avaliar v1.21 somente após concluir e validar a grande etapa do editor.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v4** no código; schema de backup **2**.
-- A consolidação 003 inclui três arquivos de código e três documentos; não altera o schema, dependências ou requisitos funcionais.
+- A consolidação 005 inclui dois arquivos de código e três documentos; não altera o schema, dependências ou requisitos funcionais.
 
 ## 2. Objetivo do projeto
 
@@ -63,7 +63,7 @@ O commit `a829714` concluiu o desacoplamento do formatador e incorporou texto li
 
 | ID | Observação | Estado |
 | --- | --- | --- |
-| E01 | `CreatePage` é remontado quando o modelo muda (chave React inclui modelo/sessão); o autosave usa identidade por modelo/sessão. O texto livre pode deixar de aparecer ao selecionar modelo. | Risco identificado; reproduzir em navegador antes de classificar como bug. |
+| E01 | Texto livre desaparecia da interface na seleção inicial de modelo devido à remontagem e troca da identidade do rascunho. | Reproduzido no teste C; corrigido na solicitação 004 e validado nos cinco cenários C–G. |
 | E02 | Alternância de modo não executa conversão: não há reconhecimento, comparação, revisão ou preservação de trechos não reconhecidos no fluxo atual. | Lacuna observada em relação à seção 6 da v1.20. |
 | E03 | Persistência possui registros de modelos personalizados, porém a interface só seleciona modelos oficiais. O conteúdo visual do cronograma guarda ID/valores/blocos removidos, não uma cópia da definição; deve-se preservar cronogramas ao alterar o modelo. | Implementação parcial; investigar contrato e estratégia de preservação antes de alterar schema. |
 | E04 | Botão de nova versão chama diretamente `saveNewVersion`, sem revisão explícita dos campos obrigatórios vazios prevista na seção 8.2. | Lacuna observada no fluxo de revisão; a criação em si é acionada pelo usuário. |
@@ -83,6 +83,18 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - DEC-039 implementada e aprovada nos cenários executados; ainda não há cobertura integrada completa do hook React, troca de modelo, mudança de data, limites ou conflitos. Não considerar todo o histórico concluído.
 - Solicitação 003: autorização explícita para atualizar este arquivo, `docs/TESTES.md` e `docs/DECISOES.md`, criar commit exclusivamente desses documentos e dos três arquivos de código acima, e enviar à branch de trabalho. Preservar backups e demais arquivos. Consultar Git para confirmar o SHA e a sincronização desse marco; não presumir push concluído com base apenas neste registro.
 
+### Solicitações 004 e 005 — preservação dos modos (13/11/2026)
+
+- Base `4868c23db7d1bffbc160aa93d098ce0d2174b085`: solicitação 003 confirmada no GitHub, exclusivamente seis arquivos.
+- Diagnóstico E01: teste C, passo 6, reprovado (texto desapareceu da interface ao selecionar o primeiro modelo); teste D, sete passos aprovados, inclusive após recarregar. Não se comprovou exclusão física no IndexedDB.
+- Solicitação 004 autorizou somente `src/App.tsx` e `src/storage/useDraftAutosave.ts`, com backups `.backup-solicitacao004-20261113-231528-933`. Diff revisado: 144 inserções e 17 remoções.
+- `prepareInitialTemplate` aguarda gravações iniciadas, persiste texto e data da origem, prepara nova sessão com modelo visual e texto preservado, conserva identidade do cronograma e versão-base quando aplicável; não exclui a origem. Bloqueia transições concorrentes e não ativa destino após desmontagem. A seleção é persistida no sessionStorage.
+- Compatibilidade de versões em texto livre com rascunhos associados a modelo; salvamento explícito preserva o texto em memória mesmo antes do autosave. Sábado e domingo continuam separados nos cenários testados. Sem conversão automática, mudança de schema ou dependências.
+- Validação local relatada: `npm run build` aprovado (Vite 8.3.4, 924 ms); `npm test` 100/100, zero falhas, 11127,1729 ms; `npm run lint` e `git diff --check` sem erros reportados, com aviso LF/CRLF.
+- Cinco cenários manuais C–G aprovados após a correção: preservação literal na seleção inicial, alternância e recarga, transição rápida, independência dos modelos e edição histórica de texto livre com seleção visual e nova versão no mesmo cronograma. Ver `docs/TESTES.md`, MAN-12-C a MAN-12-G. Nenhuma observação adicional relatada.
+- Pendências: mudança de data após transição, falhas de armazenamento, conflitos entre sessões, limites integrados e cobertura automatizada direta do hook React. Não declarar aprovação integral do histórico ou de todos os fluxos do editor.
+- Solicitação 005 autorizou atualizar exclusivamente os três documentos e versionar os cinco arquivos (dois de código e três documentos), com push à branch de trabalho. Confirmar SHA e sincronização via Git; este registro não comprova por si só a conclusão do push.
+
 ## 6. Evidências e estado Git
 
 - Branch de trabalho confirmada no GitHub em 12/11/2026: `feature/backup-criptografado`; commit-base `a829714`, mensagem: refactor: conclui desacoplamento do formatador, texto livre e atualiza testes com 100% de aprovação.
@@ -90,8 +102,8 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - Especificação v1.20 confirmada no README e no documento funcional. O contexto anterior indicava v1.15; a arquitetura ainda indica IndexedDB v3, enquanto o código indica v4. Corrigir documentação normativa em etapa autorizada, sem antecipar v1.21.
 - Total de **100 testes definidos**, contado estaticamente nos seis arquivos configurados em `package.json`: criptografia 14, validador de backup 30, modelos oficiais 9, formatador 13, URLs de vídeo 4, banco 30.
 - Resultado histórico relatado em 04/11: 100 testes aprovados após a etapa de editor/formatador. O registro anterior deste documento comprovava 99 testes, build e lint aprovados, e `git diff --check` sem erros de whitespace (avisos LF/CRLF). README e demais documentos ainda registram 99 ou 86 em diferentes revisões.
-- A auditoria de 12/11 não executou testes. Em 13/11, a validação local da solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais. Revalidar após novas alterações.
-- Estado local inspecionado em 13/11: após a sincronização de `2d2652a`, os três arquivos de código da solicitação 002 estavam modificados, sem arquivos preparados no índice. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
+- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais. Revalidar após novas alterações.
+- Estado local inspecionado em 13/11: após o push de `4868c23`, os dois arquivos da solicitação 004 estavam modificados, sem arquivos preparados no índice. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
 
 ### Registro anterior preservado
 
@@ -109,9 +121,9 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | ID | Tarefa | Estado |
 | --- | --- | --- |
 | 03.01 | Desacoplar o formatador | Implementado |
-| 03.02 | Adicionar modo de texto livre | Implementado; validação integrada pendente |
-| 03.03 | Validar e consolidar preservação dos dois modos | **Próxima tarefa** |
-| 03.04 | Generalizar a estrutura de modelos | Pendente |
+| 03.02 | Adicionar modo de texto livre | Implementado; validado nos cenários executados; integração ampla pendente |
+| 03.03 | Validar e consolidar preservação dos dois modos | Implementado e validado nos cenários C–G |
+| 03.04 | Generalizar a estrutura de modelos | **Próxima tarefa** |
 | 03.05 | Implementar gestão de modelos personalizados | Pendente |
 | 03.06 | Integrar modelos personalizados ao editor | Pendente |
 | 03.07 | Implementar conversão revisável e não destrutiva | Pendente |
@@ -119,15 +131,15 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | 03.09 | Executar testes de integração e regressão | Pendente |
 | 03.10 | Consolidar documentação e avaliar v1.21 | Pendente |
 
-### Retomada imediata: 03.03
+### Retomada imediata: 03.04 — Generalizar a estrutura de modelos
 
-A correção intermediária da edição histórica (002) foi validada nos cenários executados. Após confirmar o commit/push da solicitação 003, retomar E01 sem presumir que a preservação dos modos esteja resolvida.
+Após confirmar o commit/push da solicitação 005, iniciar diagnóstico em leitura. A 03.03 foi implementada e validada nos cenários C–G; as pendências de integração ficam registradas para regressão.
 
-1. Conferir ponta da branch e estado local do usuário (`git status --short --branch` e `git log -5 --oneline`).
-2. Revisar `App.tsx` e `useDraftAutosave.ts` no escopo de identidade da sessão, troca de modelo, alternância e restauração dos dois conteúdos.
-3. Reproduzir E01 com dados fictícios: começar sem modelo em texto livre; digitar conteúdo; selecionar um modelo; alternar os modos; retornar ao rascunho e verificar preservação após reabrir. Testar também troca de sábado/domingo, separação por data/sessão, salvamento de versão e autosave sem criação de histórico. Distinguir preservação do conteúdo no banco de sua recuperação na interface.
-4. Delimitar correção mínima caso haja falha, explicar impacto sobre identidades e rascunhos antigos; solicitar autorização específica antes de editar.
-5. Validar com testes automatizados pertinentes, build, lint e cenários manuais. Registrar resultados observados em documentação autorizada e atualizar a próxima ação.
+1. Conferir ponta da branch e estado local (`git status --short --branch` e `git log -5 --oneline`).
+2. Revisar a seção 7 da especificação v1.20, `src/templates/officialTemplates.ts`, `src/formatter/whatsappFormatter.ts`, os tipos do editor e os registros de modelos no schema e no banco; mapear dependências de sábado/domingo, regras de blocos e formatação.
+3. Delimitar um contrato de modelo generalizado sem alterar os modelos oficiais nem perder a capacidade de reproduzir versões antigas. Avaliar a necessidade de snapshots ou versionamento da definição; não decidir mudança de schema sem autorização.
+4. Propor uma etapa mínima de implementação e testes, separada de CRUD de personalizados (03.05) e integração ao editor (03.06); solicitar autorização específica antes de editar.
+5. Preservar as regressões validadas (MAN-08 e MAN-12), reexecutar testes, build e lint e registrar evidências reais.
 
 ### Etapas posteriores
 
