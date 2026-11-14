@@ -114,6 +114,20 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Evidência:** 104 testes aprovados, incluindo quatro novos casos de compatibilidade, isolamento de cópia em memória e formatação; build e lint aprovados. Ver `docs/TESTES.md`.
 - **Limites:** não altera a especificação, não libera personalização na interface e não define ainda regras declarativas completas nem persistência histórica das definições. A escolha entre snapshot e versionamento permanece em avaliação na 03.04-C; nenhuma mudança de schema foi aprovada nesta solicitação.
 
+## Registro de implementação — regras declarativas (DEC-009 e DEC-010)
+
+- **Data:** 2026-11-13/14; solicitação 008, subtarefa 03.04-B.
+- **Implementação:** `BlockFormatting`, cabeçalho, limites e dependências declarativas; regras oficiais transferidas para suas definições, sem inferência por IDs no formatador. Preservação de saídas oficiais vazias/preenchidas, inclusive formatação literal e remoção opcional, nos cenários executados.
+- **Evidências:** 114 testes aprovados, build e lint; quatro cenários manuais H–K aprovados em 2026-11-14; ver `docs/TESTES.md`.
+- **Limites:** manter temporariamente divergências preexistentes da v1.20: anúncios limitados a dez (4.5) e prefixo `Link:` nas mensagens musicais (4.4). A refatoração não altera o contrato funcional aprovado. Validação das definições persistidas, estratégia histórica e interface personalizada permanecem pendentes.
+
+## Melhoria solicitada — remoção conjunta no modelo de sábado (2026-11-14)
+
+- **Solicitação do usuário:** ao remover Momentos Prévios 2, remover também os Hinos Congregacionais (Culto); realizar junto a uma etapa futura para evitar atrasar a conclusão funcional.
+- **Encaminhamento:** agrupar na 03.06, com testes de prévia, editor, persistência e regressões. Preservar cronogramas históricos. Proposta técnica ainda a detalhar: manter valores no rascunho, permitindo recuperação ao reinserir o bloco.
+- **Estado:** melhoria pendente, não implementada na solicitação 008 nem na consolidação 009. Não confundir com o comportamento atual aprovado no MAN-13-J (grupo permanece na saída).
+- **Prioridade:** concluir programação funcional e validações necessárias, depois estética, antes de deploy autorizado.
+
 ## Pendências abertas
 
 1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.

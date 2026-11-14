@@ -1,5 +1,5 @@
 
-import type { BlockDefinition, FieldDefinition, TemplateDefinition } from './templateDefinition.ts'
+import type { BlockDefinition, BlockFormatting, FieldDefinition, TemplateDefinition } from './templateDefinition.ts'
 
 export type { BlockKind, FieldDefinition } from './templateDefinition.ts'
 export type TemplateId = 'saturday' | 'sunday'
@@ -41,6 +41,7 @@ function fixedBlock(
   id: string,
   title: string,
   protectedValues?: string[],
+  formatting?: BlockFormatting,
 ): OfficialBlock {
   return {
     id,
@@ -48,19 +49,30 @@ function fixedBlock(
     kind: 'fixed',
     required: true,
     protectedValues,
+    formatting,
   }
+}
+
+function headingBlock(id: string, title: string): OfficialBlock {
+  return fixedBlock(id, title, undefined, { punctuation: '' })
+}
+
+function momentBlock(id: string, title: string, groupId: string): OfficialBlock {
+  return { ...fixedBlock(id, title), visibleWhenItemsIn: groupId }
 }
 
 function textBlock(
   id: string,
   title: string,
   required = true,
+  formatting?: BlockFormatting,
 ): OfficialBlock {
   return {
     id,
     title,
     kind: 'text',
     required,
+    formatting,
     fields: [
       {
         id: 'value',
@@ -69,6 +81,14 @@ function textBlock(
       },
     ],
   }
+}
+
+function videoBlock(id: string, title: string): OfficialBlock {
+  return textBlock(id, title, true, { valuePosition: 'new-line', valuePrefix: 'Link: ' })
+}
+
+function responsibleBlock(id: string, title: string): OfficialBlock {
+  return textBlock(id, title, true, { marker: '', emptyValue: 'Indefinido' })
 }
 
 function hymnBlock(id: string, title: string): OfficialBlock {
@@ -88,6 +108,7 @@ function hymnGroup(id: string, title: string): OfficialBlock {
     kind: 'hymn-group',
     required: false,
     maxItems: 3,
+    formatting: { hideWhenEmpty: true },
     fields: hymnFields,
   }
 }
@@ -95,30 +116,32 @@ function hymnGroup(id: string, title: string): OfficialBlock {
 function musicMessageBlock(
   id: string,
   title: string,
+  linkMarker = '',
 ): OfficialBlock {
   return {
     id,
     title,
     kind: 'music-message',
     required: true,
+    formatting: { emptyValue: 'Indefinido', linkMarker, linkPrefix: 'Link: ' },
     fields: musicMessageFields,
   }
 }
 
 const saturdayBlocks: OfficialBlock[] = [
-  fixedBlock('pre-moments-1', 'Momentos Prévios 1'),
+  momentBlock('pre-moments-1', 'Momentos Prévios 1', 'congregational-hymns-sabbath-school'),
 
   hymnGroup('congregational-hymns-sabbath-school', 'Hinos Congregacionais (E.S.)'),
 
   hymnBlock('opening-hymn-sabbath-school', 'Hino Inicial (E.S.)'),
 
-  fixedBlock('opening-prayer', 'Oração Inicial'),
+  headingBlock('opening-prayer', 'Oração Inicial'),
 
-  textBlock('world-mission-report', 'Informativo Mundial das Missões'),
+  videoBlock('world-mission-report', 'Informativo Mundial das Missões'),
 
   musicMessageBlock('musical-message-1', 'Mensagem Musical'),
 
-  fixedBlock('lesson-study', 'Estudo da Lição'),
+  headingBlock('lesson-study', 'Estudo da Lição'),
 
   hymnBlock('closing-hymn-sabbath-school', 'Hino Final (E.S.)'),
 
@@ -127,6 +150,7 @@ const saturdayBlocks: OfficialBlock[] = [
     title: 'Anúncios',
     kind: 'announcements',
     required: true,
+    maxItems: 10,
     fields: [
       {
         id: 'name',
@@ -143,7 +167,7 @@ const saturdayBlocks: OfficialBlock[] = [
   },
 
   {
-    ...fixedBlock('pre-moments-2', 'Momentos Prévios 2'),
+    ...momentBlock('pre-moments-2', 'Momentos Prévios 2', 'congregational-hymns-worship'),
     required: false,
     removableInCopy: true,
   },
@@ -152,9 +176,9 @@ const saturdayBlocks: OfficialBlock[] = [
 
   hymnBlock('opening-hymn-worship', 'Hino Inicial (Culto)'),
 
-  fixedBlock('intercessory-prayer', 'Oração Intercessora'),
+  headingBlock('intercessory-prayer', 'Oração Intercessora'),
 
-  textBlock('prove-and-see', 'Provai e Vede'),
+  videoBlock('prove-and-see', 'Provai e Vede'),
 
   fixedBlock(
     'tithes-and-offerings',
@@ -164,11 +188,11 @@ const saturdayBlocks: OfficialBlock[] = [
 
   musicMessageBlock('musical-message-2', 'Mensagem Musical'),
 
-  fixedBlock('sermon', 'Sermão'),
+  headingBlock('sermon', 'Sermão'),
 
   hymnBlock('closing-hymn-worship', 'Hino Final (Culto)'),
 
-  fixedBlock('closing-prayer', 'Oração Final'),
+  headingBlock('closing-prayer', 'Oração Final'),
 
   fixedBlock(
     'exit-music',
@@ -177,7 +201,7 @@ const saturdayBlocks: OfficialBlock[] = [
   ),
 
   {
-    ...textBlock('conductor', 'Regência'),
+    ...responsibleBlock('conductor', 'Regência'),
     fields: [
       {
         id: 'value',
@@ -189,7 +213,7 @@ const saturdayBlocks: OfficialBlock[] = [
   },
 
   {
-    ...textBlock('singer-of-the-day', 'Cantor(a) do Dia'),
+    ...responsibleBlock('singer-of-the-day', 'Cantor(a) do Dia'),
     fields: [
       {
         id: 'value',
@@ -202,15 +226,15 @@ const saturdayBlocks: OfficialBlock[] = [
 ]
 
 const sundayBlocks: OfficialBlock[] = [
-  fixedBlock('pre-moments', 'Momentos Prévios'),
+  momentBlock('pre-moments', 'Momentos Prévios', 'congregational-hymns'),
 
   hymnGroup('congregational-hymns', 'Hinos Congregacionais'),
 
   hymnBlock('opening-hymn', 'Hino Inicial'),
 
-  fixedBlock('opening-intercessory-prayer', 'Oração Inicial Intercessora'),
+  headingBlock('opening-intercessory-prayer', 'Oração Inicial Intercessora'),
 
-  textBlock('last-year-prove-and-see', 'Provai e Vede (Ano Passado)'),
+  videoBlock('last-year-prove-and-see', 'Provai e Vede (Ano Passado)'),
 
   fixedBlock(
     'tithes-and-offerings',
@@ -218,13 +242,13 @@ const sundayBlocks: OfficialBlock[] = [
     ['Quero Ofertar'],
   ),
 
-  musicMessageBlock('musical-message', 'Mensagem Musical'),
+  musicMessageBlock('musical-message', 'Mensagem Musical', '• '),
 
-  fixedBlock('sermon', 'Sermão'),
+  headingBlock('sermon', 'Sermão'),
 
   hymnBlock('closing-hymn', 'Hino Final'),
 
-  fixedBlock('closing-prayer', 'Oração Final'),
+  headingBlock('closing-prayer', 'Oração Final'),
 
   fixedBlock(
     'exit-music',
@@ -233,7 +257,7 @@ const sundayBlocks: OfficialBlock[] = [
   ),
 
   {
-    ...textBlock('conductor', 'Regência'),
+    ...responsibleBlock('conductor', 'Regência'),
     fields: [
       {
         id: 'value',
@@ -245,7 +269,7 @@ const sundayBlocks: OfficialBlock[] = [
   },
 
   {
-    ...textBlock('singer-of-the-day', 'Cantor(a) do Dia'),
+    ...responsibleBlock('singer-of-the-day', 'Cantor(a) do Dia'),
     fields: [
       {
         id: 'value',
@@ -261,12 +285,14 @@ export const officialTemplates: Record<TemplateId, OfficialTemplate> = {
   saturday: {
     id: 'saturday',
     name: 'Culto de sábado',
+    headerName: 'Culto de Sábado',
     description: 'Escola Sabatina e culto divino.',
     blocks: saturdayBlocks,
   },
   sunday: {
     id: 'sunday',
     name: 'Culto de domingo',
+    headerName: 'Culto de Domingo',
     description: 'Estrutura da programação de domingo.',
     blocks: sundayBlocks,
   },

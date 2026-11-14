@@ -238,3 +238,140 @@ test('preserva integralmente a saída padrão do modelo de domingo', () => {
     '*Cantor(a) do Dia:* Indefinido',
   ].join('\n\n'))
 })
+
+function filledOfficialValues(template: TemplateDefinition): NonNullable<Parameters<typeof formatWhatsAppSchedule>[0]['values']> {
+  const values: NonNullable<Parameters<typeof formatWhatsAppSchedule>[0]['values']> = {}
+  for (const block of template.blocks) {
+    switch (block.kind) {
+      case 'fixed': values[block.id] = 'ignorado'; break
+      case 'text': values[block.id] = { value: block.id.includes('report') || block.id.includes('prove-and-see') ? 'https://example.com/video' : 'Pessoa de teste' }; break
+      case 'hymn': values[block.id] = { name: 'Hino de teste', number: '15' }; break
+      case 'hymn-group': values[block.id] = { items: [{ name: 'Primeiro', number: '1' }, { name: 'Segundo', number: '' }, { name: '', number: '3' }, { name: 'Quarto', number: '4' }] }; break
+      case 'music-message': values[block.id] = { song: 'Canção', responsible: 'Grupo', link: 'https://example.com/audio' }; break
+      case 'announcements': values[block.id] = { items: [{ name: 'Aviso', type: 'Imagem' }, { name: '', type: '' }] }; break
+    }
+  }
+  return values
+}
+
+// Saídas de referência capturadas antes da refatoração, no commit bbc7f0c.
+test('preserva integralmente a saída preenchida de sábado e a remoção opcional', () => {
+  assert.equal(formatWhatsAppSchedule({ template: officialTemplates.saturday, date: '2026-11-07', values: filledOfficialValues(officialTemplates.saturday), removedBlockIds: ['pre-moments-2'] }), [
+    '```Culto de Sábado (07/11/2026)```',
+    '*● Momentos Prévios 1:*',
+    '*● Hinos Congregacionais (E.S.):*',
+    '*• Hino 1:* Primeiro  - 1\n*• Hino 2:* Segundo  - indefinido\n*• Hino 3:* indefinido  - 3',
+    '*● Hino Inicial (E.S.):* Hino de teste  - 15',
+    '*● Oração Inicial*',
+    '*● Informativo Mundial das Missões:*\nLink: https://example.com/video',
+    '*● Mensagem Musical:* Canção - Grupo',
+    'Link: https://example.com/audio',
+    '*● Estudo da Lição*',
+    '*● Hino Final (E.S.):* Hino de teste  - 15',
+    '*● Anúncios:*',
+    '• Aviso - Imagem\n• indefinido - Indefinido',
+    '*● Hinos Congregacionais (Culto):*',
+    '*• Hino 1:* Primeiro  - 1\n*• Hino 2:* Segundo  - indefinido\n*• Hino 3:* indefinido  - 3',
+    '*● Hino Inicial (Culto):* Hino de teste  - 15',
+    '*● Oração Intercessora*',
+    '*● Provai e Vede:*\nLink: https://example.com/video',
+    '*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar',
+    '*● Mensagem Musical:* Canção - Grupo',
+    'Link: https://example.com/audio',
+    '*● Sermão*',
+    '*● Hino Final (Culto):* Hino de teste  - 15',
+    '*● Oração Final*',
+    '*● Música de Saída:* Permaneça Em Mim',
+    '*Regência:* Pessoa de teste',
+    '*Cantor(a) do Dia:* Pessoa de teste',
+  ].join('\n\n'))
+})
+
+test('preserva integralmente a saída preenchida de domingo', () => {
+  assert.equal(formatWhatsAppSchedule({ template: officialTemplates.sunday, date: '2026-11-08', values: filledOfficialValues(officialTemplates.sunday) }), [
+    '```Culto de Domingo (08/11/2026)```',
+    '*● Momentos Prévios:*',
+    '*● Hinos Congregacionais:*',
+    '*• Hino 1:* Primeiro  - 1\n*• Hino 2:* Segundo  - indefinido\n*• Hino 3:* indefinido  - 3',
+    '*● Hino Inicial:* Hino de teste  - 15',
+    '*● Oração Inicial Intercessora*',
+    '*● Provai e Vede (Ano Passado):*\nLink: https://example.com/video',
+    '*● Dízimos e Ofertas (Recolhimento):* Quero Ofertar',
+    '*● Mensagem Musical:* Canção - Grupo',
+    '• Link: https://example.com/audio',
+    '*● Sermão*',
+    '*● Hino Final:* Hino de teste  - 15',
+    '*● Oração Final*',
+    '*● Música de Saída:* Permaneça Em Mim',
+    '*Regência:* Pessoa de teste',
+    '*Cantor(a) do Dia:* Pessoa de teste',
+  ].join('\n\n'))
+})
+
+test('interpreta marcador, pontuação, posição, prefixo, cabeçalho e campo vazio declarativos', () => {
+  const template: TemplateDefinition = { id: 'custom-format', name: 'Nome interno', headerName: 'Cabeçalho', description: '', blocks: [
+    { id: 'a', title: 'Recepção', kind: 'text', required: true, formatting: { marker: '◆ ', punctuation: ' —', valuePosition: 'new-line', valuePrefix: 'Equipe: ', emptyValue: 'A definir' } },
+    { id: 'b', title: 'Observação', kind: 'text', required: false, formatting: { marker: '', punctuation: '', boldLabel: false, hideWhenEmpty: true } },
+    { id: 'c', title: 'Fixo', kind: 'fixed', required: true, protectedValues: ['Valor fixo'], formatting: { marker: '', punctuation: '=' } },
+  ] }
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-07', values: { b: '  ', c: 'ignorado' } }), [
+    '```Cabeçalho (07/11/2026)```', '*◆ Recepção —*\nEquipe: A definir', '*Fixo=* Valor fixo',
+  ].join('\n\n'))
+  assert.ok(formatWhatsAppSchedule({ template, date: '2026-11-07', values: { a: 'Acolhimento', b: 'Presente' } }).includes('Observação Presente'))
+})
+
+test('não herda regras oficiais por ID ou título coincidente', () => {
+  const template: TemplateDefinition = { id: 'custom-collision', name: 'Especial', description: '', blocks: [
+    { id: 'sermon', title: 'Reflexão', kind: 'fixed', required: true },
+    { id: 'world-mission-report', title: 'Informativo', kind: 'text', required: true },
+    { id: 'conductor', title: 'Regência', kind: 'text', required: true },
+    { id: 'pre-moments', title: 'Abertura', kind: 'fixed', required: true },
+    { id: 'exit-music', title: 'Encerramento', kind: 'fixed', required: true },
+    { id: 'musical-message', title: 'Interlúdio', kind: 'music-message', required: true },
+    { id: 'announcements', title: 'Comunicados', kind: 'announcements', required: true },
+  ] }
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-07' }), [
+    '```Especial (07/11/2026)```', '*● Reflexão:*', '*● Informativo:* indefinido', '*● Regência:* indefinido', '*● Abertura:*', '*● Encerramento:*', '*● Interlúdio:* Indefinido', '*● Comunicados:*\n\n• indefinido',
+  ].join('\n\n'))
+})
+
+test('interpreta dependências e limites declarativos sem associação por ID oficial', () => {
+  const template: TemplateDefinition = { id: 'custom-list', name: 'Lista', description: '', blocks: [
+    { id: 'before', title: 'Preparação', kind: 'fixed', required: false, visibleWhenItemsIn: 'songs' },
+    { id: 'songs', title: 'Músicas', kind: 'hymn-group', required: false, maxItems: 2, formatting: { itemLabel: 'Faixa', itemMarker: '→ ', itemSeparator: ' / ', emptyValue: '?', secondaryEmptyValue: 's/n' } },
+    { id: 'news', title: 'Notícias', kind: 'announcements', required: false, maxItems: 1, formatting: { itemMarker: '+ ', itemSeparator: ' | ', hideWhenEmpty: true } },
+  ] }
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-07' }), '```Lista (07/11/2026)```')
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-07', values: { songs: { items: [{ name: 'A' }, { number: '2' }, { name: 'C' }] }, news: { items: [{ name: 'D', type: 'Vídeo' }, { name: 'E' }] } } }), [
+    '```Lista (07/11/2026)```', '*● Preparação:*', '*● Músicas:*\n\n*→ Faixa 1:* A / s/n\n*→ Faixa 2:* ? / 2', '*● Notícias:*\n\n+ D | Vídeo',
+  ].join('\n\n'))
+})
+
+test('configura a mensagem musical e mantém link mesmo quando os outros campos estão vazios', () => {
+  const template: TemplateDefinition = { id: 'custom-music', name: 'Especial', description: '', blocks: [
+    { id: 'music', title: 'Interlúdio', kind: 'music-message', required: false, formatting: { hideWhenEmpty: true, itemSeparator: ' por ', linkPrefix: '', linkMarker: '→ ', emptyValue: 'Pendente' } },
+  ] }
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-07' }), '```Especial (07/11/2026)```')
+  assert.ok(formatWhatsAppSchedule({ template, date: '2026-11-07', values: { music: { song: 'Música', responsible: 'Equipe' } } }).includes('*● Interlúdio:* Música por Equipe'))
+  assert.ok(formatWhatsAppSchedule({ template, date: '2026-11-07', values: { music: { link: 'https://example.com/audio' } } }).includes('*● Interlúdio:* Pendente\n\n→ https://example.com/audio'))
+})
+
+test('mantém campos obrigatórios vazios e rejeita limite inválido', () => {
+  const template: TemplateDefinition = { id: 'custom-required', name: 'Obrigatórios', description: '', blocks: [
+    { id: 'a', title: 'Obrigatório', kind: 'text', required: true, formatting: { emptyValue: 'Pendente', hideWhenEmpty: true } },
+    { id: 'b', title: 'Lista', kind: 'hymn-group', required: true, formatting: { emptyValue: 'Pendente', hideWhenEmpty: true } },
+  ] }
+  assert.equal(formatWhatsAppSchedule({ template, date: '2026-11-07' }), '```Obrigatórios (07/11/2026)```\n\n*● Obrigatório:* Pendente\n\n*● Lista:*\n\n• Pendente')
+  const invalid = structuredClone(template)
+  invalid.blocks[1].maxItems = -1
+  assert.throws(() => formatWhatsAppSchedule({ template: invalid, date: '2026-11-07' }), /Limite de itens inválido/)
+})
+
+test('não modifica definição, valores nem lista de blocos removidos', () => {
+  const template = structuredClone(officialTemplates.saturday)
+  const values = filledOfficialValues(template)
+  const removedBlockIds = ['pre-moments-2']
+  const before = structuredClone({ template, values, removedBlockIds })
+  formatWhatsAppSchedule({ template, values, removedBlockIds, date: '2026-11-07' })
+  assert.deepEqual({ template, values, removedBlockIds }, before)
+})

@@ -5,10 +5,11 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo e persistência local.
-- **Cobertura automatizada atual:** 104 testes definidos nas seis suítes configuradas. Em 2026-11-13 (solicitação 006), 104 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 114 testes definidos nas seis suítes configuradas. Na solicitação 008, 114 aprovados e 0 falhas; build e lint aprovados. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
+- **Regras declarativas:** quatro cenários MAN-13-H a MAN-13-K aprovados em 2026-11-14 (solicitação 008).
 - **Limitação geral:** os testes unitários existentes não comprovam a conclusão da especificação v1.20, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
@@ -52,11 +53,11 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
 | `tests/backup/backupValidator.test.ts` | 30 | Estrutura, versões, IDs, referências, datas, timestamps e estados do backup. |
-| `tests/formatter/whatsappFormatter.test.ts` | 16 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, linhas externas vazias, modelos genéricos preenchidos e saída padrão integral dos oficiais. |
-| `tests/templates/officialTemplates.test.ts` | 10 | Modelos de sábado e domingo, ordem, unicidade, limites, valores protegidos, contrato compartilhado e isolamento de cópia. |
+| `tests/formatter/whatsappFormatter.test.ts` | 24 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
+| `tests/templates/officialTemplates.test.ts` | 12 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
 | `tests/storage/database.test.ts` | 30 | Persistência de cronogramas, versões, rascunhos, modelos, lixeira e migração do banco. |
-| **Total definido** | **104** | Seis arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **114** | Seis arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -285,3 +286,29 @@ Cinco cenários aprovados; nenhuma observação adicional relatada. Permanecem p
 | Saída padrão integral de domingo | Aprovado |
 
 O bundle JS manteve nome e tamanho relatados na solicitação 004, consistente com a alteração estrutural. Não foram realizados novos testes manuais integrados. A aprovação não valida persistência histórica de definições, CRUD de personalizados, regras declarativas completas ou integração ao editor. T-06 permanece parcial e T-09 não testado como fluxo integrado; preservar as evidências MAN-08 e MAN-12 para regressão.
+
+## Validação automatizada e manual — regras declarativas (13–14/11/2026)
+
+**Solicitação 008 / 03.04-B / DEC-009 e DEC-010.** Base `bbc7f0c`; cinco arquivos rastreados modificados (320 inserções, 173 remoções). Ambiente relatado: PowerShell/Windows, navegador no ambiente de teste local. Evidências: saídas de terminal, diff revisado e relato do usuário em 14/11/2026. Navegador/versão não informados.
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run build` | Aprovado; Vite 8.3.4, 945 ms |
+| `npm test` | 114 aprovados, 0 falhas, ignorados ou cancelados; 8074,1582 ms |
+| `npm run lint` | Sem erros reportados |
+| `git diff --check` | Sem erros reportados; avisos LF/CRLF |
+
+Dez testes novos: dois de estrutura declarativa oficial (cabeçalho/regras especiais e três dependências), oito de formatação (saídas integrais preenchidas dos dois modelos, regras configuráveis, isolamento de IDs, dependências/limites, mensagem musical, obrigatoriedade/limites inválidos e ausência de mutação).
+
+### MAN-13 — regressões manuais (2026-11-14)
+
+| Cenário | Verificação | Resultado relatado |
+| --- | --- | --- |
+| MAN-13-H | Sábado: cabeçalho, hinos, momentos prévios, anúncio, mensagem musical com link e valores fixos | Aprovado |
+| MAN-13-I | Domingo: hinos, mensagem musical, prefixo literal `• Link:`, Regência e Cantor(a) do Dia sem marcador `●` | Aprovado |
+| MAN-13-J | Grupos vazios ocultos, Momentos Prévios 2 exibido com hinos do culto; remoção opcional mantém grupo de hinos na saída (comportamento atual) | Aprovado |
+| MAN-13-K | Alternância visual/texto livre, recarga, persistência e preservação de versão histórica | Aprovado |
+
+Total: quatro cenários aprovados. Observação do usuário: deseja que remover Momentos Prévios 2 também remova Hinos Congregacionais (Culto). Registrar como melhoria futura na 03.06; não confundir com uma reprovação do comportamento atual de MAN-13-J. Testar futuramente remoção conjunta, reinserção sem perda de conteúdo (estratégia proposta) e versões anteriores intactas.
+
+Divergências anteriores preservadas: limite de dez anúncios e prefixo `Link:` em mensagens musicais. Ainda não há validação integrada de CRUD, persistência histórica de modelos personalizados ou importação de suas definições; T-06 permanece parcial e T-09 não testado como fluxo integrado. A execução não substitui MAN-08, MAN-12 e demais regressões pendentes.

@@ -26,9 +26,9 @@ export type BlockValues =
   | { items?: Array<HymnValues | AnnouncementValues> }
   | undefined
 
-export type FormatterBlock = Pick<BlockDefinition, 'id' | 'title' | 'kind' | 'protectedValues'>
+export type FormatterBlock = Pick<BlockDefinition, 'id' | 'title' | 'kind' | 'protectedValues' | 'formatting' | 'maxItems' | 'visibleWhenItemsIn'> & Partial<Pick<BlockDefinition, 'required'>>
 
-export type FormatterTemplate = Pick<TemplateDefinition, 'id' | 'name'> & {
+export type FormatterTemplate = Pick<TemplateDefinition, 'id' | 'name' | 'headerName'> & {
   blocks: FormatterBlock[]
 }
 
@@ -36,7 +36,7 @@ export type FormatScheduleOptions = {
   template: FormatterTemplate
   /** Aceita YYYY-MM-DD ou DD/MM/AAAA. */
   date: string
-  /** Valores editáveis indexados pelo ID do bloco oficial. */
+  /** Valores editáveis indexados pelo ID do bloco. */
   values?: Record<string, BlockValues>
   /** IDs de blocos opcionais removidos desta cópia. */
   removedBlockIds?: string[]
@@ -44,8 +44,6 @@ export type FormatScheduleOptions = {
 
 const EMPTY_VALUE = 'indefinido'
 const EMPTY_TITLE_VALUE = 'Indefinido'
-const MAX_ANNOUNCEMENTS = 10
-const MAX_CONGREGATIONAL_HYMNS = 3
 
 function clean(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
@@ -118,208 +116,145 @@ function formatDate(date: string): string {
   throw new Error('Data inválida. Use AAAA-MM-DD ou DD/MM/AAAA.')
 }
 
-function formatHymn(nameValue: unknown, numberValue: unknown): string {
-  const name = clean(nameValue)
-  const number = clean(numberValue)
-
-  if (!name && !number) return EMPTY_VALUE
-
-  return `${name || EMPTY_VALUE}  - ${number || EMPTY_VALUE}`
+/** Os padrões preservam os contratos mínimos existentes do formatador. */
+function formatLabel(block: FormatterBlock, title = block.title, marker = block.formatting?.marker ?? '● '): string {
+  const label = `${marker}${title}${block.formatting?.punctuation ?? ':'}`
+  return block.formatting?.boldLabel === false ? label : `*${label}*`
 }
 
-function formatMusicMessage(value: BlockValues, sunday: boolean): string[] {
+function withValue(block: FormatterBlock, label: string, value: string): string {
+  const separator = block.formatting?.valuePosition === 'new-line' ? '\n' : ' '
+  return `${label}${separator}${block.formatting?.valuePrefix ?? ''}${value}`
+}
+
+function canHideEmpty(block: FormatterBlock, defaultValue = false): boolean {
+  return block.required !== true && (block.formatting?.hideWhenEmpty ?? defaultValue)
+}
+
+function formatHymn(block: FormatterBlock, nameValue: unknown, numberValue: unknown): string {
+  const name = clean(nameValue)
+  const number = clean(numberValue)
+  const fallback = block.formatting?.emptyValue ?? EMPTY_VALUE
+  const numberFallback = block.formatting?.secondaryEmptyValue ?? fallback
+  if (!name && !number) return fallback
+  return `${name || fallback}${block.formatting?.itemSeparator ?? '  - '}${number || numberFallback}`
+}
+
+function formatMusicMessage(block: FormatterBlock, value: BlockValues): string[] {
   const record = readRecord(value)
   const song = clean(record.song)
   const responsible = clean(record.responsible)
   const link = clean(record.link)
+  if (!song && !responsible && !link && canHideEmpty(block)) return []
 
-  const content =
-    song && responsible
-      ? `${song} - ${responsible}`
-      : song || responsible
-
-  const lines = [
-    `*● Mensagem Musical:* ${content || EMPTY_TITLE_VALUE}`,
-  ]
+  const content = song && responsible
+    ? `${song}${block.formatting?.itemSeparator ?? ' - '}${responsible}`
+    : song || responsible
+  const lines = [withValue(block, formatLabel(block), content || (block.formatting?.emptyValue ?? EMPTY_TITLE_VALUE))]
 
   if (link) {
-    lines.push('', `${sunday ? '• ' : ''}Link: ${link}`)
+    lines.push('', `${block.formatting?.linkMarker ?? ''}${block.formatting?.linkPrefix ?? 'Link: '}${link}`)
   }
-
   return lines
 }
 
-function formatTextBlock(blockId: string, title: string, value: BlockValues): string {
-  const record = readRecord(value)
-  const rawValue = record.value
-
-  const isVideoLink = [
-    'world-mission-report',
-    'prove-and-see',
-    'last-year-prove-and-see',
-  ].includes(blockId)
-
-  if (isVideoLink) {
-    const link = clean(rawValue)
-    return `*● ${title}:*\n${link ? `Link: ${link}` : `Link: ${EMPTY_VALUE}`}`
-  }
-
-  const isRegency =
-    title === 'Regência' || title === 'Cantor(a) do Dia'
-  const fallback = isRegency ? EMPTY_TITLE_VALUE : EMPTY_VALUE
-  const prefix = isRegency ? '' : '● '
-
-  return `*${prefix}${title}:* ${display(rawValue, fallback)}`
+function formatTextBlock(block: FormatterBlock, value: BlockValues): string[] {
+  const rawValue = readRecord(value).value
+  if (!clean(rawValue) && canHideEmpty(block)) return []
+  return [withValue(block, formatLabel(block), display(rawValue, block.formatting?.emptyValue ?? EMPTY_VALUE))]
 }
 
-function formatAnnouncements(value: BlockValues): string[] {
-  const items = readItems(value).slice(0, MAX_ANNOUNCEMENTS)
+function limitedItems(block: FormatterBlock, value: BlockValues): Array<Record<string, unknown>> {
+  const limit = block.maxItems ?? (block.kind === 'hymn-group' ? 3 : 10)
+  if (!Number.isSafeInteger(limit) || limit < 0) {
+    throw new Error(`Limite de itens inválido no bloco ${block.id}.`)
+  }
+  return readItems(value).slice(0, limit)
+}
 
+function formatAnnouncements(block: FormatterBlock, value: BlockValues): string[] {
+  const items = limitedItems(block, value)
+  if (items.length === 0 && canHideEmpty(block)) return []
+  const marker = block.formatting?.itemMarker ?? '• '
+  const fallback = block.formatting?.emptyValue ?? EMPTY_VALUE
   const lines = items.map((item) => {
-    const name = display(item.name)
-    const type = display(item.type, EMPTY_TITLE_VALUE)
-
-    return `• ${name} - ${type}`
+    const name = display(item.name, fallback)
+    const type = display(item.type, block.formatting?.secondaryEmptyValue ?? EMPTY_TITLE_VALUE)
+    return `${marker}${name}${block.formatting?.itemSeparator ?? ' - '}${type}`
   })
-
-  return [
-    '*● Anúncios:*',
-    '',
-    ...(lines.length ? lines : [`• ${EMPTY_VALUE}`]),
-  ]
+  return [formatLabel(block), '', ...(lines.length ? lines : [`${marker}${fallback}`])]
 }
 
-function formatHymnGroup(title: string, value: BlockValues): string[] {
-  const items = readItems(value).slice(0, MAX_CONGREGATIONAL_HYMNS)
-
-  if (items.length === 0) return []
-
-  return [
-    `*● ${title}:*`,
-    '',
-    ...items.map(
-      (item, index) =>
-        `*• Hino ${index + 1}:* ${formatHymn(item.name, item.number)}`,
-    ),
-  ]
+function formatHymnGroup(block: FormatterBlock, value: BlockValues): string[] {
+  const items = limitedItems(block, value)
+  if (items.length === 0 && canHideEmpty(block, true)) return []
+  const marker = block.formatting?.itemMarker ?? '• '
+  const itemLabel = block.formatting?.itemLabel ?? 'Hino'
+  const lines = items.map((item, index) => withValue(
+    block,
+    formatLabel(block, `${itemLabel} ${index + 1}`, marker),
+    formatHymn(block, item.name, item.number),
+  ))
+  return [formatLabel(block), '', ...(lines.length ? lines : [`${marker}${block.formatting?.emptyValue ?? EMPTY_VALUE}`])]
 }
 
-function formatHymnBlock(title: string, value: BlockValues): string {
+function formatHymnBlock(block: FormatterBlock, value: BlockValues): string[] {
   const record = readRecord(value)
-
-  return `*● ${title}:* ${formatHymn(record.name, record.number)}`
+  if (!clean(record.name) && !clean(record.number) && canHideEmpty(block)) return []
+  return [withValue(block, formatLabel(block), formatHymn(block, record.name, record.number))]
 }
 
-function formatFixedBlock(
-  blockId: string,
-  title: string,
-  protectedValues?: string[],
-): string {
-  if (blockId === 'sermon') return '*● Sermão*'
-  if (blockId === 'opening-prayer') return '*● Oração Inicial*'
-  if (blockId === 'opening-intercessory-prayer') {
-    return '*● Oração Inicial Intercessora*'
-  }
-  if (blockId === 'intercessory-prayer') {
-    return '*● Oração Intercessora*'
-  }
-  if (blockId === 'closing-prayer') return '*● Oração Final*'
-  if (blockId === 'lesson-study') return '*● Estudo da Lição*'
-
-  if (blockId === 'tithes-and-offerings') {
-    return `*● ${title}:* ${protectedValues?.[0] ?? 'Quero Ofertar'}`
-  }
-
-  if (blockId === 'exit-music') {
-    return `*● ${title}:* ${protectedValues?.[0] ?? 'Permaneça Em Mim'}`
-  }
-
-  return `*● ${title}:*`
+function formatFixedBlock(block: FormatterBlock): string[] {
+  const label = formatLabel(block)
+  const value = block.protectedValues?.[0]
+  // Um título estrutural não é considerado um campo vazio.
+  return [value === undefined ? label : withValue(block, label, value)]
 }
 
 /**
- * Converts a schedule template into literal WhatsApp text.
- * This function is pure and does not mutate inputs.
+ * Converte a definição em texto literal para WhatsApp sem modificar as entradas.
+ * Regras especiais são declaradas nos modelos, não inferidas por seus IDs.
  */
-export function formatWhatsAppSchedule(
-  options: FormatScheduleOptions,
-): string {
-  const {
-    template,
-    values = {},
-    removedBlockIds = [],
-  } = options
-
+export function formatWhatsAppSchedule(options: FormatScheduleOptions): string {
+  const { template, values = {}, removedBlockIds = [] } = options
   const date = formatDate(options.date)
-  const isSaturday = template.id === 'saturday'
-  const isSunday = template.id === 'sunday'
-  const headerName = isSaturday
-    ? 'Culto de Sábado'
-    : isSunday
-      ? 'Culto de Domingo'
-      : template.name
-  const output: string[] = [`\`\`\`${headerName} (${date})\`\`\``]
+  const output: string[] = [`\`\`\`${template.headerName ?? template.name} (${date})\`\`\``]
 
-  const groupToMoment: Record<string, string> = isSaturday
-    ? {
-        'congregational-hymns-sabbath-school': 'pre-moments-1',
-        'congregational-hymns-worship': 'pre-moments-2',
-      }
-    : { 'congregational-hymns': 'pre-moments' }
-
-  const hymnGroups = new Map<string, number>()
-
+  // A dependência consulta a presença de itens, inclusive se a lista não for renderizada.
+  // Mantém a semântica anterior dos momentos prévios; não infere relações por ID.
+  const itemCounts = new Map<string, number>()
   for (const block of template.blocks) {
-    if (block.kind === 'hymn-group') {
-      hymnGroups.set(block.id, readItems(values[block.id]).length)
+    if (block.kind === 'hymn-group' || block.kind === 'announcements') {
+      itemCounts.set(block.id, limitedItems(block, values[block.id]).length)
     }
   }
 
   for (const block of template.blocks) {
     if (removedBlockIds.includes(block.id)) continue
-
-    const relatedGroup = Object.entries(groupToMoment).find(
-      ([, momentId]) => momentId === block.id,
-    )?.[0]
-
-    if (relatedGroup && (hymnGroups.get(relatedGroup) ?? 0) === 0) {
-      continue
-    }
+    if (block.visibleWhenItemsIn !== undefined && (itemCounts.get(block.visibleWhenItemsIn) ?? 0) === 0) continue
 
     let section: string[] = []
-
     switch (block.kind) {
       case 'fixed':
-        section = [
-          formatFixedBlock(block.id, block.title, block.protectedValues),
-        ]
+        section = formatFixedBlock(block)
         break
-
       case 'text':
-        section = [formatTextBlock(block.id, block.title, values[block.id])]
+        section = formatTextBlock(block, values[block.id])
         break
-
       case 'hymn':
-        section = [formatHymnBlock(block.title, values[block.id])]
+        section = formatHymnBlock(block, values[block.id])
         break
-
       case 'hymn-group':
-        section = formatHymnGroup(block.title, values[block.id])
+        section = formatHymnGroup(block, values[block.id])
         break
-
       case 'music-message':
-        section = formatMusicMessage(values[block.id], isSunday)
+        section = formatMusicMessage(block, values[block.id])
         break
-
       case 'announcements':
-        section = formatAnnouncements(values[block.id])
+        section = formatAnnouncements(block, values[block.id])
         break
     }
-
-    if (section.length > 0) {
-      output.push(section.join('\n'))
-    }
+    if (section.length > 0) output.push(section.join('\n'))
   }
-
   return output.join('\n\n').trim()
 }

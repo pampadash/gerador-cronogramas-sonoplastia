@@ -181,3 +181,29 @@ test('accepts official templates through the shared definition without changing 
   assert.equal(saturday.id, 'saturday')
   assert.equal(saturday.blocks[0].title, 'Momentos Prévios 1')
 })
+
+test('declares official headers, special punctuation and links in the definitions', () => {
+  assert.equal(saturday.headerName, 'Culto de Sábado')
+  assert.equal(sunday.headerName, 'Culto de Domingo')
+  for (const template of [saturday, sunday]) {
+    assert.equal(template.blocks.find((block) => block.id === 'sermon')?.formatting?.punctuation, '')
+    assert.deepEqual(template.blocks.find((block) => block.id === 'conductor')?.formatting,
+      { marker: '', emptyValue: 'Indefinido' })
+  }
+  assert.equal(saturday.blocks.find((block) => block.id === 'world-mission-report')?.formatting?.valuePosition, 'new-line')
+  assert.equal(saturday.blocks.find((block) => block.id === 'musical-message-1')?.formatting?.linkMarker, '')
+  assert.equal(sunday.blocks.find((block) => block.id === 'musical-message')?.formatting?.linkMarker, '• ')
+  assert.equal(saturday.blocks.find((block) => block.id === 'announcements')?.maxItems, 10)
+})
+
+test('declares the three official dependencies on existing hymn groups', () => {
+  const pairs = [
+    [saturday, 'pre-moments-1', 'congregational-hymns-sabbath-school'],
+    [saturday, 'pre-moments-2', 'congregational-hymns-worship'],
+    [sunday, 'pre-moments', 'congregational-hymns'],
+  ] as const
+  for (const [template, momentId, groupId] of pairs) {
+    assert.equal(template.blocks.find((block) => block.id === momentId)?.visibleWhenItemsIn, groupId)
+    assert.equal(template.blocks.find((block) => block.id === groupId)?.kind, 'hymn-group')
+  }
+})
