@@ -2,17 +2,17 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação: 14/11/2026 — regras declarativas de formatação (solicitações 008 e 009).
+> Consolidação: 14/11/2026 — snapshots históricos e migração (solicitações 010 e 011).
 
 ## 1. Identificação
 
 - Repositório privado: `pampadash/gerador-cronogramas-sonoplastia`
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
-- Base da subtarefa 03.04-B: `bbc7f0c5ebde8771082b8744387f9a7e860637c7` (solicitação 007); marcos anteriores `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. Consultar a ponta da branch para confirmar a consolidação 009.
+- Base das subtarefas 03.04-C/D: `c745a2ace8e61558f65498d40ee4a0678011caad` (solicitação 009 confirmada no GitHub); marcos anteriores `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. Consultar a ponta da branch para confirmar a consolidação 011.
 - Especificação funcional aprovada: **v1.20**. Avaliar v1.21 somente após concluir e validar a grande etapa do editor.
-- Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v4** no código; schema de backup **2**.
-- A consolidação 009 inclui três arquivos de código, dois de testes e três documentos; não altera schema, dependências ou comportamento dos modelos oficiais nos cenários validados.
+- Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v5** no código; schema de backup **3** (legados 1 e 2 aceitos).
+- A consolidação 011 abrange oito arquivos de código, quatro de testes e quatro documentos; snapshots históricos e migração de persistência, sem alterações nas dependências, criptografia, envelope ou especificação v1.20.
 
 ## 2. Objetivo do projeto
 
@@ -54,10 +54,10 @@ O commit `a829714` concluiu o desacoplamento do formatador e incorporou texto li
 
 - `src/formatter/whatsappFormatter.ts`: recebe projeção do contrato compartilhado; cabeçalhos, regras especiais de blocos e dependências oficiais agora são declarados nos modelos. Interpreta `BlockFormatting`, limites e `visibleWhenItemsIn` sem inferir regras por IDs oficiais. Mantém defaults por tipo; não comprova a implementação completa de modelos personalizados.
 - `src/App.tsx`: editor visual dos modelos oficiais, modo de texto livre, alternância de modo, prévia conforme o editor ativo e cópia para WhatsApp. `CreatePage` e `TemplatesPage` ainda dependem de `TemplateId` (sábado/domingo); a tela de modelos informa que criação e edição de personalizados ainda não estão disponíveis.
-- `src/storage/useDraftAutosave.ts`: recebe `freeText` e `activeMode`; persiste os dois conteúdos no rascunho e separa o histórico da edição. Identidade do rascunho atualmente vinculada à sessão e ao modelo.
-- `src/storage/database.ts`: IndexedDB v4; rascunho editável com `contents.visual`, `contents.freeText` e `activeMode`. Teste de migração v2 → v4 existente. Preservar compatibilidade com dados anteriores.
-- `tests/formatter/whatsappFormatter.test.ts`: 24 testes, incluindo saídas integrais vazias e preenchidas de sábado/domingo, regras declarativas, isolamento de IDs, dependências e ausência de mutação. Não comprova todos os fluxos integrados.
-- `tests/storage/database.test.ts`: 30 testes definidos; inclui migração v2 → v4.
+- `src/storage/useDraftAutosave.ts`: preserva os dois conteúdos, a identidade vinculada à sessão/modelo e o snapshot da definição visual carregada; novas versões e autosave usam essa definição. O editor e o histórico consultam a definição armazenada. Seleção/edição de personalizados ainda pendente.
+- `src/storage/database.ts`: IndexedDB v5; rascunho editável com `contents.visual`, `contents.freeText` e `activeMode`. Novas gravações visuais exigem snapshot válido. Migrações v2/v4 → v5 testadas; definições oficiais legadas usam referência congelada de `c745a2a`; personalizados legados sem definição conhecida ficam com snapshot nulo, sem substituir pelo modelo atual. O módulo `templateSnapshot.ts` valida e copia definições.
+- `tests/formatter/whatsappFormatter.test.ts`: 25 testes, incluindo preservação histórica da saída após alteração do modelo e saídas integrais vazias e preenchidas de sábado/domingo, regras declarativas, isolamento de IDs, dependências e ausência de mutação. Não comprova todos os fluxos integrados.
+- `tests/storage/database.test.ts`: 33 testes definidos; inclui migrações v2/v4 → v5, isolamento histórico de snapshots e rejeição de gravação visual sem snapshot.
 
 ### Auditoria estática — pontos identificados
 
@@ -65,7 +65,7 @@ O commit `a829714` concluiu o desacoplamento do formatador e incorporou texto li
 | --- | --- | --- |
 | E01 | Texto livre desaparecia da interface na seleção inicial de modelo devido à remontagem e troca da identidade do rascunho. | Reproduzido no teste C; corrigido na solicitação 004 e validado nos cinco cenários C–G. |
 | E02 | Alternância de modo não executa conversão: não há reconhecimento, comparação, revisão ou preservação de trechos não reconhecidos no fluxo atual. | Lacuna observada em relação à seção 6 da v1.20. |
-| E03 | Persistência possui registros de modelos personalizados, porém a interface só seleciona modelos oficiais. O conteúdo visual do cronograma guarda ID/valores/blocos removidos, não uma cópia da definição; deve-se preservar cronogramas ao alterar o modelo. | Parcial: contrato compartilhado e regras declarativas implementados nas subtarefas 03.04-A/B; preservação histórica, validação de definições persistidas e interface pendentes. |
+| E03 | Persistência possui registros de modelos personalizados, porém a interface só seleciona modelos oficiais. O conteúdo visual do cronograma guarda ID/valores/blocos removidos, não uma cópia da definição; deve-se preservar cronogramas ao alterar o modelo. | Parcial: 03.04-A–D implementadas e validadas nos cenários executados (contrato, regras, snapshots e validação dos snapshots). A observação sobre ausência de definição descreve o estado anterior à 010. CRUD, validação integral de registros de modelos personalizados e interface ainda pendentes. |
 | E04 | Botão de nova versão chama diretamente `saveNewVersion`, sem revisão explícita dos campos obrigatórios vazios prevista na seção 8.2. | Lacuna observada no fluxo de revisão; a criação em si é acionada pelo usuário. |
 
 Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi uma validação integral de interface ou segurança.
@@ -115,15 +115,24 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - Prioridade do usuário em 14/11/2026: concluir a programação funcional, agrupar melhorias relacionadas quando seguro, depois realizar a etapa estética antes do deploy. Manter as validações e autorizações específicas, sem antecipar publicação.
 - Solicitação 009 autorizou atualizar três documentos e versionar exclusivamente oito arquivos (cinco de código/testes e três documentos), com backups e push à branch de trabalho. Confirmar SHA e sincronização via Git; este registro não comprova por si só a conclusão do push.
 
+### Solicitações 010 e 011 — snapshots históricos e migração (14/11/2026)
+
+- Base `c745a2ace8e61558f65498d40ee4a0678011caad`, solicitação 009 confirmada no GitHub com oito arquivos.
+- Solicitação 010 autorizou 12 arquivos (11 existentes e `src/templates/templateSnapshot.ts` novo). Preflight de 64 operações aprovado; backups `.backup-solicitacao010-20261114-153504-421`. Diff rastreado: 298 inserções e 44 remoções, além do novo módulo.
+- Estratégia aprovada: snapshot independente de `TemplateDefinition` em cada conteúdo visual de rascunho e versão, validado e copiado; não usar definição atual para reconstituir personalizado legado desconhecido. `templateSnapshot: null` representa histórico não resolvido; novas gravações visuais exigem snapshot válido. Referência oficial legada congelada de `c745a2a` não recupera definições nunca armazenadas. Autosave, prévia, restauração e títulos do histórico utilizam snapshots.
+- IndexedDB v5 e schema de backup 3; migração dos registros oficiais legados, preservação de valores, identificadores, datas, texto livre e lixeira. Schemas 1/2 aceitos e normalizados; envelope criptográfico permanece inalterado. Não se declara integração de importação/exportação pronta.
+- Evidência local: 123/123 testes, build (Vite 8.3.4, 1,13 s), lint e diff check sem erros reportados; três cenários manuais L–N (15 verificações) aprovados sem observações em ambiente isolado com dados fictícios (MAN-14 em `docs/TESTES.md`). Não foi testada a migração dos dados reais do usuário. Backups de código não equivalem a backup do IndexedDB.
+- Solicitação 011 autorizou quatro documentos e versionamento exclusivo dos 16 arquivos, com backups e push à branch de trabalho. Confirmar SHA e sincronização via Git; este registro não comprova por si só o push. Nenhuma publicação autorizada.
+
 ## 6. Evidências e estado Git
 
 - Branch de trabalho confirmada no GitHub em 12/11/2026: `feature/backup-criptografado`; commit-base `a829714`, mensagem: refactor: conclui desacoplamento do formatador, texto livre e atualiza testes com 100% de aprovação.
 - O commit-base alterou `src/App.tsx`, `src/formatter/whatsappFormatter.ts`, `src/storage/database.ts`, `src/storage/useDraftAutosave.ts`, `tests/formatter/whatsappFormatter.test.ts` e `tests/storage/database.test.ts`.
-- Especificação v1.20 confirmada no README e no documento funcional. O contexto anterior indicava v1.15; a arquitetura ainda indica IndexedDB v3, enquanto o código indica v4. Corrigir documentação normativa em etapa autorizada, sem antecipar v1.21.
-- Total de **114 testes definidos** nos seis arquivos configurados em `package.json`: criptografia 14, validador de backup 30, modelos 12, formatador 24, URLs de vídeo 4, banco 30.
+- Especificação v1.20 confirmada no README e no documento funcional. O contexto anterior indicava v1.15; a divergência anterior da arquitetura (v3 versus v4 no código) é substituída pelo registro v5/schema 3 nesta consolidação. Não antecipar v1.21.
+- Total de **123 testes definidos** nos seis arquivos configurados em `package.json`: criptografia 14, validador de backup 33, modelos 14, formatador 25, URLs de vídeo 4, banco 33.
 - Resultado histórico relatado em 04/11: 100 testes aprovados após a etapa de editor/formatador. O registro anterior deste documento comprovava 99 testes, build e lint aprovados, e `git diff --check` sem erros de whitespace (avisos LF/CRLF). README e demais documentos ainda registram 99 ou 86 em diferentes revisões.
-- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais; a 006 aprovou 104 testes, build e lint; a 008 aprovou 114 testes, build e lint e quatro cenários manuais em 14/11. Revalidar após novas alterações.
-- Estado local inspecionado após a solicitação 008: cinco arquivos rastreados modificados sobre `bbc7f0c`, sem commit/push até a 009. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
+- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais; a 006 aprovou 104 testes, build e lint; a 008 aprovou 114 testes, build e lint e quatro cenários manuais em 14/11; a 010 aprovou 123 testes, build, lint e três cenários manuais de migração em 14/11. Revalidar após novas alterações.
+- Estado local relatado após a solicitação 010: 11 arquivos rastreados modificados e um novo arquivo não rastreado sobre `c745a2a`, sem commit/push até a 011. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
 
 ### Registro anterior preservado
 
@@ -143,23 +152,22 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | 03.01 | Desacoplar o formatador | Implementado |
 | 03.02 | Adicionar modo de texto livre | Implementado; validado nos cenários executados; integração ampla pendente |
 | 03.03 | Validar e consolidar preservação dos dois modos | Implementado e validado nos cenários C–G |
-| 03.04 | Generalizar a estrutura de modelos | Em andamento: A/B implementadas e validadas nos cenários executados; **C próxima**; D pendente |
-| 03.05 | Implementar gestão de modelos personalizados | Pendente |
+| 03.04 | Generalizar a estrutura de modelos | Implementado e validado nos cenários executados (A–D); consolidação 011 |
+| 03.05 | Implementar gestão de modelos personalizados | **Próxima**; avaliar agrupamento com 03.06 |
 | 03.06 | Integrar modelos personalizados ao editor | Pendente; incluir remoção conjunta de Momentos Prévios 2 e Hinos Congregacionais (Culto) |
 | 03.07 | Implementar conversão revisável e não destrutiva | Pendente |
 | 03.08 | Consolidar revisão e salvamento | Pendente |
 | 03.09 | Executar testes de integração e regressão | Pendente |
 | 03.10 | Consolidar documentação e avaliar v1.21 | Pendente |
 
-### Retomada imediata: 03.04-C — Preservação das definições históricas
+### Retomada imediata: 03.05/03.06 — Gestão e integração de modelos personalizados
 
-Após confirmar o commit/push da solicitação 009, iniciar diagnóstico em leitura. A/B foram implementadas e validadas nos cenários registrados.
+Após confirmar a consolidação 011, iniciar diagnóstico em leitura. Avaliar agrupamento das duas tarefas, sem antecipar autorização de escrita.
 
-1. Conferir ponta da branch e estado local (`git status --short --branch` e `git log -5 --oneline`).
-2. Revisar seção 7 da v1.20, `TemplateDefinition`, `ScheduleContent`, rascunhos, versões, registros de modelos personalizados, autosave, histórico, importação/exportação, validador e migrações.
-3. Comparar snapshots e revisões imutáveis de definições; delimitar preservação de cronogramas antigos, duplicação, remoção de modelos, edição histórica, restauração, compatibilidade de backups e validação estrutural. Não decidir alteração de schema sem autorização específica.
-4. Propor implementação mínima e testes de regressão, podendo agrupar 03.04-C/D se seguro e autorizado. CRUD (03.05) e integração ao editor (03.06) permanecem posteriores; incluir a melhoria de Momentos Prévios 2 na 03.06.
-5. Preservar MAN-08, MAN-12 e MAN-13, reexecutar testes, build e lint e registrar evidências reais.
+1. Conferir ponta da branch e estado local; revisar seção 7 da v1.20, `TemplateDefinition`, `templateSnapshot.ts`, `CustomTemplateRecord`, operações IndexedDB, `App.tsx`, autosave e histórico.
+2. Propor CRUD, duplicação independente de oficiais, edição/reordenação dos blocos e campos, controles declarativos sem código arbitrário, validação estrutural e seleção de modelos com IDs genéricos. Tratar exclusão/edição sem modificar snapshots já existentes, inclusive rascunhos; não reconstituir históricos não resolvidos silenciosamente.
+3. Incluir remoção conjunta de Momentos Prévios 2 e Hinos Congregacionais (Culto) na 03.06; avaliar recuperação dos valores ao reinserir, preservando versões salvas. Resolver divergências de anúncios e links apenas em escopo autorizado.
+4. Delimitar arquivos e testes, solicitar autorização específica; preservar regressões MAN-08, MAN-12, MAN-13 e MAN-14, reexecutar build/testes/lint e validar fluxos integrados. Concluir funcionalidade antes da estética e do deploy autorizado.
 
 ### Etapas posteriores
 

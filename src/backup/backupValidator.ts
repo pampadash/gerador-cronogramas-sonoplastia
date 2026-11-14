@@ -9,6 +9,7 @@
   type ScheduleRecord,
   type ScheduleVersionRecord,
 } from './backupSchema.ts'
+import { captureTemplateSnapshot, normalizeVisualSnapshot } from '../templates/templateSnapshot.ts'
 
 type UnknownRecord = Record<string, unknown>
 
@@ -220,18 +221,29 @@ function validateSchedule(value: unknown, index: number): ScheduleRecord {
   return { id, name, createdAt, updatedAt, deletedAt }
 }
 
-function validateContent(value: unknown, path: string): ScheduleContent {
+function validateContent(value: unknown, path: string, schemaVersion: number): ScheduleContent {
   const record = requireRecord(value, path)
 
   if (record.mode === 'visual') {
-    return {
+    const templateId = requireString(record.templateId, `${path}.templateId`)
+    const content: Extract<ScheduleContent, { mode: 'visual' }> = {
       mode: 'visual',
-      templateId: requireString(record.templateId, `${path}.templateId`),
+      templateId,
       values: requireStringRecord(record.values, `${path}.values`),
-      removedBlockIds: requireStringArray(
-        record.removedBlockIds,
-        `${path}.removedBlockIds`,
-      ),
+      removedBlockIds: requireStringArray(record.removedBlockIds, `${path}.removedBlockIds`),
+    }
+    if (schemaVersion === BACKUP_SCHEMA_VERSION && record.templateSnapshot === undefined) {
+      fail('INVALID_FIELD', `${path}.templateSnapshot`, 'Snapshot ausente no schema 3.')
+    }
+    try {
+      if (record.templateSnapshot !== undefined) {
+        content.templateSnapshot = record.templateSnapshot === null
+          ? null
+          : captureTemplateSnapshot(record.templateSnapshot, templateId)
+      }
+      return normalizeVisualSnapshot(content, true)
+    } catch (error) {
+      return fail('INVALID_FIELD', `${path}.templateSnapshot`, error instanceof Error ? error.message : 'Snapshot inválido.')
     }
   }
 
@@ -262,7 +274,7 @@ function validateVersion(
   const id = requireId(record.id, `${path}.id`)
   const scheduleId = requireId(record.scheduleId, `${path}.scheduleId`)
   const date = requireCalendarDate(record.date, `${path}.date`)
-  const content = validateContent(record.content, `${path}.content`)
+  const content = validateContent(record.content, `${path}.content`, schemaVersion)
 
   const sourceTemplateId =
     record.sourceTemplateId === null
@@ -389,11 +401,11 @@ export function validateBackupDocument(value: unknown): BackupDocument {
 
   const schemaVersion = document.schemaVersion
 
-  if (schemaVersion !== 1 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
+  if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
     fail(
       'UNSUPPORTED_VERSION',
       '$.schemaVersion',
-      `Versão não suportada. Versões aceitas: 1 e ${BACKUP_SCHEMA_VERSION}.`,
+      `Versão não suportada. Versões aceitas: 1, 2 e ${BACKUP_SCHEMA_VERSION}.`,
     )
   }
 

@@ -128,6 +128,15 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Estado:** melhoria pendente, não implementada na solicitação 008 nem na consolidação 009. Não confundir com o comportamento atual aprovado no MAN-13-J (grupo permanece na saída).
 - **Prioridade:** concluir programação funcional e validações necessárias, depois estética, antes de deploy autorizado.
 
+## Registro de implementação — snapshots históricos (DEC-009, DEC-010 e DEC-012)
+
+- **Data:** 2026-11-14; solicitação 010, subtarefas 03.04-C/D, estratégia de snapshots aprovada pelo usuário. Consolidação 011 autorizada.
+- **Motivo:** preservar cronogramas existentes ao editar/remover modelos, conforme seção 7 da v1.20; cópias independentes simplificam armazenamento local e restauração em relação a referências para revisões de modelos.
+- **Implementação:** `templateSnapshot.ts` valida e copia as definições; conteúdo visual de rascunhos e versões inclui `templateSnapshot`. Autosave, prévia, restauração e histórico usam a definição armazenada. Novas gravações visuais sem snapshot válido são rejeitadas.
+- **Persistência e backup:** IndexedDB v5, schema de backup 3, schemas 1 e 2 aceitos na normalização; migração oficial utiliza referência congelada do commit `c745a2a`. Personalizados legados sem definição comprovável mantêm dados e snapshot nulo, sem substituição pela definição atual. Texto livre, IDs e histórico preservados nos testes. Envelope e algoritmo criptográfico não mudam.
+- **Evidências:** 123 testes, build/lint aprovados; MAN-14-L/M/N aprovados em ambiente isolado com dados fictícios. Ver `docs/TESTES.md`.
+- **Limites:** não reconstitui definições nunca armazenadas; alterações futuras do formatador precisam preservar compatibilidade. CRUD de personalizados, integração genérica ao editor, validação integral de registros de modelos e fluxo de importação/exportação seguem pendentes. Não altera a v1.20 nem autoriza deploy. Não confundir backups de código com cópia dos dados reais.
+
 ## Pendências abertas
 
 1. Verificar os limites de 10 cronogramas e 10 versões, incluindo os avisos personalizados, a lixeira e a restauração.

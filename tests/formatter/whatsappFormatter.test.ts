@@ -3,6 +3,7 @@ import test from 'node:test'
 import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
 import type { TemplateDefinition } from '../../src/templates/templateDefinition.ts'
+import { captureTemplateSnapshot, legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
 
 test('formata o cabeçalho de sábado e normaliza a data ISO', () => {
   const result = formatWhatsAppSchedule({
@@ -374,4 +375,17 @@ test('não modifica definição, valores nem lista de blocos removidos', () => {
   const before = structuredClone({ template, values, removedBlockIds })
   formatWhatsAppSchedule({ template, values, removedBlockIds, date: '2026-11-07' })
   assert.deepEqual({ template, values, removedBlockIds }, before)
+})
+
+test('preserva a saída histórica quando a definição original é alterada', () => {
+  const current = structuredClone(officialTemplates.saturday)
+  const snapshot = captureTemplateSnapshot(current)
+  const values = filledOfficialValues(current)
+  const original = formatWhatsAppSchedule({ template: snapshot, date: '2026-11-07', values })
+  current.headerName = 'Novo cabeçalho'
+  current.blocks[2].title = 'Novo hino'
+  current.blocks[2].formatting = { marker: '◆ ' }
+  assert.notEqual(formatWhatsAppSchedule({ template: current, date: '2026-11-07', values }), original)
+  assert.equal(formatWhatsAppSchedule({ template: snapshot, date: '2026-11-07', values }), original)
+  assert.equal(formatWhatsAppSchedule({ template: legacyOfficialSnapshot('saturday')!, date: '2026-11-07', values }), original)
 })

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
 import type { TemplateDefinition } from '../../src/templates/templateDefinition.ts'
+import { captureTemplateSnapshot, legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
 
 const saturday = officialTemplates.saturday
 const sunday = officialTemplates.sunday
@@ -206,4 +207,26 @@ test('declares the three official dependencies on existing hymn groups', () => {
     assert.equal(template.blocks.find((block) => block.id === momentId)?.visibleWhenItemsIn, groupId)
     assert.equal(template.blocks.find((block) => block.id === groupId)?.kind, 'hymn-group')
   }
+})
+
+test('captures a validated independent snapshot of each official definition', () => {
+  for (const template of [saturday, sunday]) {
+    const snapshot = captureTemplateSnapshot(template)
+    assert.deepEqual(snapshot, legacyOfficialSnapshot(template.id))
+    snapshot.blocks[0].title = 'Alterado'
+    assert.notEqual(template.blocks[0].title, 'Alterado')
+    assert.notEqual(legacyOfficialSnapshot(template.id)?.blocks[0].title, 'Alterado')
+  }
+})
+
+test('rejects duplicate IDs, invalid field types and invalid dependencies in snapshots', () => {
+  const duplicate = structuredClone(saturday)
+  duplicate.blocks[1].id = duplicate.blocks[0].id
+  assert.throws(() => captureTemplateSnapshot(duplicate), /inválida/)
+  const missing = structuredClone(saturday)
+  missing.blocks[0].visibleWhenItemsIn = 'missing'
+  assert.throws(() => captureTemplateSnapshot(missing), /inválida/)
+  const malformed = structuredClone(sunday)
+  malformed.blocks[0].required = 'true' as never
+  assert.throws(() => captureTemplateSnapshot(malformed), /inválida/)
 })

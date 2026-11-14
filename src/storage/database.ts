@@ -4,9 +4,10 @@ import type {
   ScheduleRecord,
   ScheduleVersionRecord,
 } from '../backup/backupSchema.ts'
+import { normalizeVisualSnapshot } from '../templates/templateSnapshot.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
-const DATABASE_VERSION = 4
+const DATABASE_VERSION = 5
 const MAX_ACTIVE_SCHEDULES = 10
 const MAX_ACTIVE_VERSIONS_PER_SCHEDULE = 10
 
@@ -29,6 +30,15 @@ export interface EditableDraftRecord {
   activeMode: ScheduleContent['mode']
   createdAt: string
   updatedAt: string
+}
+
+function normalizeVersionContent(content: ScheduleContent, allowUnresolved = false): ScheduleContent {
+  return content.mode === 'visual' ? normalizeVisualSnapshot(content, allowUnresolved) : content
+}
+
+function normalizeDraftContent(draft: EditableDraftRecord, allowUnresolved = false): EditableDraftRecord {
+  const visual = draft.contents.visual
+  return visual ? { ...draft, contents: { ...draft.contents, visual: normalizeVisualSnapshot(visual, allowUnresolved) } } : draft
 }
 
 let databasePromise: Promise<IDBDatabase> | null = null
@@ -190,7 +200,19 @@ if (draftsStore) {
       delete migratedRecord.values
       delete migratedRecord.removedBlockIds
 
-      cursor.update(migratedRecord)
+      try {
+        cursor.update(normalizeDraftContent(migratedRecord as unknown as EditableDraftRecord, true))
+      } catch {
+        request.transaction?.abort()
+        return
+      }
+    } else {
+      try {
+        cursor.update(normalizeDraftContent(record as unknown as EditableDraftRecord, true))
+      } catch {
+        request.transaction?.abort()
+        return
+      }
     }
 
     cursor.continue()
@@ -207,7 +229,13 @@ if (draftsStore) {
           delete record.status
           delete record.finalizedAt
 
-          cursor.update(record)
+          try {
+            const content = record.content as ScheduleContent
+            cursor.update({ ...record, content: normalizeVersionContent(content, true) })
+          } catch {
+            request.transaction?.abort()
+            return
+          }
           cursor.continue()
         }
       }
@@ -268,6 +296,7 @@ export async function saveDraft(
   schedule: ScheduleRecord,
   version: ScheduleVersionRecord,
 ): Promise<void> {
+  version = { ...version, content: normalizeVersionContent(version.content) }
   if (version.scheduleId !== schedule.id) {
     throw new StorageError(
       'A versão não pertence ao cronograma informado.',
@@ -470,6 +499,7 @@ export async function createScheduleVersion(
   scheduleId: string,
   version: ScheduleVersionRecord,
 ): Promise<void> {
+  version = { ...version, content: normalizeVersionContent(version.content) }
   if (version.scheduleId !== scheduleId) {
     throw new StorageError(
       'A versão não pertence ao cronograma informado.',
@@ -871,11 +901,12 @@ export async function restoreScheduleVersion(
 export async function saveEditableDraft(
   draft: EditableDraftRecord,
 ): Promise<void> {
+  const normalized = normalizeDraftContent(draft)
   const database = await openAppDatabase()
   const transaction = database.transaction(STORES.drafts, 'readwrite')
   const completion = transactionResult(transaction)
 
-  transaction.objectStore(STORES.drafts).put(draft)
+  transaction.objectStore(STORES.drafts).put(normalized)
 
   await completion
 }

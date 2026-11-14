@@ -5,7 +5,9 @@ import type {
   ScheduleRecord,
   ScheduleVersionRecord,
 } from '../backup/backupSchema.ts'
-import type { TemplateId } from '../templates/officialTemplates.ts'
+import { getOfficialTemplate, type TemplateId } from '../templates/officialTemplates.ts'
+import type { TemplateDefinition } from '../templates/templateDefinition.ts'
+import { captureTemplateSnapshot, resolveTemplateSnapshot } from '../templates/templateSnapshot.ts'
 
 import {
   createScheduleVersion,
@@ -45,6 +47,7 @@ interface DraftIdentity {
 interface DraftLoadState {
   key: string
   identity: DraftIdentity | null
+  templateSnapshot: TemplateDefinition | null
 }
 
 interface UseDraftAutosaveOptions {
@@ -147,6 +150,9 @@ export async function prepareHistoricalDraft(version: ScheduleVersionRecord): Pr
     if (id !== 'saturday' && id !== 'sunday') {
       throw new Error('Este modelo ainda não pode ser editado pelo editor visual.')
     }
+    if (!resolveTemplateSnapshot(source.content)) {
+      throw new Error('A definição histórica deste modelo não está disponível.')
+    }
     templateId = id
   }
 
@@ -167,6 +173,7 @@ function createContent(
   removedBlockIds: string[],
   freeText: string,
   activeMode: ScheduleContent['mode'],
+  templateSnapshot: TemplateDefinition | null,
 ): ScheduleContent {
   if (activeMode === 'free-text') {
     return { mode: 'free-text', text: freeText }
@@ -176,11 +183,13 @@ function createContent(
     throw new Error('Selecione um modelo para usar o editor visual.')
   }
 
+  if (!templateSnapshot) throw new Error('A definição do modelo não está disponível.')
   return {
     mode: 'visual',
     templateId,
     values,
     removedBlockIds,
+    templateSnapshot: captureTemplateSnapshot(templateSnapshot, templateId),
   }
 }
 
@@ -189,10 +198,17 @@ function sameSnapshot(
   date: string,
   content: ScheduleContent,
 ): boolean {
-  return (
-    first.date === date &&
-    JSON.stringify(first.content) === JSON.stringify(content)
-  )
+  if (first.date !== date || first.content.mode !== content.mode) return false
+  if (first.content.mode === 'free-text' && content.mode === 'free-text') {
+    return first.content.text === content.text
+  }
+  if (first.content.mode === 'visual' && content.mode === 'visual') {
+    return first.content.templateId === content.templateId
+      && JSON.stringify(first.content.values) === JSON.stringify(content.values)
+      && JSON.stringify(first.content.removedBlockIds) === JSON.stringify(content.removedBlockIds)
+      && JSON.stringify(resolveTemplateSnapshot(first.content)) === JSON.stringify(resolveTemplateSnapshot(content))
+  }
+  return false
 }
 
 function isCompatibleVersion(
@@ -206,6 +222,10 @@ function isCompatibleVersion(
   return version.content.templateId === templateId
 }
 
+function currentOfficialSnapshot(templateId: TemplateId): TemplateDefinition {
+  return captureTemplateSnapshot(getOfficialTemplate(templateId), templateId)
+}
+
 function emptyVisualContent(
   templateId: TemplateId,
 ): VisualContent {
@@ -214,6 +234,7 @@ function emptyVisualContent(
     templateId,
     values: {},
     removedBlockIds: [],
+    templateSnapshot: currentOfficialSnapshot(templateId),
   }
 }
 
@@ -233,6 +254,7 @@ export function useDraftAutosave({
   const [loadState, setLoadState] = useState<DraftLoadState>({
     key: '',
     identity: null,
+    templateSnapshot: null,
   })
   const [saveStatus, setSaveStatus] =
     useState<DraftSaveStatus>('loading')
@@ -311,6 +333,17 @@ export function useDraftAutosave({
           }
         }
 
+        const persistedVisual = editableDraft?.contents.visual
+          ?? (baselineVersion?.content.mode === 'visual' ? baselineVersion.content : null)
+        const templateSnapshot = templateId
+          ? persistedVisual
+            ? resolveTemplateSnapshot(persistedVisual)
+            : currentOfficialSnapshot(templateId)
+          : null
+        if (templateId && (!templateSnapshot || templateSnapshot.id !== templateId)) {
+          throw new Error('A definição histórica do modelo não está disponível ou não corresponde ao rascunho.')
+        }
+
         if (editableDraft) {
           const visual = editableDraft.contents.visual
           const text = editableDraft.contents.freeText
@@ -368,7 +401,7 @@ export function useDraftAutosave({
 
         if (cancelled) return
 
-        setLoadState({ key: loadKey, identity })
+        setLoadState({ key: loadKey, identity, templateSnapshot })
         setSaveStatus('waiting')
         setVersionMessage('')
       } catch (error) {
@@ -397,6 +430,7 @@ export function useDraftAutosave({
     const identity = loadState.identity
     const currentDate = date
     const currentTemplateId = templateId
+    const currentTemplateSnapshot = loadState.templateSnapshot
     const currentValues = { ...values }
     const currentRemovedIds = [...removedBlockIds]
     const currentFreeText = freeText
@@ -422,6 +456,7 @@ export function useDraftAutosave({
                 templateId: currentTemplateId,
                 values: currentValues,
                 removedBlockIds: currentRemovedIds,
+                templateSnapshot: captureTemplateSnapshot(currentTemplateSnapshot, currentTemplateId),
               }
             : previous?.contents.visual ?? null
 
@@ -494,6 +529,7 @@ export function useDraftAutosave({
     draftId,
     freeText,
     loadState.identity,
+    loadState.templateSnapshot,
     ready,
     removedBlockIds,
     templateId,
@@ -640,6 +676,7 @@ export function useDraftAutosave({
         currentRemovedIds,
         currentFreeText,
         currentMode,
+        loadState.templateSnapshot,
       )
     } catch (error) {
       versioningRef.current = false
@@ -673,6 +710,7 @@ export function useDraftAutosave({
                 templateId,
                 values: currentValues,
                 removedBlockIds: currentRemovedIds,
+                templateSnapshot: captureTemplateSnapshot(loadState.templateSnapshot, templateId),
               }
             : previousDraft?.contents.visual ?? null
 
@@ -752,6 +790,7 @@ export function useDraftAutosave({
         setLoadState({
           key: loadKey,
           identity: updatedIdentity,
+          templateSnapshot: loadState.templateSnapshot,
         })
         setSaveStatus('saved')
         setVersionMessage(
@@ -781,6 +820,7 @@ export function useDraftAutosave({
     freeText,
     loadKey,
     loadState.identity,
+    loadState.templateSnapshot,
     ready,
     removedBlockIds,
     sessionId,
@@ -790,6 +830,7 @@ export function useDraftAutosave({
 
   return {
     status,
+    templateSnapshot: ready ? loadState.templateSnapshot : null,
     prepareInitialTemplate,
     saveNewVersion,
     versionMessage,

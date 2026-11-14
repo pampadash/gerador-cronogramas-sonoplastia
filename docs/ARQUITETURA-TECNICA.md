@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.20, aprovada.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-02.
+- **Data desta revisão documental:** 2026-11-14 (solicitação 011).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -15,12 +15,12 @@ Este documento distingue a implementação existente das decisões arquiteturais
 ### 1.1 Implementado na base local
 
 - Aplicação React + Vite + TypeScript com navegação para início, criação, modelos, cronogramas e configurações.
-- Modelos oficiais de sábado e domingo e formatação de texto para WhatsApp, com testes automatizados.
+- Modelos oficiais de sábado e domingo, contrato compartilhado `TemplateDefinition`, regras declarativas e formatação para WhatsApp, com testes automatizados.
 - Validação local de URLs HTTP(S) nos campos previstos.
 - Camada IndexedDB com operações para cronogramas, versões, rascunhos editáveis, modelos personalizados e lixeira; as funções de armazenamento possuem testes automatizados.
-- Salvamento de rascunho separado do histórico de versões.
+- Salvamento de rascunho separado do histórico de versões; modos visual e texto livre preservados; edição histórica em novo rascunho. Snapshots de definições visuais independentes em rascunhos e versões.
 - Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
-- A suíte atual contém 99 testes definidos. Em 2026-11-02, a execução local relatada aprovou os 99 testes, além de build e lint.
+- A suíte atual contém 123 testes definidos. Em 2026-11-14 (010), a execução local relatada aprovou 123 testes, build e lint; três cenários manuais de migração foram aprovados em ambiente isolado.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -34,7 +34,8 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 ### 1.3 Pendências de implementação ou validação
 
 - Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
-- Editar uma versão histórica específica por meio de novo rascunho, sem alterar a versão de origem.
+- Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13 e MAN-14), incluindo limites, conflitos e troca de modelos.
+- Implementar gestão e seleção de modelos personalizados, integração ao editor, conversão revisável e revisão antes de salvar; a base de snapshots não equivale a esses fluxos completos.
 - Completar exclusão e restauração de qualquer versão, sem distinção de estado ou proteção por finalização.
 - Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
 - Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
@@ -50,13 +51,13 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 | Linguagem               | TypeScript                                                               |
 | Desenvolvimento e build | Vite                                                                     |
 | Estilização             | CSS em `src/App.css` e `src/index.css`                                   |
-| Modelos oficiais        | `src/templates/officialTemplates.ts`                                     |
+| Modelos e snapshots     | `src/templates/templateDefinition.ts`, `officialTemplates.ts`, `templateSnapshot.ts` |
 | Formatação              | `src/formatter/whatsappFormatter.ts`                                     |
 | Validação de links      | `src/validation/videoUrl.ts`                                             |
 | Criptografia            | `src/backup/crypto.ts`, com Web Crypto API                               |
 | Testes                  | Test runner nativo do Node.js, via `node:test`                           |
-| Persistência            | IndexedDB em `src/storage/database.ts`, versão 3; autosave em `src/storage/useDraftAutosave.ts` |
-| Backup                  | Schema 2 em `src/backup/backupSchema.ts`; schema 1 legado aceito pelo validador |
+| Persistência            | IndexedDB em `src/storage/database.ts`, versão 5; autosave em `src/storage/useDraftAutosave.ts` |
+| Backup                  | Schema 3 em `src/backup/backupSchema.ts`; schemas 1 e 2 legados aceitos pelo validador |
 | PWA/offline             | Planejado; ainda não validado                                            |
 
 O projeto contém `package.json`, `package-lock.json`, configurações TypeScript, `vite.config.ts` e `eslint.config.js`. A instalação efetiva das dependências e os resultados de validação devem ser confirmados por execução local.
@@ -80,7 +81,9 @@ src/
 ├── formatter/
 │   └── whatsappFormatter.ts
 ├── templates/
-│   └── officialTemplates.ts
+│   ├── officialTemplates.ts
+│   ├── templateDefinition.ts
+│   └── templateSnapshot.ts
 ├── storage/
 │   ├── database.ts
 │   └── useDraftAutosave.ts
@@ -109,9 +112,9 @@ Esta é a estrutura observada durante a revisão, não uma estrutura definitiva.
 
 ### 4.1 Navegação
 
-A interface contém cinco áreas: início, criação de cronograma, modelos, cronogramas e configurações/backup.
+A interface contém seis áreas: início, criação de cronograma, modelos, cronogramas, lixeira e configurações/backup.
 
-A navegação é controlada pelo estado React. O histórico e as configurações ainda são áreas de apresentação, não um sistema persistente de gerenciamento de dados.
+A navegação é controlada pelo estado React. Histórico e lixeira consultam a persistência local; configurações/backup ainda não integram as operações de importação e exportação.
 
 ### 4.2 Editor e prévia
 
@@ -124,6 +127,8 @@ O fluxo implementado permite:
 5. Omitir determinados blocos da cópia, quando permitido.
 6. Visualizar o texto formatado.
 7. Copiar a prévia para a área de transferência.
+
+O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A conversão revisável entre os modos e a seleção de modelos personalizados permanecem pendentes.
 
 O conteúdo editável possui autosave persistente de rascunho por meio de `src/storage/useDraftAutosave.ts`, separado do histórico de versões. O autosave não cria versões históricas. A criação de uma nova versão é uma ação explícita do usuário. O estado de salvamento deve refletir a confirmação efetiva da gravação no IndexedDB.
 
@@ -147,11 +152,19 @@ A evolução deve seguir a sequência funcional aprovada, sem antecipar toda a a
 
 ### 5.1 Persistência local
 
-O IndexedDB está implementado em `src/storage/database.ts`, atualmente na versão 3 do banco. A camada oferece operações para cronogramas, versões, rascunhos editáveis e lixeira.
+O IndexedDB está implementado em `src/storage/database.ts`, atualmente na versão 5. Mantém quatro armazenamentos: `schedules`, `versions`, `customTemplates` e `drafts`, com operações para cronogramas, versões, rascunhos, modelos e lixeira.
 
 O autosave é implementado separadamente em `src/storage/useDraftAutosave.ts`. Ele persiste o rascunho editável sem criar uma versão histórica. A criação de versões históricas permanece uma ação explícita.
 
-A migração da versão 2 para a versão 3 remove o índice e os campos legados de finalização (`status` e `finalizedAt`), preservando os demais dados. Não existe estado de finalização no modelo atual.
+As migrações anteriores removeram os campos e índice de finalização (`status`, `finalizedAt`) e adotaram `contents.visual`, `contents.freeText` e `activeMode` nos rascunhos (v4). A migração v5 normaliza conteúdos visuais, acrescentando snapshots. Migrações v2 → v5 e v4 → v5 foram testadas; a transação é abortada diante de erro na normalização. Não existe estado de finalização.
+
+#### 5.1.1 Definições históricas
+
+`TemplateDefinition` descreve a estrutura compartilhada; `BlockFormatting`, `headerName`, limites e dependências permitem formatação declarativa sem código arbitrário. `templateSnapshot.ts` valida e copia definições, preservando a independência entre modelo atual, rascunho e versão histórica. O conteúdo visual contém `templateId`, `values`, `removedBlockIds` e `templateSnapshot`; a definição é utilizada pelo autosave, prévia, restauração e histórico. Novas gravações visuais exigem snapshot válido.
+
+Para dados legados sem snapshot, a migração usa uma referência oficial congelada de `c745a2a` para sábado/domingo. Não há reconstrução comprovável de definições nunca armazenadas; personalizados legados não resolvidos mantêm seus dados e `templateSnapshot: null`, sem consultar o modelo atual como substituto. A edição visual de personalizados ainda não está integrada. A estabilidade da saída também depende de futuras alterações compatíveis do formatador.
+
+A migração em navegador foi validada em origem isolada com dados fictícios; dados reais não foram migrados nos testes relatados. Cópias de código não são backups do IndexedDB.
 
 A implementação deve continuar sendo avaliada quanto a falhas de gravação, integridade referencial, recuperação, migrações e limites de armazenamento do navegador.
 
@@ -183,7 +196,7 @@ Os parâmetros implementados não devem ser tratados como garantia de segurança
 
 O módulo não está conectado à interface de configurações, a um fluxo de exportação/importação ou a um banco local.
 
-A descriptografia produz dados que ainda precisam passar pela validação do esquema da aplicação. A validação do envelope criptográfico, por si só, não torna o payload válido para importação.
+A descriptografia produz dados que ainda precisam passar pela validação do esquema da aplicação. O schema 3 exige a propriedade `templateSnapshot` no conteúdo visual e valida definições não nulas; o validador normaliza schemas 1 e 2, preservando referências personalizadas legadas não resolvidas. O envelope e o algoritmo criptográfico permanecem inalterados. A validação do envelope, por si só, não torna o payload válido para importação; a aplicação atômica, resolução de conflitos e validação integral de modelos personalizados continuam pendentes.
 
 Antes de liberar o recurso, será necessário implementar e testar:
 
@@ -204,18 +217,18 @@ O script de testes configurado utiliza os seguintes arquivos:
 | Suíte                                       | Testes definidos |
 | ------------------------------------------- | ---------------: |
 | `tests/backup/crypto.test.ts`               |               14 |
-| `tests/backup/backupValidator.test.ts`      |               30 |
-| `tests/formatter/whatsappFormatter.test.ts` |               12 |
-| `tests/templates/officialTemplates.test.ts` |                9 |
+| `tests/backup/backupValidator.test.ts`      |               33 |
+| `tests/formatter/whatsappFormatter.test.ts` |               25 |
+| `tests/templates/officialTemplates.test.ts` |               14 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               30 |
-| **Total definido**                          |          **99** |
+| `tests/storage/database.test.ts`            |               33 |
+| **Total definido**                          |         **123** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
-A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados.
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N. Consulte `docs/TESTES.md` para as evidências.
 
-A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes os testes integrados de persistência, importação, atomicidade, PWA, acessibilidade e compatibilidade.
+A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes regressões adicionais de persistência, integração de personalizados, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 
 Comandos de validação local:
 
@@ -233,7 +246,7 @@ As futuras operações de gravação devem confirmar sucesso somente depois da c
 
 A importação deve validar e preparar as alterações antes de modificar os dados existentes. Conflitos precisam de resolução explícita; erros em qualquer fase não devem causar perda ou sobrescrita silenciosa.
 
-Rascunhos editáveis, histórico de versões, restauração da lixeira e importação devem ter responsabilidades distintas. Não existe estado de finalização para versões. O banco atual está na versão 3 e a migração v2→v3 remove os campos legados de finalização, preservando os demais dados. O backup atual utiliza schema 2; o validador aceita schema 1 legado, valida seus campos antigos de finalização e os descarta na normalização.
+Rascunhos editáveis, histórico de versões, restauração da lixeira e importação devem ter responsabilidades distintas. Não existe estado de finalização para versões. O banco atual está na versão 5; a migração preserva registros nos cenários testados e normaliza os snapshots visuais. O backup utiliza schema 3; o validador aceita schemas 1 e 2, valida campos antigos de finalização do schema 1 e descarta-os na normalização. Preservar snapshots históricos em restaurações, duplicações e futuras operações de importação, sem sobrescrita silenciosa.
 
 Esses requisitos são critérios arquiteturais para implementação e testes, não garantias já fornecidas pelo código atual.
 

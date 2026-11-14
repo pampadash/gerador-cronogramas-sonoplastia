@@ -297,3 +297,8 @@ export const officialTemplates: Record<TemplateId, OfficialTemplate> = {
     blocks: sundayBlocks,
   },
 }
+
+/** Resolve somente modelos oficiais; nunca usa propriedades herdadas de objetos. */
+export function getOfficialTemplate(id: string): OfficialTemplate | null {
+  return id === 'saturday' || id === 'sunday' ? officialTemplates[id] : null
+}

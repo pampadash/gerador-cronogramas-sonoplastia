@@ -1,6 +1,8 @@
-﻿export const BACKUP_FORMAT = 'gerador-cronogramas-sonoplastia' as const
+﻿import type { TemplateDefinition } from '../templates/templateDefinition.ts'
+
+export const BACKUP_FORMAT = 'gerador-cronogramas-sonoplastia' as const
 export const BACKUP_FORMAT_VERSION = 1 as const
-export const BACKUP_SCHEMA_VERSION = 2 as const
+export const BACKUP_SCHEMA_VERSION = 3 as const
 
 export type ScheduleContent =
   | {
@@ -8,6 +10,8 @@ export type ScheduleContent =
       templateId: string
       values: Record<string, unknown>
       removedBlockIds: string[]
+      /** Ausente apenas em entradas legadas; null indica definição histórica não resolvida. */
+      templateSnapshot?: TemplateDefinition | null
     }
   | {
       mode: 'free-text'

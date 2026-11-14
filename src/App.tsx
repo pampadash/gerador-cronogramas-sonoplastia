@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
-import { officialTemplates, type OfficialBlock } from './templates/officialTemplates.ts'
+import type { OfficialBlock } from './templates/officialTemplates.ts'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
 import { prepareHistoricalDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
@@ -654,7 +654,7 @@ function CreatePage({
     },
   })
 
-  const template = selectedTemplate ? officialTemplates[selectedTemplate] : null
+  const template = autosave.templateSnapshot
 
   async function selectTemplate(id: TemplateId) {
     if (autosave.versioning) return

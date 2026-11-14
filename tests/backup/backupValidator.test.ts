@@ -8,6 +8,7 @@ import {
   BackupValidationError,
 } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
+import { legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
 
 function makeBackup() {
   return {
@@ -35,6 +36,7 @@ function makeBackup() {
           templateId: 'saturday',
           values: { hymn: 'Hino de exemplo' },
           removedBlockIds: [],
+          templateSnapshot: legacyOfficialSnapshot('saturday'),
         },
         sourceTemplateId: 'saturday',
         createdAt: '2026-10-21T10:00:00.000Z',
@@ -173,9 +175,13 @@ test('rejects impossible calendar dates', () => {
 })
 
 test('accepts schema 2 without legacy version fields', () => {
-  const result = validateBackupDocument(makeBackup())
+  const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 2
+  delete (backup.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
+  const result = validateBackupDocument(backup)
 
-  assert.equal(result.schemaVersion, 2)
+  assert.equal(result.schemaVersion, 3)
+  assert.ok(result.versions[0].content.mode === 'visual' && result.versions[0].content.templateSnapshot)
   assert.equal('status' in result.versions[0], false)
   assert.equal('finalizedAt' in result.versions[0], false)
 })
@@ -183,13 +189,14 @@ test('accepts schema 2 without legacy version fields', () => {
 test('accepts schema 1 and normalizes legacy version fields', () => {
   const backup = makeBackup()
   ;(backup as { schemaVersion: number }).schemaVersion = 1
+  delete (backup.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
   ;(backup.versions[0] as Record<string, unknown>).status = 'finalized'
   ;(backup.versions[0] as Record<string, unknown>).finalizedAt =
     '2026-10-22T10:00:00.000Z'
 
   const result = validateBackupDocument(backup)
 
-  assert.equal(result.schemaVersion, 2)
+  assert.equal(result.schemaVersion, 3)
   assert.equal('status' in result.versions[0], false)
   assert.equal('finalizedAt' in result.versions[0], false)
 })
@@ -295,4 +302,45 @@ test('returns validated content without retaining unrelated properties', () => {
   const result = validateBackupDocument(backup)
 
   assert.equal('unexpected' in result.schedules[0], false)
+})
+
+test('preserves historical snapshot through schema 3 validation and JSON round-trip', () => {
+  const backup = makeBackup()
+  const snapshot = backup.versions[0].content.templateSnapshot!
+  snapshot.blocks[0].title = 'Título histórico'
+  const result = validateBackupDocument(JSON.parse(JSON.stringify(backup)))
+  const content = result.versions[0].content
+  assert.equal(content.mode, 'visual')
+  if (content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
+  assert.deepEqual(content.templateSnapshot, snapshot)
+  snapshot.blocks[0].title = 'Alteração posterior'
+  assert.equal(content.templateSnapshot?.blocks[0].title, 'Título histórico')
+})
+
+test('rejects schema 3 missing snapshot, mismatched ID and invalid formatting', () => {
+  const missing = makeBackup()
+  delete (missing.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
+  expectValidationError(missing, 'INVALID_FIELD')
+  const mismatched = makeBackup()
+  mismatched.versions[0].content.templateSnapshot!.id = 'sunday'
+  expectValidationError(mismatched, 'INVALID_FIELD')
+  const malformed = makeBackup()
+  malformed.versions[0].content.templateSnapshot!.blocks[0].formatting = { marker: 7 } as never
+  expectValidationError(malformed, 'INVALID_FIELD')
+})
+
+test('preserves unresolved legacy custom references without substituting the latest model', () => {
+  const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 2
+  const legacy = backup.versions[0]
+  legacy.content.templateId = 'custom-1'
+  legacy.sourceTemplateId = 'custom-1'
+  delete (legacy.content as { templateSnapshot?: unknown }).templateSnapshot
+  const result = validateBackupDocument(backup)
+  const content = result.versions[0].content
+  assert.equal(content.mode, 'visual')
+  if (content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
+  assert.equal(content.templateSnapshot, null)
+  assert.deepEqual(content.values, legacy.content.values)
+  assert.deepEqual(validateBackupDocument(result), result)
 })

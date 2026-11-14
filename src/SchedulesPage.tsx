@@ -9,7 +9,7 @@ import {
   getScheduleVersions,
   getSchedules,
 } from './storage/database.ts'
-import { officialTemplates } from './templates/officialTemplates.ts'
+import { resolveTemplateSnapshot } from './templates/templateSnapshot.ts'
 
 interface ScheduleListItem {
   schedule: ScheduleRecord
@@ -96,10 +96,7 @@ function getFieldLabel(
   key: string,
 ): string {
   if (version.content.mode === 'visual') {
-    const template =
-      officialTemplates[
-        version.content.templateId as keyof typeof officialTemplates
-      ]
+    const template = resolveTemplateSnapshot(version.content)
 
     const block = template?.blocks.find((item) => item.id === key)
     if (block) return block.title
@@ -115,14 +112,7 @@ function getTemplateLabel(version: ScheduleVersionRecord | null): string {
   if (!version) return 'Sem versão registrada'
   if (version.content.mode === 'free-text') return 'Texto livre'
 
-  switch (version.content.templateId) {
-    case 'saturday':
-      return 'Culto de sábado'
-    case 'sunday':
-      return 'Culto de domingo'
-    default:
-      return 'Modelo desconhecido'
-  }
+  return resolveTemplateSnapshot(version.content)?.name ?? `Modelo histórico não resolvido (${version.content.templateId})`
 }
 
 function getVersionDescription(version: ScheduleVersionRecord): string {

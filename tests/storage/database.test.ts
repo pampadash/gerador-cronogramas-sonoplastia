@@ -32,6 +32,7 @@ import type {
 
 
 import type { EditableDraftRecord } from '../../src/storage/database.ts'
+import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
 
@@ -51,7 +52,7 @@ function createSchedule(
 function createVersion(
   overrides: Partial<ScheduleVersionRecord> = {},
 ): ScheduleVersionRecord {
-  return {
+  const version: ScheduleVersionRecord = {
     id: 'version-1',
     scheduleId: 'schedule-1',
     date: '2026-10-24',
@@ -66,6 +67,8 @@ function createVersion(
     deletedAt: null,
     ...overrides,
   }
+  if (version.content.mode === 'visual') version.content = normalizeVisualSnapshot(version.content, true)
+  return version
 }
 
 function deleteDatabase(): Promise<void> {
@@ -641,7 +644,7 @@ test('impede restaurar versao enquanto seu cronograma estiver na lixeira', async
 function createEditableDraft(
   overrides: Partial<EditableDraftRecord> = {},
 ): EditableDraftRecord {
-  return {
+  const draft: EditableDraftRecord = {
     id: 'saturday-2026-10-24',
     templateId: 'saturday',
     date: '2026-10-24',
@@ -659,6 +662,8 @@ function createEditableDraft(
     updatedAt: '2026-10-22T12:00:00.000Z',
     ...overrides,
   }
+  if (draft.contents.visual) draft.contents.visual = normalizeVisualSnapshot(draft.contents.visual, true)
+  return draft
 }
 
 test('salva e recupera um rascunho editável sem criar uma versão histórica', async () => {
@@ -744,14 +749,16 @@ test('exclui somente o rascunho editável solicitado', async () => {
   assert.deepEqual(await getEditableDraft(second.id), second)
 })
 
-test('migra o banco da versão 2 para a 4 sem perder registros e remove campos legados', async () => {
+test('migra o banco da versão 2 para a 5 sem perder registros e remove campos legados', async () => {
   const legacySchedule = createSchedule()
   const expectedVersion = createVersion()
   const legacyVersion = {
     ...expectedVersion,
+    content: { ...expectedVersion.content },
     status: 'finalized',
     finalizedAt: '2026-10-22T13:00:00.000Z',
   }
+  if (legacyVersion.content.mode === 'visual') delete legacyVersion.content.templateSnapshot
   const legacyDraft = {
     id: 'saturday-2026-10-24',
     templateId: 'saturday',
@@ -772,6 +779,7 @@ test('migra o banco da versão 2 para a 4 sem perder registros e remove campos l
         templateId: 'saturday',
         values: { conductor: 'Responsável inicial' },
         removedBlockIds: [],
+        templateSnapshot: legacyOfficialSnapshot('saturday'),
       },
       freeText: null,
     },
@@ -845,7 +853,7 @@ test('migra o banco da versão 2 para a 4 sem perder registros e remove campos l
 
   const migratedDatabase = await openAppDatabase()
 
-  assert.equal(migratedDatabase.version, 4)
+  assert.equal(migratedDatabase.version, 5)
   assert.equal(migratedDatabase.objectStoreNames.contains('drafts'), true)
   assert.equal(
     migratedDatabase
@@ -877,4 +885,82 @@ test('migra o banco da versão 2 para a 4 sem perder registros e remove campos l
   assert.equal('finalizedAt' in migratedVersion, false)
 
   migratedDatabase.close()
+})
+
+test('mantém snapshots de versões e rascunhos após atualização do modelo personalizado', async () => {
+  const snapshot = captureTemplateSnapshot({ id: 'custom-snapshot', name: 'Original', description: '', blocks: [{ id: 'a', title: 'Original', kind: 'text', required: true }] })
+  const schedule = createSchedule()
+  const version = createVersion({ content: { mode: 'visual', templateId: snapshot.id, values: { a: 'Valor' }, removedBlockIds: [], templateSnapshot: snapshot }, sourceTemplateId: snapshot.id })
+  await saveDraft(schedule, version)
+  const draft = createEditableDraft({ templateId: snapshot.id, contents: { visual: version.content.mode === 'visual' ? version.content : null, freeText: { mode: 'free-text', text: 'Texto preservado' } } })
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  await saveEditableDraft(draft)
+  snapshot.blocks[0].title = 'Novo título'
+  await saveCustomTemplate({ id: snapshot.id, name: 'Atualizado', description: '', definition: { blocks: snapshot.blocks }, createdAt: schedule.createdAt, updatedAt: schedule.updatedAt })
+  await closeAppDatabase()
+  const stored = (await getScheduleVersions(schedule.id))[0]
+  assert.equal(stored.content.mode, 'visual')
+  if (stored.content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
+  assert.equal(stored.content.templateSnapshot?.blocks[0].title, 'Original')
+  assert.equal((await getEditableDraft(draft.id))?.contents.visual?.templateSnapshot?.blocks[0].title, 'Original')
+  assert.equal((await getEditableDraft(draft.id))?.contents.freeText?.text, 'Texto preservado')
+  await markVersionDeleted(stored.id, '2026-10-23T12:00:00.000Z')
+  const { restoreScheduleVersion } = await import('../../src/storage/database.ts')
+  await restoreScheduleVersion(stored.id)
+  assert.deepEqual((await getScheduleVersions(schedule.id))[0].content, stored.content)
+})
+
+test('migra v4 para v5 sem substituir modelo personalizado legado por definição atual', async () => {
+  const schedule = createSchedule()
+  const official = createVersion()
+  if (official.content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
+  delete official.content.templateSnapshot
+  const custom: ScheduleVersionRecord = { ...official, id: 'custom-legacy', sourceTemplateId: 'custom-legacy', content: { mode: 'visual', templateId: 'custom-legacy', values: { a: 'Preservado' }, removedBlockIds: [] } }
+  const draft = createEditableDraft()
+  if (draft.contents.visual) delete draft.contents.visual.templateSnapshot
+  const oldDb = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(DATABASE_NAME, 4)
+    req.onupgradeneeded = () => {
+      const db = req.result
+      const schedules = db.createObjectStore('schedules', { keyPath: 'id' })
+      schedules.createIndex('updatedAt', 'updatedAt')
+      schedules.createIndex('deletedAt', 'deletedAt')
+      const versions = db.createObjectStore('versions', { keyPath: 'id' })
+      versions.createIndex('scheduleId', 'scheduleId')
+      versions.createIndex('createdAt', 'createdAt')
+      const drafts = db.createObjectStore('drafts', { keyPath: 'id' })
+      drafts.createIndex('templateId', 'templateId')
+      drafts.createIndex('updatedAt', 'updatedAt')
+      db.createObjectStore('customTemplates', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt')
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+  await new Promise<void>((resolve, reject) => {
+    const tx = oldDb.transaction(['schedules', 'versions', 'drafts', 'customTemplates'], 'readwrite')
+    tx.objectStore('schedules').put(schedule)
+    tx.objectStore('versions').put(official)
+    tx.objectStore('versions').put(custom)
+    tx.objectStore('drafts').put(draft)
+    tx.objectStore('customTemplates').put({ id: 'custom-legacy', name: 'Atual', description: '', definition: { blocks: [] }, createdAt: schedule.createdAt, updatedAt: schedule.updatedAt })
+    tx.oncomplete = () => { oldDb.close(); resolve() }
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
+  })
+  assert.equal((await openAppDatabase()).version, 5)
+  const versions = await getScheduleVersions(schedule.id)
+  const migratedOfficial = versions.find(v => v.id === official.id)?.content
+  const migratedCustom = versions.find(v => v.id === custom.id)?.content
+  assert.ok(migratedOfficial?.mode === 'visual' && migratedOfficial.templateSnapshot)
+  assert.ok(migratedCustom?.mode === 'visual' && migratedCustom.templateSnapshot === null)
+  assert.deepEqual(migratedCustom?.mode === 'visual' && migratedCustom.values, { a: 'Preservado' })
+  assert.ok((await getEditableDraft(draft.id))?.contents.visual?.templateSnapshot)
+})
+
+test('rejeita nova gravação visual sem snapshot antes de alterar o banco', async () => {
+  const version = createVersion()
+  if (version.content.mode !== 'visual') throw new Error('Conteúdo visual esperado')
+  delete version.content.templateSnapshot
+  await assert.rejects(saveDraft(createSchedule(), version), /Snapshot obrigatório/)
+  assert.deepEqual(await getSchedules(), [])
 })
