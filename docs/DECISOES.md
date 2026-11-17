@@ -163,6 +163,14 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Impacto e evidência:** 016-B alterou dois módulos e seis testes, 154 testes/build/lint aprovados e oito cenários MAN-17 aprovados pelo usuário em ambiente isolado. IndexedDB v6/schema 4 mantidos, sem alteração de dependências ou criptografia. 017 autoriza seis documentos e commit/push restrito à branch de trabalho.
 - **Limites:** etapa 03 encerrada no escopo validado; etapa 04, integração de backup, PWA, segurança, desempenho, acessibilidade, compatibilidade e publicação não estão concluídos. Não autoriza deploy.
 
+## Registro de implementação — integridade da persistência (DEC-011, DEC-012, DEC-013, DEC-021, DEC-039, DEC-040 e DEC-042)
+
+- **Data:** 2026-11-17, solicitações 018-A/B; consolidação 019 autorizada. Não introduz novo requisito ou número de decisão.
+- **Motivo:** auditoria E05/E06/E12 identificou sobrescrita permitida na camada de armazenamento, conflitos entre abas e risco de reutilizar origem excluída. Proteger histórico e rascunhos antes de ampliar operações de domínio.
+- **Implementação:** `saveDraft` rejeita IDs de versão existentes, preserva metadados e permite criação estrita; gravações derivadas verificam origem ativa na mesma transação. `saveEditableDraft` usa `expectedUpdatedAt` como revisão otimista, avança revisão monotonicamente e não cria revisão artificial por conteúdo igual; conflitos não são mesclados automaticamente. Hook preserva conteúdo em memória, tenta persistir em eventos de ciclo de vida e oferece exportação de emergência local dos dois modos. A exportação não é backup completo, criptografado ou importável automaticamente.
+- **Evidência:** 165 testes, build e lint aprovados; MAN-18-A a H aprovados pelo usuário, sem observações, em ambiente isolado planejado. v1.21, IndexedDB v6, schema 4 e criptografia mantidos.
+- **Limites:** E05 corrigida, E06 corrigida nos fluxos testados, E12 parcial (recuperação de sessões anteriores pendente). Não garante recuperação após fechamento abrupto ou todas as corridas. E07–E11, diálogos próprios, duplicação, esvaziamento da lixeira e validação ampla permanecem pendentes; definir decisões de cópia e esvaziamento antes de implementar. Sem autorização de deploy.
+
 ## Pendências abertas
 
 1. Complementar a validação dos limites de 10 cronogramas e 10 versões (MAN-17-F aprovado), incluindo avisos, lixeira e restauração nos demais fluxos.

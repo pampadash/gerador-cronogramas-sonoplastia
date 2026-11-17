@@ -52,6 +52,9 @@ type StorageErrorCode =
   | 'VERSION_EXISTS'
   | 'SCHEDULE_LIMIT_REACHED'
   | 'VERSION_LIMIT_REACHED'
+  | 'DRAFT_CONFLICT'
+  | 'SOURCE_UNAVAILABLE'
+  | 'SCHEDULE_EXISTS'
 
 export class StorageError extends Error {
   public readonly code: StorageErrorCode
@@ -293,9 +296,54 @@ export async function closeAppDatabase(): Promise<void> {
   }
 }
 
+export interface HistorySource {
+  scheduleId: string
+  versionId: string
+}
+
+function sourceIsActive(schedule: ScheduleRecord | undefined, version: ScheduleVersionRecord | undefined, source: HistorySource): version is ScheduleVersionRecord {
+  return !!schedule && schedule.deletedAt == null && !!version && version.deletedAt == null && version.scheduleId === source.scheduleId && version.id === source.versionId
+}
+
+function unavailableSource(): StorageError {
+  return new StorageError('O cronograma ou a versão de origem não está mais ativo. Seu rascunho foi preservado; restaure a origem ou inicie outro cronograma explicitamente.', 'SOURCE_UNAVAILABLE')
+}
+
+// A consulta é consistente entre os dois armazenamentos. Não usa a cópia em memória como autorização.
+export async function verifyActiveHistorySource(source: HistorySource): Promise<ScheduleVersionRecord> {
+  const database = await openAppDatabase()
+  const tx = database.transaction([STORES.schedules, STORES.versions], 'readonly')
+  const [schedule, version] = await Promise.all([
+    requestResult(tx.objectStore(STORES.schedules).get(source.scheduleId)) as Promise<ScheduleRecord | undefined>,
+    requestResult(tx.objectStore(STORES.versions).get(source.versionId)) as Promise<ScheduleVersionRecord | undefined>,
+  ])
+  if (!sourceIsActive(schedule, version, source)) throw unavailableSource()
+  return version
+}
+
+// A origem é conferida dentro da mesma transação de escrita, inclusive quando a data cria outro cronograma.
+function checkHistorySource(
+  schedules: IDBObjectStore, versions: IDBObjectStore, source: HistorySource | undefined,
+  onSuccess: () => void, onFailure: (error: StorageError) => void,
+): void {
+  if (!source) { onSuccess(); return }
+  const scheduleRequest = schedules.get(source.scheduleId)
+  scheduleRequest.onerror = () => onFailure(unavailableSource())
+  scheduleRequest.onsuccess = () => {
+    const versionRequest = versions.get(source.versionId)
+    versionRequest.onerror = () => onFailure(unavailableSource())
+    versionRequest.onsuccess = () => {
+      if (!sourceIsActive(scheduleRequest.result as ScheduleRecord | undefined, versionRequest.result as ScheduleVersionRecord | undefined, source)) {
+        onFailure(unavailableSource())
+      } else onSuccess()
+    }
+  }
+}
+
 export async function saveDraft(
   schedule: ScheduleRecord,
   version: ScheduleVersionRecord,
+  options: { newScheduleOnly?: boolean; source?: HistorySource } = {},
 ): Promise<void> {
   version = { ...version, content: normalizeVersionContent(version.content) }
   if (version.scheduleId !== schedule.id) {
@@ -324,6 +372,7 @@ export async function saveDraft(
   let guardError: StorageError | null = null
   let scheduleChecked = false
   let scheduleCountChecked = false
+  let sourceChecked = false
   let activeScheduleCount = 0
   let versionChecked = false
   let versionCountChecked = false
@@ -332,6 +381,7 @@ export async function saveDraft(
   let existingVersion: ScheduleVersionRecord | undefined
 
   const abortWithError = (error: StorageError) => {
+    if (guardError) return
     guardError = error
 
     try {
@@ -347,6 +397,7 @@ export async function saveDraft(
       !versionChecked ||
       !scheduleCountChecked ||
       !versionCountChecked ||
+      !sourceChecked ||
       guardError
     ) {
       return
@@ -375,23 +426,16 @@ export async function saveDraft(
       return
     }
 
-    if (
-      existingVersion &&
-      existingVersion.scheduleId !== schedule.id
-    ) {
-      abortWithError(
-        new StorageError(
-          'O identificador da versão já pertence a outro cronograma.',
-          'TRANSACTION_FAILED',
-        ),
-      )
+    if (existingVersion) {
+      abortWithError(new StorageError('Este identificador de versão já está em uso. Versões históricas não podem ser sobrescritas.', 'VERSION_EXISTS'))
+      return
+    }
+    if (options.newScheduleOnly && existingSchedule) {
+      abortWithError(new StorageError('O identificador do novo cronograma já está em uso.', 'SCHEDULE_EXISTS'))
       return
     }
 
-    if (
-      !existingVersion &&
-      activeVersionCount >= MAX_ACTIVE_VERSIONS_PER_SCHEDULE
-    ) {
+    if (activeVersionCount >= MAX_ACTIVE_VERSIONS_PER_SCHEDULE) {
       abortWithError(
         new StorageError(
           'Limite de 10 versões ativas atingido. Mova uma versão para a lixeira ou duplique o cronograma.',
@@ -401,9 +445,13 @@ export async function saveDraft(
       return
     }
 
-    schedules.put(schedule)
-    versions.put(version)
+    if (existingSchedule) {
+      schedules.put({ ...existingSchedule, updatedAt: [existingSchedule.updatedAt, schedule.updatedAt, version.createdAt].sort().at(-1)! })
+    } else schedules.add(schedule)
+    versions.add(version)
   }
+
+  checkHistorySource(schedules, versions, options.source, () => { sourceChecked = true; validateAndSave() }, abortWithError)
 
   const scheduleCountRequest = schedules.getAll()
 
@@ -499,6 +547,7 @@ export async function saveDraft(
 export async function createScheduleVersion(
   scheduleId: string,
   version: ScheduleVersionRecord,
+  source?: HistorySource,
 ): Promise<void> {
   version = { ...version, content: normalizeVersionContent(version.content) }
   if (version.scheduleId !== scheduleId) {
@@ -521,6 +570,7 @@ export async function createScheduleVersion(
   let scheduleChecked = false
   let versionChecked = false
   let versionCountChecked = false
+  let sourceChecked = false
   let activeVersionCount = 0
   let existingSchedule: ScheduleRecord | undefined
   let existingVersion: ScheduleVersionRecord | undefined
@@ -538,7 +588,7 @@ export async function createScheduleVersion(
   }
 
   const validateAndSave = () => {
-    if (!scheduleChecked || !versionChecked || !versionCountChecked || guardError) return
+    if (!scheduleChecked || !versionChecked || !versionCountChecked || !sourceChecked || guardError) return
 
     if (!existingSchedule) {
       abortWithError(
@@ -582,12 +632,13 @@ export async function createScheduleVersion(
 
     schedules.put({
       ...existingSchedule,
-      updatedAt: version.createdAt,
+      updatedAt: existingSchedule.updatedAt > version.createdAt ? existingSchedule.updatedAt : version.createdAt,
     })
 
     versions.add(version)
   }
 
+  checkHistorySource(schedules, versions, source, () => { sourceChecked = true; validateAndSave() }, abortWithError)
   const versionCountRequest = versions.getAll()
 
   versionCountRequest.onsuccess = () => {
@@ -899,17 +950,47 @@ export async function restoreScheduleVersion(
   }
 }
 
+/** Criação com null; atualização exige a revisão (updatedAt) que o editor efetivamente carregou.
+ * A comparação e a gravação são atômicas, inclusive entre conexões/abas.
+ * A revisão avança mesmo quando o relógio não avançou ou retrocedeu.
+ */
 export async function saveEditableDraft(
   draft: EditableDraftRecord,
-): Promise<void> {
+  expectedUpdatedAt: string | null = null,
+): Promise<EditableDraftRecord> {
   const normalized = normalizeDraftContent(draft)
   const database = await openAppDatabase()
   const transaction = database.transaction(STORES.drafts, 'readwrite')
   const completion = transactionResult(transaction)
-
-  transaction.objectStore(STORES.drafts).put(normalized)
-
-  await completion
+  const store = transaction.objectStore(STORES.drafts)
+  const request = store.get(normalized.id)
+  let guardError: StorageError | null = null
+  let persisted = normalized
+  request.onsuccess = () => {
+    const previous = request.result as EditableDraftRecord | undefined
+    if ((previous?.updatedAt ?? null) !== expectedUpdatedAt) {
+      guardError = new StorageError('Outro editor alterou ou removeu este rascunho. A gravação foi bloqueada; exporte seu conteúdo antes de recarregar.', 'DRAFT_CONFLICT')
+      transaction.abort()
+      return
+    }
+    // Um editor sem alterações não cria uma nova revisão ao perder foco.
+    if (previous && previous.templateId === normalized.templateId && previous.date === normalized.date && previous.activeMode === normalized.activeMode && JSON.stringify(previous.contents) === JSON.stringify(normalized.contents)) {
+      persisted = previous
+      return
+    }
+    const nextTime = Date.parse(normalized.updatedAt)
+    const previousTime = previous ? Date.parse(previous.updatedAt) : -Infinity
+    if (!Number.isFinite(nextTime) || (previous && !Number.isFinite(previousTime))) {
+      guardError = new StorageError('Data de revisão do rascunho inválida. Os dados anteriores foram preservados.', 'TRANSACTION_FAILED')
+      transaction.abort()
+      return
+    }
+    const updatedAt = new Date(Math.max(nextTime, previousTime + 1)).toISOString()
+    persisted = { ...normalized, createdAt: previous?.createdAt ?? normalized.createdAt, updatedAt }
+    store.put(persisted)
+  }
+  try { await completion } catch (error) { if (guardError) throw guardError; throw error }
+  return persisted
 }
 
 export async function getEditableDraft(

@@ -18,6 +18,8 @@ import {
   getScheduleVersions,
   saveDraft,
   saveEditableDraft,
+  verifyActiveHistorySource,
+  type EditableDraftRecord,
 } from './database.ts'
 
 type TemplateId = string
@@ -126,8 +128,7 @@ function writeIdentity(
   )
 }
 
-function createIdentity(): DraftIdentity {
-  const now = new Date().toISOString()
+function createIdentity(now = new Date().toISOString()): DraftIdentity {
 
   return {
     scheduleId: crypto.randomUUID(),
@@ -278,6 +279,11 @@ export function useDraftAutosave({
   const mountedRef = useRef(false)
   const baseline = useRef<ScheduleVersionRecord | null>(null)
   const persistSnapshotOnUnmount = useRef<(() => Promise<void>) | null>(null)
+  const draftStamp = useRef<string | null>(null)
+  const writeCurrentDraft = useCallback(async (draft: EditableDraftRecord) => {
+    const saved = await saveEditableDraft(draft, draftStamp.current)
+    draftStamp.current = saved.updatedAt
+  }, [])
 
   useEffect(() => {
     restoreCallback.current = onRestore
@@ -309,39 +315,27 @@ export function useDraftAutosave({
         const editableDraft = await getEditableDraft(draftId)
 
         if (cancelled) return
+        draftStamp.current = editableDraft?.updatedAt ?? null
 
         const schedule = await getSchedule(identity.scheduleId)
 
         if (cancelled) return
 
-        if (identity.historical && (!schedule || schedule.deletedAt != null)) {
-          throw new Error('O cronograma de origem não está disponível.')
-        }
-
+        // Identidades antigas já gravadas podem não ter a marca historical.
+        const knownSource = identity.historical === true || identity.versionCreatedAt !== identity.createdAt || !!schedule
+        if (knownSource) identity = { ...identity, historical: true }
         if (schedule && schedule.deletedAt == null) {
-          const versions = await getScheduleVersions(identity.scheduleId, {
-            includeDeleted: identity.historical === true,
-          })
-
+          const versions = await getScheduleVersions(identity.scheduleId)
           if (cancelled) return
-
-          const candidate = versions.find(
-            (version) => version.id === identity?.versionId,
-          )
-
-          if (
-            candidate &&
-            isCompatibleVersion(candidate, templateId)
-          ) {
-            baselineVersion = candidate
-          } else {
-            if (identity.historical) {
-              throw new Error('A versão vinculada ao rascunho não está disponível.')
-            }
-            identity = createIdentity()
-            writeIdentity(sessionId, templateId, identity)
-          }
+          const candidate = versions.find(version => version.id === identity?.versionId)
+          if (candidate && isCompatibleVersion(candidate, templateId)) baselineVersion = candidate
         }
+        const sourceUnavailable = knownSource && !baselineVersion
+        if (sourceUnavailable && !editableDraft) {
+          throw new Error('A origem não está ativa e não há rascunho recuperável nesta sessão.')
+        }
+        // Se há rascunho, recuperá-lo sem substituir a identidade por outra silenciosamente.
+        // O salvamento histórico revalida a origem; o usuário pode exportar o conteúdo em memória.
 
         const persistedVisual = editableDraft?.contents.visual
           ?? (baselineVersion?.content.mode === 'visual' ? baselineVersion.content : null)
@@ -390,7 +384,7 @@ export function useDraftAutosave({
           const text: FreeTextContent | null =
             content.mode === 'free-text' ? content : null
 
-          await saveEditableDraft({
+          await writeCurrentDraft({
             id: draftId,
             templateId,
             date: restored.date,
@@ -408,7 +402,7 @@ export function useDraftAutosave({
 
         // Fixar a definição também no primeiro carregamento, antes da edição e do autosave.
         if (!editableDraft && !baselineVersion && templateId && templateSnapshot) {
-          await saveEditableDraft({ id: draftId, templateId, date: initialDate.current,
+          await writeCurrentDraft({ id: draftId, templateId, date: initialDate.current,
             contents: { visual: emptyVisualContent(templateId, templateSnapshot), freeText: null },
             activeMode: 'visual', createdAt: identity.createdAt, updatedAt: new Date().toISOString() })
           if (cancelled) return
@@ -423,7 +417,7 @@ export function useDraftAutosave({
 
         setLoadState({ key: loadKey, identity, templateSnapshot })
         setSaveStatus('waiting')
-        setVersionMessage('')
+        setVersionMessage(sourceUnavailable ? 'A origem não está ativa. O rascunho foi recuperado; restaure a origem antes de salvar no histórico ou exporte seu conteúdo.' : '')
       } catch (error) {
         if (cancelled) return
 
@@ -441,7 +435,7 @@ export function useDraftAutosave({
     return () => {
       cancelled = true
     }
-  }, [draftId, loadKey, sessionId, templateId])
+  }, [draftId, loadKey, sessionId, templateId, writeCurrentDraft])
 
   useEffect(() => {
     if (!ready || !loadState.identity || versioningRef.current) return
@@ -495,7 +489,7 @@ export function useDraftAutosave({
                   }
                 : null
 
-          await saveEditableDraft({
+          await writeCurrentDraft({
             id: currentDraftId,
             templateId: currentTemplateId ?? previous?.templateId ?? null,
             date: currentDate,
@@ -511,16 +505,22 @@ export function useDraftAutosave({
     }
 
     persistSnapshotOnUnmount.current = async () => {
-      if (
-        currentRevision !== revision.current ||
-        versioningRef.current
-      ) {
-        return
+      if (currentRevision !== revision.current || versioningRef.current) return
+      try {
+        await persistSnapshot()
+        if (mountedRef.current && currentRevision === revision.current && !versioningRef.current) setSaveStatus('saved')
+      } catch (error) {
+        if (mountedRef.current && currentRevision === revision.current) {
+          setSaveStatus('error')
+          setVersionMessage(error instanceof Error ? error.message : 'Não foi possível preservar o rascunho.')
+        }
+        throw error
       }
-
-      await persistSnapshot()
     }
 
+    queueMicrotask(() => {
+      if (mountedRef.current && currentRevision === revision.current && !versioningRef.current) setSaveStatus('waiting')
+    })
     const timeoutId = window.setTimeout(() => {
       if (
         currentRevision !== revision.current ||
@@ -533,13 +533,14 @@ export function useDraftAutosave({
 
       void persistSnapshot()
         .then(() => {
-          if (currentRevision === revision.current) {
+          if (currentRevision === revision.current && !versioningRef.current) {
             setSaveStatus('saved')
           }
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           if (currentRevision === revision.current) {
             setSaveStatus('error')
+            setVersionMessage(error instanceof Error ? error.message : 'Não foi possível salvar o rascunho.')
           }
         })
     }, AUTOSAVE_DELAY_MS)
@@ -557,18 +558,25 @@ export function useDraftAutosave({
     freeTextBlocks,
     templateId,
     values,
+    writeCurrentDraft,
   ])
 
   useEffect(() => {
     mountedRef.current = true
-    return () => {
-      mountedRef.current = false
+    const flush = () => {
       const persist = persistSnapshotOnUnmount.current
-      if (!persist) return
-
-      void persist().catch((error: unknown) => {
+      if (persist) void persist().catch((error: unknown) => {
         console.error('Falha ao persistir o rascunho ao sair:', error)
       })
+    }
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush() }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      mountedRef.current = false
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', flush)
+      flush()
     }
   }, [])
 
@@ -596,7 +604,7 @@ export function useDraftAutosave({
       const text: FreeTextContent = { mode: 'free-text', text: currentFreeText }
 
       // A origem continua disponível mesmo se a preparação do destino falhar.
-      await saveEditableDraft({
+      await writeCurrentDraft({
         id: draftId,
         templateId: null,
         date: currentDate,
@@ -615,11 +623,8 @@ export function useDraftAutosave({
         throw new Error('O cronograma de origem está na lixeira.')
       }
       if (originSchedule) {
-        const versions = await getScheduleVersions(identity.scheduleId, {
-          includeDeleted: identity.historical === true,
-        })
-        const version = versions.find((item) => item.id === identity.versionId)
-        if (!version || version.content.mode !== 'free-text') {
+        const version = await verifyActiveHistorySource({ scheduleId: identity.scheduleId, versionId: identity.versionId })
+        if (version.content.mode !== 'free-text') {
           throw new Error('A versão em texto livre vinculada ao rascunho não está disponível.')
         }
       }
@@ -720,12 +725,13 @@ export function useDraftAutosave({
       .then(async () => {
         if (currentRevision !== revision.current) return false
 
-        const previousVersion = baseline.current
-        let targetIdentity = identity
-
-        if (previousVersion && previousVersion.date !== currentDate) {
-          targetIdentity = createIdentity()
-        }
+        const source = baseline.current || identity.historical || identity.versionCreatedAt !== identity.createdAt
+          ? { scheduleId: identity.scheduleId, versionId: identity.versionId } : undefined
+        const previousVersion = source ? await verifyActiveHistorySource(source) : null
+        if (previousVersion && !isCompatibleVersion(previousVersion, templateId)) throw new Error('A versão de origem não corresponde ao modelo deste rascunho.')
+        // Nunca reutilizar um ID ausente para criar um cronograma. Uma nova criação recebe um ID novo.
+        let targetIdentity = previousVersion ? identity : createIdentity(now)
+        if (previousVersion && previousVersion.date !== currentDate) targetIdentity = createIdentity(now)
 
         if (originalForConversion) {
           const existing = await getSchedule(targetIdentity.scheduleId)
@@ -757,7 +763,7 @@ export function useDraftAutosave({
             ? { mode: 'free-text', text: currentFreeText }
             : null
 
-        await saveEditableDraft({
+        await writeCurrentDraft({
           id: draftId,
           templateId: templateId ?? previousDraft?.templateId ?? null,
           date: originalForConversion ? date : currentDate,
@@ -770,25 +776,28 @@ export function useDraftAutosave({
         async function persistConvertedDraft() {
           if (!originalForConversion) return
           if (!visual || !text) throw new Error('Rascunho visual ou original não disponível.')
-          await saveEditableDraft({ id: draftId, templateId: visual.templateId, date: currentDate,
+          await writeCurrentDraft({ id: draftId, templateId: visual.templateId, date: currentDate,
             contents: { visual: { ...visual, values: originalForConversion.values, freeTextBlocks: originalForConversion.freeTextBlocks }, freeText: text },
             activeMode: 'visual', createdAt: previousDraft?.createdAt ?? targetIdentity.createdAt, updatedAt: new Date().toISOString() })
+        }
+        function adoptVersion(version: ScheduleVersionRecord): boolean {
+          const updatedIdentity: DraftIdentity = { ...targetIdentity, versionId: version.id, versionCreatedAt: version.createdAt, historical: true }
+          baseline.current = version
+          setLoadState({ key: loadKey, identity: updatedIdentity, templateSnapshot: loadState.templateSnapshot })
+          // A versão já foi gravada; uma falha de sessionStorage não deve induzir nova gravação.
+          try { writeIdentity(sessionId, templateId, updatedIdentity); return true } catch { return false }
         }
         const matchingVersion = originalForConversion
           ? (await getScheduleVersions(targetIdentity.scheduleId)).find(v => sameSnapshot(v, currentDate, content))
           : previousVersion && sameSnapshot(previousVersion, currentDate, content) ? previousVersion : undefined
         if (matchingVersion) {
-          if (originalForConversion) {
-            const updatedIdentity = { ...targetIdentity, versionId: matchingVersion.id, versionCreatedAt: matchingVersion.createdAt }
-            writeIdentity(sessionId, templateId, updatedIdentity)
-            baseline.current = matchingVersion
-            setLoadState({ key: loadKey, identity: updatedIdentity, templateSnapshot: loadState.templateSnapshot })
-          }
+          const confirmed = await verifyActiveHistorySource({ scheduleId: targetIdentity.scheduleId, versionId: matchingVersion.id })
+          const identitySaved = adoptVersion(confirmed)
           await persistConvertedDraft()
           setSaveStatus('saved')
-          setVersionMessage(
-            'Nenhuma alteração nova foi detectada. O histórico foi mantido sem duplicação.',
-          )
+          setVersionMessage(identitySaved
+            ? 'Nenhuma alteração nova foi detectada. O histórico foi mantido sem duplicação.'
+            : 'A versão existe no histórico, mas a sessão não pôde ser atualizada. Exporte o rascunho antes de recarregar.')
           return true
         }
 
@@ -807,7 +816,7 @@ export function useDraftAutosave({
         const existingSchedule = await getSchedule(targetIdentity.scheduleId)
 
         if (!existingSchedule) {
-          if (targetIdentity.historical) {
+          if (source && targetIdentity.scheduleId === source.scheduleId) {
             throw new Error('O cronograma de origem não está mais disponível.')
           }
           const schedule: ScheduleRecord = {
@@ -818,36 +827,24 @@ export function useDraftAutosave({
             deletedAt: null,
           }
 
-          await saveDraft(schedule, version)
+          await saveDraft(schedule, version, { newScheduleOnly: true, source })
         } else {
-          if (existingSchedule.deletedAt !== null) {
+          if (!source || targetIdentity.scheduleId !== source.scheduleId) throw new Error('O identificador do novo cronograma já está em uso.')
+          if (existingSchedule.deletedAt != null) {
             throw new Error(
               'Este cronograma está na lixeira. Restaure-o antes de criar uma versão.',
             )
           }
 
-          await createScheduleVersion(targetIdentity.scheduleId, version)
+          await createScheduleVersion(targetIdentity.scheduleId, version, source)
         }
 
-        const updatedIdentity: DraftIdentity = {
-          ...targetIdentity,
-          versionId: version.id,
-          versionCreatedAt: version.createdAt,
-        }
-
-        writeIdentity(sessionId, templateId, updatedIdentity)
-        baseline.current = version
-
-        setLoadState({
-          key: loadKey,
-          identity: updatedIdentity,
-          templateSnapshot: loadState.templateSnapshot,
-        })
+        const identitySaved = adoptVersion(version)
         await persistConvertedDraft()
         setSaveStatus('saved')
-        setVersionMessage(
-          'Nova versão salva no histórico. O rascunho editável continua separado.',
-        )
+        setVersionMessage(identitySaved
+          ? 'Nova versão salva no histórico. O rascunho editável continua separado.'
+          : 'Nova versão salva no histórico, mas a sessão não pôde ser atualizada. Exporte o rascunho antes de recarregar.')
         return true
       })
 
@@ -881,6 +878,7 @@ export function useDraftAutosave({
     sessionId,
     templateId,
     values,
+    writeCurrentDraft,
   ])
 
   return {

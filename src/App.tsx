@@ -796,6 +796,33 @@ function CreatePage({
     }
   }
 
+  function exportEmergencyDraft() {
+    // Arquivo local de recuperação do conteúdo em memória; não é o formato de backup/importação.
+    try {
+      const data = {
+        format: 'cronossom-rascunho-emergencia', formatVersion: 1,
+        exportedAt: new Date().toISOString(), date, activeMode,
+        templateId: selectedTemplate, templateSnapshot: template,
+        values, removedBlockIds, freeTextBlocks, freeText, preview,
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'cronossom-rascunho-emergencia.json'
+      try {
+        document.body.append(link)
+        link.click()
+        setCopyMessage('Exportação de emergência solicitada. Confira o arquivo na pasta de downloads; não é um backup importável.')
+      } finally {
+        link.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+    } catch {
+      setCopyMessage('Não foi possível exportar o rascunho. Copie a prévia e preserve o texto antes de recarregar.')
+    }
+  }
+
   function renderBlock(block: OfficialBlock) {
     const fields = blockFields(block)
     const fieldLabel = (id: string, fallback: string) => fields.find(field => field.id === id)?.label ?? fallback
@@ -1257,8 +1284,14 @@ function CreatePage({
           {autosave.status === 'saving' && 'Salvando rascunho…'}
           {autosave.status === 'saved' && 'Rascunho salvo neste dispositivo.'}
           {autosave.status === 'error' &&
-            'Não foi possível salvar. Suas alterações podem não estar persistidas; copie a prévia para evitar perdê-las.'}
+            'Não foi possível salvar. Suas alterações podem não estar persistidas; exporte o conteúdo em memória antes de recarregar ou sair.'}
         </p>
+        <div className="preview-actions">
+          <button type="button" className="button button-outline" disabled={autosave.status === 'loading' || autosave.versioning} onClick={exportEmergencyDraft}>
+            Exportar rascunho de emergência
+          </button>
+        </div>
+        <p className="editor-disclaimer">O arquivo JSON contém os dois modos disponíveis em memória e a definição carregada. Não é um backup completo nem criptografado; guarde-o com cuidado.</p>
 
         {autosave.versionMessage && (
           <p className="editor-feedback" role="status">

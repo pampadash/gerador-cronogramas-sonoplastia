@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.21, aprovada na 017.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-14 (solicitação 017).
+- **Data desta revisão documental:** 2026-11-17 (solicitação 019).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -22,7 +22,7 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Salvamento de rascunho separado do histórico de versões; modos visual e texto livre preservados; edição histórica em novo rascunho. Snapshots de definições visuais independentes em rascunhos e versões.
 - Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
 - Conversão local de texto livre revisável, preservação de original e fragmentos e revisão explícita antes de registrar nova versão; validação MAN-16-T a Y.
-- A suíte atual contém 154 testes definidos. Em 2026-11-14 (016-B), a execução local relatada aprovou 154 testes, build e lint; oito cenários MAN-17 de regressão integrada foram aprovados pelo usuário. Etapa 03 validada no escopo previsto.
+- A suíte atual contém 165 testes definidos. Em 2026-11-17 (018-B), a execução local relatada aprovou 165 testes, build e lint; oito cenários MAN-18 aprovados pelo usuário. Etapa 03 validada na 017; 04.01/04.02 validadas no escopo previsto.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -37,7 +37,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 
 - Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
 - Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13, MAN-14 e MAN-15), incluindo limites, conflitos e troca de modelos.
-- Etapa 04: completar integração de armazenamento, histórico, lixeira, Home e tratamento de conflitos. Editor, conversão e revisão validados em MAN-15/16/17; importação/exportação ainda pendente.
+- Etapa 04: integridade e concorrência de rascunhos validadas em MAN-18; completar histórico, filtros, duplicação, lixeira, Home, recuperação de sessões anteriores e diálogos. Editor, conversão e revisão validados em MAN-15/16/17/18; importação/exportação de backup ainda pendente.
 - Completar exclusão e restauração de qualquer versão, sem distinção de estado ou proteção por finalização.
 - Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
 - Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
@@ -233,14 +233,14 @@ O script de testes configurado utiliza os seguintes arquivos:
 | `tests/formatter/whatsappFormatter.test.ts` |               29 |
 | `tests/templates/officialTemplates.test.ts` |               18 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               37 |
+| `tests/storage/database.test.ts`            |               48 |
 | `tests/conversion/textConversion.test.ts`   |               12 |
 | `tests/validation/scheduleReview.test.ts`   |                4 |
-| **Total definido**                          |         **154** |
+| **Total definido**                          |         **165** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
-A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H. Consulte `docs/TESTES.md` para as evidências.
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H; em 2026-11-17, a 018-B aprovou 165 testes, build, lint e MAN-18-A a H. Consulte `docs/TESTES.md` para as evidências.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes regressões adicionais de persistência, integração de personalizados, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 
@@ -256,7 +256,11 @@ Registrar somente resultados realmente observados. O plano detalhado e o estado 
 
 ## 8. Integridade e tratamento de falhas
 
-As futuras operações de gravação devem confirmar sucesso somente depois da conclusão efetiva da persistência.
+As operações de gravação devem confirmar sucesso somente depois da conclusão efetiva da persistência.
+
+Na 018-B, `saveDraft` deixou de permitir atualização de versões existentes, inclusive excluídas; preserva metadados do cronograma e permite criação estrita. `createScheduleVersion` e `saveDraft` revalidam a origem ativa na transação quando informada. `verifyActiveHistorySource` também consulta cronograma/versão de forma consistente; a identidade anterior não é reutilizada para criar registro ausente. O controle de origem não substitui futuras verificações de importação/duplicação.
+
+`saveEditableDraft(draft, expectedUpdatedAt)` compara a revisão carregada (`null` para criação) e grava na mesma transação; revisão obsoleta, remoção concorrente ou colisão de ID são rejeitadas. `updatedAt` avança monotonicamente mesmo com relógio regressivo; conteúdo idêntico não gera revisão artificial. `useDraftAutosave` conserva a revisão retornada, serializa operações locais, revalida a origem antes de gravar histórico e tenta persistir também em `visibilitychange`, `pagehide` e desmontagem. Falhas mantêm conteúdo em memória quando possível; não há mesclagem automática. O editor oferece exportação JSON local de emergência com data, modo, definição, valores, omissões, fragmentos, texto livre e prévia. Não é o schema de backup, não é criptografada e não tem importação automática. Não prometer recuperação de fechamento abrupto ou de todos os rascunhos de sessões anteriores.
 
 A importação deve validar e preparar as alterações antes de modificar os dados existentes. Conflitos precisam de resolução explícita; erros em qualquer fase não devem causar perda ou sobrescrita silenciosa.
 

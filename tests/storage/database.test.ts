@@ -160,7 +160,7 @@ test('salva e recupera um cronograma com sua versão em rascunho', async () => {
   assert.deepEqual(await getScheduleVersions(schedule.id), [version])
 })
 
-test('atualiza um rascunho existente sem criar outra versão', async () => {
+test('rejeita sobrescrita de versão histórica e preserva cronograma', async () => {
   const schedule = createSchedule()
   const firstVersion = createVersion()
 
@@ -176,14 +176,14 @@ test('atualiza um rascunho existente sem criar outra versão', async () => {
     },
   })
 
-  await saveDraft(updatedSchedule, updatedVersion)
+  await assert.rejects(saveDraft(updatedSchedule, updatedVersion), (error: unknown) => error instanceof StorageError && error.code === 'VERSION_EXISTS')
 
-  assert.deepEqual(await getSchedule(schedule.id), updatedSchedule)
-  assert.deepEqual(await getScheduleVersions(schedule.id), [updatedVersion])
+  assert.deepEqual(await getSchedule(schedule.id), schedule)
+  assert.deepEqual(await getScheduleVersions(schedule.id), [firstVersion])
 })
 
 
-test('permite atualizar uma versao existente quando ha 10 versoes ativas', async () => {
+test('rejeita sobrescrita de versão mesmo quando há 10 versões ativas', async () => {
   const schedule = createSchedule()
   await saveDraft(schedule, createVersion())
 
@@ -200,18 +200,15 @@ test('permite atualizar uma versao existente quando ha 10 versoes ativas', async
   const updatedVersion = createVersion({
     content: {
       mode: 'free-text',
-      text: 'Atualizacao permitida no limite',
+      text: 'Tentativa de sobrescrita no limite',
     },
   })
 
-  await saveDraft(schedule, updatedVersion)
+  await assert.rejects(saveDraft(schedule, updatedVersion), (error: unknown) => error instanceof StorageError && error.code === 'VERSION_EXISTS')
 
   const versions = await getScheduleVersions(schedule.id)
   assert.equal(versions.length, 10)
-  assert.deepEqual(
-    versions.find((version) => version.id === updatedVersion.id),
-    updatedVersion,
-  )
+  assert.deepEqual(versions.find(version => version.id === updatedVersion.id), createVersion())
 })
 
 test('bloqueia a criacao da 11a versao ativa por saveDraft', async () => {
@@ -348,7 +345,7 @@ test('rejeita um identificador já usado ao criar uma nova versão', async () =>
   )
 })
 
-test('permite atualizar qualquer versão existente sem criar outra', async () => {
+test('rejeita sobrescrita de versão por saveDraft sem modificar metadados', async () => {
   const schedule = createSchedule()
   const originalVersion = createVersion()
 
@@ -361,14 +358,12 @@ test('permite atualizar qualquer versão existente sem criar outra', async () =>
     },
   })
 
-  await saveDraft(
-    createSchedule({
-      updatedAt: '2026-10-22T13:00:00.000Z',
-    }),
-    updatedVersion,
-  )
+  await assert.rejects(saveDraft(
+    createSchedule({ updatedAt: '2026-10-22T13:00:00.000Z' }), updatedVersion,
+  ), (error: unknown) => error instanceof StorageError && error.code === 'VERSION_EXISTS')
 
-  assert.deepEqual(await getScheduleVersions(schedule.id), [updatedVersion])
+  assert.deepEqual(await getScheduleVersions(schedule.id), [originalVersion])
+  assert.deepEqual(await getSchedule(schedule.id), schedule)
 })
 test('lista cronogramas sem os excluídos por padrão', async () => {
   const database = await openAppDatabase()
@@ -700,7 +695,7 @@ test('atualiza um rascunho editável mantendo seu identificador', async () => {
       freeText: null,
     },
   })
-  await saveEditableDraft(updated)
+  await saveEditableDraft(updated, original.updatedAt)
 
   assert.deepEqual(await getEditableDraft(original.id), updated)
   assert.equal(
@@ -1052,4 +1047,123 @@ test('mantém snapshots oficiais antigos e novos independentes no IndexedDB v6',
     assert.ok(output.includes(version.id === original.id ? 'A  - 1' : 'A - 1'))
     assert.ok(output.includes(version.id === original.id ? '\n\nLink: https://example.com/a' : '\n\nhttps://example.com/a'))
   }
+})
+
+test('rejeita sobrescrita de versão excluída e mantém sua marca de lixeira', async () => {
+  const schedule = createSchedule(), original = createVersion()
+  await saveDraft(schedule, original)
+  const deletedAt = '2026-10-23T12:00:00.000Z'
+  await markVersionDeleted(original.id, deletedAt)
+  await assert.rejects(saveDraft(schedule, original), (error: unknown) => error instanceof StorageError && error.code === 'VERSION_EXISTS')
+  assert.deepEqual(await getScheduleVersions(schedule.id, { includeDeleted: true }), [{ ...original, deletedAt }])
+})
+
+test('criação estrita não usa um cronograma existente nem muda seus metadados', async () => {
+  const schedule = createSchedule(), original = createVersion()
+  await saveDraft(schedule, original, { newScheduleOnly: true })
+  await assert.rejects(saveDraft({ ...schedule, name: 'Conflito' }, createVersion({ id: 'version-2' }), { newScheduleOnly: true }), (error: unknown) => error instanceof StorageError && error.code === 'SCHEDULE_EXISTS')
+  assert.deepEqual(await getSchedule(schedule.id), schedule)
+  assert.deepEqual(await getScheduleVersions(schedule.id), [original])
+})
+
+test('adição por saveDraft não substitui nome ou data de criação existentes', async () => {
+  const schedule = createSchedule(), original = createVersion()
+  await saveDraft(schedule, original)
+  const next = createVersion({ id: 'version-2', createdAt: '2026-10-23T12:00:00.000Z' })
+  await saveDraft({ ...schedule, name: 'Cópia obsoleta', createdAt: '2026-10-20T12:00:00.000Z' }, next)
+  assert.deepEqual(await getSchedule(schedule.id), { ...schedule, updatedAt: next.createdAt })
+  assert.deepEqual(await getScheduleVersions(schedule.id), [next, original])
+})
+
+test('revalida a origem histórica na mesma transação e bloqueia versão excluída', async () => {
+  const { verifyActiveHistorySource } = await import('../../src/storage/database.ts')
+  const schedule = createSchedule(), original = createVersion()
+  const source = { scheduleId: schedule.id, versionId: original.id }
+  await saveDraft(schedule, original)
+  assert.deepEqual(await verifyActiveHistorySource(source), original)
+  await markVersionDeleted(original.id, '2026-10-23T12:00:00.000Z')
+  const check = (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE'
+  await assert.rejects(verifyActiveHistorySource(source), check)
+  await assert.rejects(createScheduleVersion(schedule.id, createVersion({ id: 'version-2' }), source), check)
+  assert.deepEqual(await getScheduleVersions(schedule.id), [])
+})
+
+test('origem na lixeira ou purgada impede nova criação derivada em outra data', async () => {
+  const schedule = createSchedule(), original = createVersion()
+  await saveDraft(schedule, original)
+  const source = { scheduleId: schedule.id, versionId: original.id }
+  const target = createSchedule({ id: 'outro', name: 'Outra data' })
+  const version = createVersion({ id: 'outra-versao', scheduleId: target.id, date: '2026-10-31' })
+  const check = (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE'
+  await markScheduleDeleted(schedule.id, '2026-10-23T12:00:00.000Z')
+  await assert.rejects(saveDraft(target, version, { newScheduleOnly: true, source }), check)
+  await deleteScheduleAndVersions(schedule.id)
+  await assert.rejects(saveDraft(target, version, { newScheduleOnly: true, source }), check)
+  assert.equal(await getSchedule(target.id), undefined)
+  assert.equal(await getSchedule(schedule.id), undefined)
+  assert.deepEqual(await getScheduleVersions(target.id), [])
+})
+
+test('origem ativa permite salvar versão independente e novo cronograma em outra data', async () => {
+  const schedule = createSchedule(), original = createVersion()
+  await saveDraft(schedule, original)
+  const source = { scheduleId: schedule.id, versionId: original.id }
+  const second = createVersion({ id: 'version-2', createdAt: '2026-10-23T12:00:00.000Z' })
+  await createScheduleVersion(schedule.id, second, source)
+  const target = createSchedule({ id: 'outro' })
+  const version = createVersion({ id: 'outra-versao', scheduleId: target.id, date: '2026-10-31' })
+  await saveDraft(target, version, { newScheduleOnly: true, source })
+  assert.deepEqual(await getScheduleVersions(schedule.id), [second, original])
+  assert.deepEqual(await getScheduleVersions(target.id), [version])
+})
+
+test('rascunho exige revisão explícita e bloqueia gravação obsoleta', async () => {
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  const first = createEditableDraft()
+  const saved = await saveEditableDraft(first)
+  const next = { ...first, contents: { ...first.contents, freeText: { mode: 'free-text' as const, text: 'Alteração confirmada' } } }
+  const updated = await saveEditableDraft(next, saved.updatedAt)
+  assert.ok(updated.updatedAt > saved.updatedAt)
+  const check = (error: unknown) => error instanceof StorageError && error.code === 'DRAFT_CONFLICT'
+  await assert.rejects(saveEditableDraft(first, saved.updatedAt), check)
+  await assert.rejects(saveEditableDraft(first), check)
+  assert.deepEqual(await getEditableDraft(first.id), updated)
+})
+
+test('duas gravações concorrentes da mesma revisão têm somente uma vencedora', async () => {
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  const first = await saveEditableDraft(createEditableDraft())
+  const variants = ['A', 'B'].map(text => ({ ...first, contents: { ...first.contents, freeText: { mode: 'free-text' as const, text } } }))
+  const results = await Promise.allSettled(variants.map(draft => saveEditableDraft(draft, first.updatedAt)))
+  const winner = results.find(result => result.status === 'fulfilled')
+  const loser = results.find(result => result.status === 'rejected')
+  assert.ok(winner && winner.status === 'fulfilled')
+  assert.ok(loser && loser.status === 'rejected' && loser.reason instanceof StorageError && loser.reason.code === 'DRAFT_CONFLICT')
+  assert.deepEqual(await getEditableDraft(first.id), winner.value)
+})
+
+test('rascunho removido não é recriado por gravação com revisão antiga', async () => {
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  const first = await saveEditableDraft(createEditableDraft())
+  await deleteEditableDraft(first.id)
+  await assert.rejects(saveEditableDraft(first, first.updatedAt), (error: unknown) => error instanceof StorageError && error.code === 'DRAFT_CONFLICT')
+  assert.equal(await getEditableDraft(first.id), undefined)
+})
+
+test('revisão do rascunho permanece crescente quando o relógio retrocede', async () => {
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  const first = await saveEditableDraft(createEditableDraft())
+  const updated = await saveEditableDraft({ ...first, updatedAt: '2020-01-01T00:00:00.000Z', date: '2026-10-31' }, first.updatedAt)
+  assert.equal(Date.parse(updated.updatedAt), Date.parse(first.updatedAt) + 1)
+  assert.equal(updated.createdAt, first.createdAt)
+  assert.deepEqual(await getEditableDraft(first.id), updated)
+})
+
+test('rascunho sem alterações não incrementa a revisão nem cria conflito artificial', async () => {
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  const first = await saveEditableDraft(createEditableDraft())
+  const same = await saveEditableDraft({ ...first, updatedAt: '2026-10-23T00:00:00.000Z' }, first.updatedAt)
+  assert.deepEqual(same, first)
+  const next = await saveEditableDraft({ ...first, date: '2026-10-31' }, first.updatedAt)
+  assert.ok(next.updatedAt > first.updatedAt)
 })
