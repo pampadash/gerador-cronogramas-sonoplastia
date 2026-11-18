@@ -318,6 +318,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
     selectedTemplate={selectedTemplate}
     sessionId={sessionId}
     onSelect={selectTemplateForNewSchedule}
+    onCreateIndependent={() => startNewSchedule()}
   />
 )}
 
@@ -616,10 +617,12 @@ function CreatePage({
   selectedTemplate,
   sessionId,
   onSelect,
+  onCreateIndependent,
 }: {
   selectedTemplate: TemplateId | null
   sessionId: string
   onSelect: (template: TemplateId, nextSessionId?: string) => void
+  onCreateIndependent: () => void
 }) {
 
   const [date, setDate] = useState(() => {
@@ -1101,6 +1104,16 @@ function CreatePage({
           >
             Texto livre
           </button>
+        </div>
+        <div className="editor-independent-action">
+          <p>Alternar entre editor visual e texto livre mantém o cronograma atual. Para criar outro registro, mesmo com a mesma data, use a opção abaixo.</p>
+          <button type="button" className="button button-outline editor-independent-button"
+            disabled={autosave.status !== 'saved' || autosave.versioning || reviewBusy}
+            onClick={onCreateIndependent}>
+            <Icon name="plus" size={18} /> Novo cronograma independente
+          </button>
+          <p className="editor-disclaimer">A nova sessão começa vazia. Salve uma versão antes de sair para consultá-la pelo histórico; ainda não há uma tela para recuperar rascunhos de sessões anteriores.</p>
+          {autosave.status !== 'saved' && <p className="editor-disclaimer">Aguarde a confirmação do autosave. Se houver falha, exporte o rascunho de emergência antes de sair.</p>}
         </div>
         {templateError && <p className="editor-error" role="alert">{templateError}</p>}
       </section>

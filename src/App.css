@@ -2285,3 +2285,51 @@
 .editor-review-warning { color: #9a5700; }
 .editor-review-fragment { display: grid; gap: .5rem; margin: .75rem 0; }
 @media (max-width: 700px) { .editor-review-grid { grid-template-columns: 1fr; } }
+
+/* Histórico e duplicação: controles funcionais da etapa 04.03–04.05. */
+.history-filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.history-filter select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: 8px 10px; max-width: 100%; }
+.history-filter select option { color: #182133; background: #fff; }
+.history-duplicate-options { display: grid; gap: 12px; padding: 12px; border: 1px solid currentColor; border-radius: 8px; min-width: 0; }
+.history-duplicate-options label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.history-duplicate-options input { flex: 0 0 auto; margin-top: 4px; }
+.history-duplicate-options input:focus-visible, .history-filter select:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* 020-rev2: largura local dos controles de histórico; não altera botões globais. */
+.history-filter-row {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.history-filter-row .schedule-search {
+  flex: 1 1 18rem;
+  min-width: min(100%, 18rem);
+  max-width: none;
+  box-sizing: border-box;
+}
+.history-filter-row .history-filter {
+  flex: 0 1 14rem;
+  min-width: min(100%, 12rem);
+  max-width: 100%;
+}
+.history-filter-row .history-filter select { width: 100%; min-width: 0; box-sizing: border-box; }
+.history-filter-row .subtle-count { flex: 0 1 auto; align-self: center; }
+.history-filter-row .history-refresh-button,
+.history-detail-toolbar .history-refresh-button,
+.editor-independent-action .editor-independent-button {
+  width: auto;
+  max-width: 100%;
+  flex: 0 0 auto;
+  min-height: 42px;
+  white-space: normal;
+}
+.history-detail-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.history-detail-toolbar .history-back-button { max-width: 100%; white-space: normal; }
+.editor-independent-action { display: grid; justify-items: start; gap: 8px; margin-top: 16px; min-width: 0; }
+.editor-independent-action p { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .history-filter-row .schedule-search { flex: 1 1 100%; min-width: 0; width: 100%; }
+  .history-filter-row .history-filter { flex: 1 1 10rem; min-width: min(100%, 10rem); }
+  .history-filter-row .subtle-count { flex-basis: 100%; }
+}

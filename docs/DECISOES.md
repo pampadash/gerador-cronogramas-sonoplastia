@@ -171,6 +171,14 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Evidência:** 165 testes, build e lint aprovados; MAN-18-A a H aprovados pelo usuário, sem observações, em ambiente isolado planejado. v1.21, IndexedDB v6, schema 4 e criptografia mantidos.
 - **Limites:** E05 corrigida, E06 corrigida nos fluxos testados, E12 parcial (recuperação de sessões anteriores pendente). Não garante recuperação após fechamento abrupto ou todas as corridas. E07–E11, diálogos próprios, duplicação, esvaziamento da lixeira e validação ampla permanecem pendentes; definir decisões de cópia e esvaziamento antes de implementar. Sem autorização de deploy.
 
+## DEC-045 — Duplicação de cronogramas com escolha de escopo (complementa DEC-014)
+
+- **Data:** 2026-11-17; opção C aprovada pelo usuário antes da implementação 020. Consolidação 021 autorizada.
+- **Decisão:** permitir duplicar somente a versão selecionada (padrão) ou todo o histórico ativo; excluir da cópia versões na lixeira e rascunhos não salvos. Novo cronograma e novas versões com IDs independentes, sufixo `(Cópia)`, datas da programação, conteúdo e snapshots/fragmentos preservados; novas datas de criação conservam a ordem. Original intacto. Limite de dez cronogramas ativos, máximo de dez versões ativas e operação atômica; mudança do histórico ativo após confirmação preparada exige atualizar antes de copiar integralmente.
+- **Justificativa:** oferecer flexibilidade sem impor cópia de todo o histórico. Filtros e ordem por data usam a última versão ativa; busca aceita nome, modelo, data ISO/brasileira e acentos normalizados. Home mantém sua ordenação própria.
+- **Esclarecimento (DEC-042):** alternar visual/texto livre mantém a sessão; iniciar novo cronograma cria identidade independente mesmo na mesma data. MAN-19-C parcial inicialmente por alternância, não falha de identidade comprovada. Rev2 corrige E13 (largura dos controles) e E14 (clareza e nova criação após autosave), sem mudança do banco ou hook e sem alterar registros anteriores.
+- **Evidência:** 175/175 testes, build e lint nas duas execuções; MAN-19-A a I aprovados após rev2, sem observações. Sem mudança de v1.21, IndexedDB v6/schema 4 ou dependências. E07/E08/E13 corrigidas e E14 resolvida no escopo. E09/E10/E11/E12, responsividade ampla e demais etapas seguem pendentes. Não autoriza deploy.
+
 ## Pendências abertas
 
 1. Complementar a validação dos limites de 10 cronogramas e 10 versões (MAN-17-F aprovado), incluindo avisos, lixeira e restauração nos demais fluxos.

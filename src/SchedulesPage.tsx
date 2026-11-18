@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   ScheduleRecord,
   ScheduleVersionRecord,
@@ -8,32 +8,16 @@ import {
   markVersionDeleted,
   getScheduleVersions,
   getSchedules,
+  duplicateSchedule,
+  verifyActiveHistorySource,
 } from './storage/database.ts'
 import { resolveTemplateSnapshot } from './templates/templateSnapshot.ts'
 
-interface ScheduleListItem {
-  schedule: ScheduleRecord
-  latestVersion: ScheduleVersionRecord | null
-  versionCount: number
-}
+import { filterHistory, historyDateLabel as formatDate, historyTemplateLabel as getTemplateLabel, historyTypeOptions, type ScheduleListItem } from './storage/historyList.ts'
 
 interface SchedulesPageProps {
   onCreate: () => void
   onEditVersion: (version: ScheduleVersionRecord) => Promise<void>
-}
-
-function formatDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-
-  if (match) {
-    return `${match[3]}/${match[2]}/${match[1]}`
-  }
-
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
-    return value
-  }
-
-  return 'Data não informada'
 }
 
 function formatTimestamp(value: string): string {
@@ -108,13 +92,6 @@ function getFieldLabel(
     .join(' ')
 }
 
-function getTemplateLabel(version: ScheduleVersionRecord | null): string {
-  if (!version) return 'Sem versão registrada'
-  if (version.content.mode === 'free-text') return 'Texto livre'
-
-  return resolveTemplateSnapshot(version.content)?.name ?? `Modelo histórico não resolvido (${version.content.templateId})`
-}
-
 function getVersionDescription(version: ScheduleVersionRecord): string {
   if (version.content.mode === 'free-text') {
     return version.content.text.trim()
@@ -130,11 +107,77 @@ function getVersionDescription(version: ScheduleVersionRecord): string {
   }`
 }
 
+interface DuplicateTarget {
+  schedule: ScheduleRecord
+  version: ScheduleVersionRecord
+  activeVersionIds: string[]
+}
+
+function DuplicateDialog({ target, onCancel, onCopied }: {
+  target: DuplicateTarget
+  onCancel: () => void
+  onCopied: (schedule: ScheduleRecord) => void
+}) {
+  const [mode, setMode] = useState<'selected' | 'all'>('selected')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const dialog = useRef<HTMLDialogElement>(null)
+  const running = useRef(false)
+  useEffect(() => {
+    const element = dialog.current
+    if (element && !element.open) element.showModal()
+    return () => { if (element?.open) element.close() }
+  }, [])
+
+  async function confirm() {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const copy = await duplicateSchedule(target.schedule.id, mode === 'selected'
+        ? { mode, versionId: target.version.id }
+        : { mode, expectedVersionIds: target.activeVersionIds })
+      onCopied(copy)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível duplicar o cronograma. O original não foi alterado.')
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+
+  return <dialog ref={dialog} className="editor-review-dialog" aria-label="Duplicar cronograma" onCancel={event => { event.preventDefault(); if (!running.current) onCancel() }}>
+    <div className="editor-panel editor-review-content">
+      <h2>Duplicar cronograma</h2>
+      <p>Nome da cópia: <strong>{target.schedule.name || 'Cronograma sem nome'} (Cópia)</strong></p>
+      <fieldset className="history-duplicate-options" disabled={busy}>
+        <legend>O que deseja copiar?</legend>
+        <label><input type="radio" name="duplicate-mode" checked={mode === 'selected'} onChange={() => setMode('selected')} />
+          <span><strong>Somente a versão selecionada</strong><br />{formatDate(target.version.date)} · {getTemplateLabel(target.version)}</span>
+        </label>
+        <label><input type="radio" name="duplicate-mode" checked={mode === 'all'} onChange={() => setMode('all')} />
+          <span><strong>Todo o histórico ativo</strong><br />{target.activeVersionIds.length} versão(ões)</span>
+        </label>
+      </fieldset>
+      <p>O original, a lixeira e os rascunhos não salvos permanecem intactos. A cópia ocupa uma vaga de cronograma ativo.</p>
+      {error && <p className="editor-error" role="alert">{error}</p>}
+      <div className="preview-actions">
+        <button type="button" className="button button-outline" disabled={busy} onClick={onCancel}>Cancelar</button>
+        <button type="button" className="button button-primary" disabled={busy} onClick={() => void confirm()}>{busy ? 'Duplicando…' : 'Confirmar duplicação'}</button>
+      </div>
+    </div>
+  </dialog>
+}
+
 export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   const [items, setItems] = useState<ScheduleListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
+  const [duplicateTarget, setDuplicateTarget] = useState<DuplicateTarget | null>(null)
+  const [duplicateFeedback, setDuplicateFeedback] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
 
   const [selectedSchedule, setSelectedSchedule] =
@@ -185,7 +228,8 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
     setEditError('')
     setEditingVersionId(version.id)
     try {
-      await onEditVersion(version)
+      const source = await verifyActiveHistorySource({ scheduleId: version.scheduleId, versionId: version.id })
+      await onEditVersion(source)
     } catch (error) {
       setEditError(error instanceof Error ? error.message : 'Não foi possível abrir esta versão.')
     } finally {
@@ -236,6 +280,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
               schedule,
               latestVersion: scheduleVersions[0] ?? null,
               versionCount: scheduleVersions.length,
+              activeVersionIds: scheduleVersions.map(version => version.id),
             }
           }),
         )
@@ -281,7 +326,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
             versions: result,
             error: null,
           })
-          setSelectedVersionId(result[0]?.id ?? '')
+          setSelectedVersionId(current => result.some(version => version.id === current) ? current : result[0]?.id ?? '')
         }
       } catch {
         if (!cancelled) {
@@ -313,19 +358,28 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   const historyError = historyResultIsCurrent
     ? historyResult.error ?? ''
     : ''
-  const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR')
+  const typeOptions = historyTypeOptions(items)
+  const filteredItems = filterHistory(items, query, typeFilter)
 
-  const filteredItems = items.filter(({ schedule, latestVersion }) => {
-    const searchable = [
-      schedule.name,
-      latestVersion?.date ?? '',
-      getTemplateLabel(latestVersion),
-    ]
-      .join(' ')
-      .toLocaleLowerCase('pt-BR')
+  function openDuplicate(target: DuplicateTarget) {
+    setDuplicateFeedback('')
+    setDuplicateTarget(target)
+  }
 
-    return searchable.includes(normalizedQuery)
-  })
+  const duplicateDialog = duplicateTarget && <DuplicateDialog target={duplicateTarget}
+    onCancel={() => {
+      setDuplicateTarget(null)
+      setReloadKey(value => value + 1)
+      setHistoryReloadKey(value => value + 1)
+    }}
+    onCopied={copy => {
+      setDuplicateTarget(null)
+      setDuplicateFeedback(`Cronograma "${copy.name}" criado. O original foi preservado.`)
+      setSelectedSchedule(null)
+      setQuery('')
+      setTypeFilter('')
+      setReloadKey(value => value + 1)
+    }} />
 
   const selectedVersion =
     versions.find((version) => version.id === selectedVersionId) ?? null
@@ -333,12 +387,13 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   if (selectedSchedule) {
     return (
       <div className="page-stack">
-        <button
-          className="button history-back-button"
-          onClick={() => setSelectedSchedule(null)}
-        >
-          ← Voltar para Meus cronogramas
-        </button>
+        {duplicateDialog}
+        <div className="history-detail-toolbar">
+          <button type="button" className="button history-back-button" onClick={() => setSelectedSchedule(null)}>
+            ← Voltar para Meus cronogramas
+          </button>
+          <button type="button" className="button button-outline history-refresh-button" disabled={historyLoading || Boolean(editingVersionId) || Boolean(deletingVersionId)} onClick={() => { setEditError(''); setHistoryReloadKey(value => value + 1); setReloadKey(value => value + 1) }}>Atualizar versões</button>
+        </div>
 
         <section className="history-header">
           <span className="history-eyebrow">DETALHES DO CRONOGRAMA</span>
@@ -483,7 +538,12 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
                     disabled={Boolean(editingVersionId) || Boolean(deletingVersionId)}
                     onClick={() => void handleEditVersion(selectedVersion)}
                   >
-                    {editingVersionId ? 'Abrindo rascunho…' : 'Editar esta versão em novo rascunho →'}
+                    {editingVersionId ? 'Abrindo rascunho…' : 'Editar / restaurar esta versão em novo rascunho →'}
+                  </button>
+                  <p className="history-panel-description">Usar esta versão como base não altera versões anteriores ou posteriores. Uma nova versão só é registrada após revisão e confirmação de alterações.</p>
+                  <button type="button" className="button history-open-button" disabled={Boolean(editingVersionId) || Boolean(deletingVersionId)}
+                    onClick={() => openDuplicate({ schedule: selectedSchedule, version: selectedVersion, activeVersionIds: versions.map(version => version.id) })}>
+                    Duplicar cronograma…
                   </button>
                   {editError && <p className="schedule-feedback-error" role="alert">{editError}</p>}
                 </div>
@@ -508,7 +568,10 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
 
   return (
     <div className="page-stack">
-      <div className="filter-row">
+      {duplicateDialog}
+      {duplicateFeedback && <p className="schedule-feedback" role="status">{duplicateFeedback}</p>}
+      <p className="history-panel-description">Ordenado pela data da programação, da mais recente para a mais antiga, usando a última versão ativa de cada cronograma.</p>
+      <div className="filter-row history-filter-row">
         <label className="schedule-search">
           <span aria-hidden="true">⌕</span>
           <input
@@ -520,6 +583,15 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
           />
         </label>
 
+        <label className="history-filter">
+          <span>Modelo da última versão ativa</span>
+          <select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}>
+            <option value="">Todos os tipos</option>
+            {typeFilter && !typeOptions.some(option => option.value === typeFilter) && <option value={typeFilter}>Tipo sem registros ativos</option>}
+            {typeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
+        <button type="button" className="button button-outline history-refresh-button" onClick={() => setReloadKey(value => value + 1)} disabled={loading} aria-label="Atualizar cronogramas">Atualizar</button>
         <span className="subtle-count">
           {loading
             ? 'Carregando…'
@@ -554,7 +626,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
           <span className="large-empty-icon">▤</span>
           <h2>Seu histórico começa aqui</h2>
           <p>
-            Os cronogramas salvos automaticamente neste navegador aparecerão
+            Os cronogramas com versões salvas neste navegador aparecerão
             aqui. Criar um cronograma novo não apaga os registros existentes.
           </p>
           <button className="button button-primary" onClick={onCreate}>
@@ -565,13 +637,13 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
 
       {!loading && !error && items.length > 0 && filteredItems.length === 0 && (
         <div className="schedule-feedback">
-          Nenhum cronograma corresponde à busca. Tente outro termo.
+          Nenhum cronograma corresponde à busca e ao filtro. Tente outro termo ou selecione todos os tipos.
         </div>
       )}
 
       {!loading && !error && filteredItems.length > 0 && (
         <div className="schedule-list">
-          {filteredItems.map(({ schedule, latestVersion, versionCount }) => (
+          {filteredItems.map(({ schedule, latestVersion, versionCount, activeVersionIds }) => (
             <article className="schedule-card" key={schedule.id}>
               <div className="schedule-card-main">
                 <div className="schedule-card-heading">
@@ -597,10 +669,12 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
 
                 <button
                   className="button history-open-button"
-                  onClick={() => setSelectedSchedule(schedule)}
+                  onClick={() => { setSelectedVersionId(''); setEditError(''); setSelectedSchedule(schedule) }}
                 >
                   Consultar cronograma e versões →
                 </button>
+                {latestVersion && <button type="button" className="button history-open-button" disabled={Boolean(deletingScheduleId)}
+                  onClick={() => openDuplicate({ schedule, version: latestVersion, activeVersionIds })}>Duplicar cronograma…</button>}
                 <button
                   className="button history-delete-button"
                   onClick={() => void handleDeleteSchedule(schedule)}

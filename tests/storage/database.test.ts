@@ -7,6 +7,7 @@ import { beforeEach, test } from 'node:test'
 import {
   closeAppDatabase,
   createScheduleVersion,
+  duplicateSchedule,
   getCustomTemplates,
   getCustomTemplate,
   saveManagedCustomTemplate,
@@ -39,6 +40,8 @@ import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapsho
 import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
 import { formatWhatsAppSchedule } from '../../src/formatter/whatsappFormatter.ts'
+
+import { filterHistory, historyDateLabel, historyTypeOptions, type ScheduleListItem } from '../../src/storage/historyList.ts'
 
 const DATABASE_NAME = 'gerador-cronogramas-sonoplastia'
 
@@ -1166,4 +1169,162 @@ test('rascunho sem alterações não incrementa a revisão nem cria conflito art
   assert.deepEqual(same, first)
   const next = await saveEditableDraft({ ...first, date: '2026-10-31' }, first.updatedAt)
   assert.ok(next.updatedAt > first.updatedAt)
+})
+
+test('duplica somente a versão selecionada com novo ID e preserva conteúdo histórico e original', async () => {
+  const schedule = createSchedule()
+  const original = createVersion({ content: { mode: 'visual', templateId: 'saturday', values: { regency: 'Original' }, removedBlockIds: ['pre-moments-2'], freeTextBlocks: ['  trecho\n★ literal'], templateSnapshot: legacyOfficialSnapshot('saturday') } })
+  await saveDraft(schedule, original)
+  const latest = createVersion({ id: 'version-2', createdAt: '2026-10-22T13:00:00.000Z', content: { mode: 'free-text', text: 'Mais recente' }, sourceTemplateId: null })
+  await createScheduleVersion(schedule.id, latest)
+  const before = await getScheduleVersions(schedule.id)
+  const copy = await duplicateSchedule(schedule.id, { mode: 'selected', versionId: original.id })
+  const versions = await getScheduleVersions(copy.id)
+  assert.notEqual(copy.id, schedule.id)
+  assert.equal(copy.name, `${schedule.name} (Cópia)`)
+  assert.equal(versions.length, 1)
+  assert.notEqual(versions[0].id, original.id)
+  assert.equal(versions[0].scheduleId, copy.id)
+  assert.equal(versions[0].date, original.date)
+  assert.deepEqual(versions[0].content, original.content)
+  assert.deepEqual(await getScheduleVersions(schedule.id), before)
+  assert.equal((await getSchedules()).length, 2)
+  assert.equal((await getEditableDraftsForTemplate('saturday')).length, 0)
+  await createScheduleVersion(copy.id, createVersion({ id: 'copy-edit', scheduleId: copy.id, content: { mode: 'free-text', text: 'Cópia editada' }, sourceTemplateId: null, createdAt: new Date(Date.now() + 1000).toISOString() }))
+  assert.deepEqual(await getScheduleVersions(schedule.id), before)
+  assert.equal((await getScheduleVersions(copy.id)).length, 2)
+})
+
+test('duplica histórico ativo em ordem, sem copiar versões na lixeira nem rascunhos', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  const { saveEditableDraft } = await import('../../src/storage/database.ts')
+  const draft = await saveEditableDraft(createEditableDraft())
+  for (let i = 2; i <= 4; i++) {
+    await createScheduleVersion(schedule.id, createVersion({ id: `version-${i}`, createdAt: `2026-10-22T1${i}:00:00.000Z`, content: { mode: 'free-text', text: `Versão ${i}` }, sourceTemplateId: null }))
+  }
+  await markVersionDeleted('version-3', '2026-10-23T00:00:00.000Z')
+  const before = await getScheduleVersions(schedule.id, { includeDeleted: true })
+  const active = before.filter(version => version.deletedAt == null)
+  const copy = await duplicateSchedule(schedule.id, { mode: 'all', expectedVersionIds: active.map(v => v.id) })
+  const copies = await getScheduleVersions(copy.id, { includeDeleted: true })
+  assert.deepEqual(copies.map(v => v.content), active.map(v => v.content))
+  assert.deepEqual(copies.map(v => v.date), active.map(v => v.date))
+  assert.ok(copies.every(v => v.scheduleId === copy.id && v.deletedAt === null && !before.some(old => old.id === v.id)))
+  assert.equal(new Set(copies.map(v => v.id)).size, copies.length)
+  assert.deepEqual(await getScheduleVersions(schedule.id, { includeDeleted: true }), before)
+  assert.deepEqual(await getEditableDraft(draft.id), draft)
+  assert.equal((await getEditableDraftsForTemplate('saturday')).length, 1)
+})
+
+test('rejeita duplicação de origem excluída, versão excluída ou versão de outro cronograma', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  const another = createSchedule({ id: 'other' })
+  await saveDraft(another, createVersion({ id: 'other-version', scheduleId: another.id }))
+  const check = (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE'
+  await assert.rejects(duplicateSchedule(schedule.id, { mode: 'selected', versionId: 'other-version' }), check)
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  await assert.rejects(duplicateSchedule(schedule.id, { mode: 'selected', versionId: 'version-1' }), check)
+  await assert.rejects(duplicateSchedule(schedule.id, { mode: 'all', expectedVersionIds: [] }), check)
+  await markScheduleDeleted(another.id, '2026-10-23T00:00:00.000Z')
+  await assert.rejects(duplicateSchedule(another.id, { mode: 'selected', versionId: 'other-version' }), check)
+  assert.equal((await getSchedules({ includeDeleted: true })).length, 2)
+})
+
+test('rejeita duplicação integral quando histórico ativo mudou após abrir a confirmação', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  await createScheduleVersion(schedule.id, createVersion({ id: 'version-2', createdAt: '2026-10-22T13:00:00.000Z' }))
+  await assert.rejects(duplicateSchedule(schedule.id, { mode: 'all', expectedVersionIds: ['version-1'] }), (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE')
+  assert.equal((await getSchedules()).length, 1)
+  assert.equal((await getScheduleVersions(schedule.id)).length, 2)
+})
+
+test('duas duplicações concorrentes respeitam a última vaga de cronogramas ativos', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  for (let i = 2; i <= 9; i++) {
+    await saveDraft(createSchedule({ id: `schedule-${i}` }), createVersion({ id: `initial-${i}`, scheduleId: `schedule-${i}` }))
+  }
+  const results = await Promise.allSettled([1, 2].map(() => duplicateSchedule(schedule.id, { mode: 'selected', versionId: 'version-1' })))
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
+  const rejected = results.find(r => r.status === 'rejected')
+  assert.ok(rejected && rejected.status === 'rejected' && rejected.reason instanceof StorageError && rejected.reason.code === 'SCHEDULE_LIMIT_REACHED')
+  assert.equal((await getSchedules()).length, 10)
+  assert.equal((await getScheduleVersions(schedule.id)).length, 1)
+  await markScheduleDeleted('schedule-2', '2026-10-23T00:00:00.000Z')
+  const copy = await duplicateSchedule(schedule.id, { mode: 'selected', versionId: 'version-1' })
+  assert.equal((await getScheduleVersions(copy.id)).length, 1)
+  assert.equal((await getSchedules()).length, 10)
+})
+
+test('duplicação integral de dez versões mantém o limite e IDs distintos', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  for (let i = 2; i <= 10; i++) await createScheduleVersion(schedule.id, createVersion({ id: `version-${i}`, createdAt: `2026-10-22T12:${String(i).padStart(2, '0')}:00.000Z` }))
+  const originals = await getScheduleVersions(schedule.id)
+  const copy = await duplicateSchedule(schedule.id, { mode: 'all', expectedVersionIds: originals.map(v => v.id) })
+  const copies = await getScheduleVersions(copy.id)
+  assert.equal(copies.length, 10)
+  assert.equal(new Set(copies.map(v => v.id)).size, 10)
+  assert.ok(copies.every(v => !originals.some(old => old.id === v.id)))
+  await assert.rejects(createScheduleVersion(copy.id, createVersion({ id: 'eleventh-copy', scheduleId: copy.id })), (error: unknown) => error instanceof StorageError && error.code === 'VERSION_LIMIT_REACHED')
+})
+
+test('falha durante a gravação de uma versão da cópia aborta a transação inteira', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  await createScheduleVersion(schedule.id, createVersion({ id: 'version-2', createdAt: '2026-10-22T13:00:00.000Z' }))
+  const before = await getScheduleVersions(schedule.id)
+  const add = IDBObjectStore.prototype.add
+  let copies = 0
+  IDBObjectStore.prototype.add = function (...args: Parameters<IDBObjectStore['add']>) {
+    if (this.name === 'versions' && ++copies === 2) throw new DOMException('Falha de teste', 'QuotaExceededError')
+    return add.apply(this, args)
+  }
+  try {
+    await assert.rejects(duplicateSchedule(schedule.id, { mode: 'all', expectedVersionIds: before.map(v => v.id) }), /Falha de teste/)
+  } finally { IDBObjectStore.prototype.add = add }
+  assert.equal((await getSchedules({ includeDeleted: true })).length, 1)
+  assert.deepEqual(await getScheduleVersions(schedule.id), before)
+  const database = await openAppDatabase()
+  const count = await new Promise<number>((resolve, reject) => {
+    const request = database.transaction('versions', 'readonly').objectStore('versions').count()
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  assert.equal(count, 2)
+})
+
+function historyItem(id: string, date: string | null, content?: ScheduleVersionRecord['content'], name = id, updatedAt = '2026-10-22T12:00:00.000Z'): ScheduleListItem {
+  const schedule = createSchedule({ id, name, updatedAt })
+  const latestVersion = date === null ? null : createVersion({ scheduleId: id, date, ...(content ? { content } : {}) })
+  return { schedule, latestVersion, versionCount: latestVersion ? 1 : 0, activeVersionIds: latestVersion ? [latestVersion.id] : [] }
+}
+
+test('ordena histórico pela programação, com desempate estável e sem mutar a lista', () => {
+  const items = [historyItem('old', '2026-10-01', undefined, 'Antigo', '2026-11-01T12:00:00.000Z'), historyItem('empty', null), historyItem('new', '2026-11-01'), historyItem('br', '15/11/2026'), historyItem('invalid', '2026-02-31')]
+  assert.deepEqual(filterHistory(items, '', '').map(i => i.schedule.id), ['br', 'new', 'old', 'empty', 'invalid'])
+  assert.deepEqual(items.map(i => i.schedule.id), ['old', 'empty', 'new', 'br', 'invalid'])
+  const tied = [historyItem('b', '2026-11-01'), historyItem('a', '2026-11-01')]
+  assert.deepEqual(filterHistory(tied, '', '').map(i => i.schedule.id), ['a', 'b'])
+  assert.equal(historyDateLabel('2026-02-31'), 'Data não informada')
+})
+
+test('busca por nome sem acentos, data ISO e data brasileira', () => {
+  const items = [historyItem('a', '2026-11-21', undefined, 'Programação Especial'), historyItem('b', '2026-11-22', undefined, 'Domingo')]
+  for (const query of ['programacao especial', '21/11/2026', '2026-11-21', 'especial 21/11']) {
+    assert.deepEqual(filterHistory(items, query, '').map(i => i.schedule.id), ['a'])
+  }
+})
+
+test('filtro distingue texto livre, IDs de modelos e ausência de versões', () => {
+  const model = { ...createEmptyTemplate('custom-filter'), name: 'Especial', blocks: [createBlock('text', 'welcome')] }
+  const items = [historyItem('sat', '2026-11-21'), historyItem('free', '2026-11-22', { mode: 'free-text', text: 'Livre' }), historyItem('sun', '2026-11-22', { mode: 'visual', templateId: 'sunday', values: {}, removedBlockIds: [], templateSnapshot: captureTemplateSnapshot(officialTemplates.sunday, 'sunday') }), historyItem('custom', '2026-11-23', { mode: 'visual', templateId: model.id, values: {}, removedBlockIds: [], templateSnapshot: captureTemplateSnapshot(model, model.id) }), historyItem('empty', null)]
+  const options = historyTypeOptions(items).map(o => o.value).sort()
+  assert.deepEqual(options, ['empty', 'free-text', 'visual:custom-filter', 'visual:saturday', 'visual:sunday'])
+  assert.deepEqual(filterHistory(items, '22/11', 'free-text').map(i => i.schedule.id), ['free'])
+  assert.deepEqual(filterHistory(items, '', 'visual:custom-filter').map(i => i.schedule.id), ['custom'])
+  assert.deepEqual(filterHistory(items, '', 'empty').map(i => i.schedule.id), ['empty'])
 })

@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.21, aprovada na 017.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-17 (solicitação 019).
+- **Data desta revisão documental:** 2026-11-17 (solicitação 021).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -22,7 +22,8 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Salvamento de rascunho separado do histórico de versões; modos visual e texto livre preservados; edição histórica em novo rascunho. Snapshots de definições visuais independentes em rascunhos e versões.
 - Esquema/validador de backup e módulo criptográfico isolado com testes unitários.
 - Conversão local de texto livre revisável, preservação de original e fragmentos e revisão explícita antes de registrar nova versão; validação MAN-16-T a Y.
-- A suíte atual contém 165 testes definidos. Em 2026-11-17 (018-B), a execução local relatada aprovou 165 testes, build e lint; oito cenários MAN-18 aprovados pelo usuário. Etapa 03 validada na 017; 04.01/04.02 validadas no escopo previsto.
+- Histórico com pesquisa brasileira/ISO, normalização de acentos, filtro por última versão ativa, ordenação pela data da programação, atualização manual e duplicação de versão selecionada ou histórico ativo completo; edição/restauração histórica como novo rascunho. MAN-19-A a I aprovados.
+- A suíte atual contém 175 testes definidos. Em 2026-11-17 (020/rev2), a execução local relatada aprovou 175 testes, build e lint; nove cenários MAN-19 aprovados pelo usuário. Etapa 03 consolidada na 017; 04.01–04.05 validadas no escopo previsto.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -37,7 +38,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 
 - Confirmar na interface os limites de 10 cronogramas ativos e 10 versões ativas por cronograma, com avisos personalizados e comportamento seguro na restauração.
 - Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13, MAN-14 e MAN-15), incluindo limites, conflitos e troca de modelos.
-- Etapa 04: integridade e concorrência de rascunhos validadas em MAN-18; completar histórico, filtros, duplicação, lixeira, Home, recuperação de sessões anteriores e diálogos. Editor, conversão e revisão validados em MAN-15/16/17/18; importação/exportação de backup ainda pendente.
+- Etapa 04: integridade e concorrência validadas em MAN-18; histórico, filtros, duplicação e edição histórica validados em MAN-19. Completar lixeira, Home, recuperação de sessões anteriores e diálogos. Editor, conversão e revisão validados em MAN-15/16/17/18/19; importação/exportação de backup ainda pendente.
 - Completar exclusão e restauração de qualquer versão, sem distinção de estado ou proteção por finalização.
 - Criar diálogos personalizados acessíveis para limites, conflitos, exclusão e restauração.
 - Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
@@ -94,6 +95,7 @@ src/
 │   └── templateSnapshot.ts
 ├── storage/
 │   ├── database.ts
+│   ├── historyList.ts
 │   └── useDraftAutosave.ts
 └── validation/
     ├── scheduleReview.ts
@@ -233,14 +235,14 @@ O script de testes configurado utiliza os seguintes arquivos:
 | `tests/formatter/whatsappFormatter.test.ts` |               29 |
 | `tests/templates/officialTemplates.test.ts` |               18 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               48 |
+| `tests/storage/database.test.ts`            |               58 |
 | `tests/conversion/textConversion.test.ts`   |               12 |
 | `tests/validation/scheduleReview.test.ts`   |                4 |
-| **Total definido**                          |         **165** |
+| **Total definido**                          |         **175** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
-A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H; em 2026-11-17, a 018-B aprovou 165 testes, build, lint e MAN-18-A a H. Consulte `docs/TESTES.md` para as evidências.
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H; em 2026-11-17, a 018-B aprovou 165 testes, build, lint e MAN-18-A a H; a 020/rev2 aprovou 175 testes, build, lint e MAN-19-A a I. Consulte `docs/TESTES.md` para as evidências.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes regressões adicionais de persistência, integração de personalizados, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 
@@ -255,6 +257,10 @@ npm run lint
 Registrar somente resultados realmente observados. O plano detalhado e o estado dos casos de teste estão em `docs/TESTES.md`.
 
 ## 8. Integridade e tratamento de falhas
+
+Na 020, `historyList.ts` concentra pesquisa, ordenação e filtros sem mutar a lista. `SchedulesPage.tsx` apresenta a data e o tipo da última versão ativa, com desempate estável, atualização manual, preservação de seleção quando possível e diálogo de duplicação. A Home mantém atividade recente por atualização. A camada de persistência cria cópias em uma transação de cronogramas e versões, conferindo origem ativa, limite e, para cópia integral, conjunto de versões ativas apresentado na confirmação. IDs e datas de criação são novos; datas de programação, conteúdo, snapshots e fragmentos são preservados, mantendo ordem. Não copia versões excluídas ou rascunhos; não substitui definição legada não resolvida por modelo atual. Falhas abortam a transação inteira.
+
+A 020-rev2 utiliza estilos locais na barra de pesquisa e atualização, preserva os controles globais e oferece nova criação independente após autosave no editor. Alternância de modos continua na sessão original (DEC-042), sem reagrupamento por data. Edição/restauração histórica abre um novo rascunho e preserva versões posteriores; revalida origem antes da abertura e mantém as proteções transacionais da 019. Não há recuperação automática de sessões anteriores. MAN-19 validado por relato do usuário; não substitui regressões de acessibilidade, dispositivos e navegadores.
 
 As operações de gravação devem confirmar sucesso somente depois da conclusão efetiva da persistência.
 

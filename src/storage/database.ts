@@ -707,6 +707,76 @@ export async function createScheduleVersion(
   }
 }
 
+export type DuplicateScheduleRequest =
+  | { mode: 'selected'; versionId: string }
+  | { mode: 'all'; expectedVersionIds: string[] }
+
+// Uma transação inclui todas as leituras de origem, limites e gravações da cópia.
+export async function duplicateSchedule(scheduleId: string, request: DuplicateScheduleRequest): Promise<ScheduleRecord> {
+  const database = await openAppDatabase()
+  const tx = database.transaction([STORES.schedules, STORES.versions], 'readwrite')
+  const completion = transactionResult(tx)
+  const schedules = tx.objectStore(STORES.schedules)
+  const versions = tx.objectStore(STORES.versions)
+  let copy: ScheduleRecord | undefined
+  let guardError: unknown
+  const abort = (error: unknown) => {
+    guardError = error
+    try { tx.abort() } catch { /* A transação pode já ter sido encerrada. */ }
+  }
+  const scheduleRequest = schedules.getAll()
+  scheduleRequest.onsuccess = () => {
+    const records = scheduleRequest.result as ScheduleRecord[]
+    const source = records.find(record => record.id === scheduleId && record.deletedAt == null)
+    if (!source) { abort(unavailableSource()); return }
+    if (records.filter(record => record.deletedAt == null).length >= MAX_ACTIVE_SCHEDULES) {
+      abort(new StorageError('Limite de 10 cronogramas ativos atingido. Mova um cronograma para a lixeira antes de duplicar.', 'SCHEDULE_LIMIT_REACHED'))
+      return
+    }
+    const versionRequest = versions.index('scheduleId').getAll(scheduleId)
+    versionRequest.onsuccess = () => {
+      try {
+        const active = (versionRequest.result as ScheduleVersionRecord[]).filter(version => version.deletedAt == null)
+        const selected = request.mode === 'selected'
+          ? active.filter(version => version.id === request.versionId)
+          : active
+        if (!selected.length) throw unavailableSource()
+        if (request.mode === 'all') {
+          const expected = new Set(request.expectedVersionIds)
+          if (expected.size !== request.expectedVersionIds.length || expected.size !== active.length || active.some(version => !expected.has(version.id))) {
+            throw new StorageError('O histórico ativo mudou. Feche a janela, atualize o histórico e confira as versões antes de duplicar.', 'SOURCE_UNAVAILABLE')
+          }
+        }
+        if (selected.length > MAX_ACTIVE_VERSIONS_PER_SCHEDULE) {
+          throw new StorageError('O histórico excede o limite de 10 versões ativas. Selecione somente uma versão ou revise o histórico.', 'VERSION_LIMIT_REACHED')
+        }
+        // Novas datas de criação, em ordem histórica; a data da programação não muda.
+        // A consulta do histórico também ordena por createdAt decrescente; o sort estável
+        // mantém a ordem do índice em empates, e reverse permite recriá-la com novas datas.
+        selected.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).reverse()
+        const now = Date.now()
+        const createdAt = new Date(now - selected.length + 1).toISOString()
+        const destination: ScheduleRecord = {
+          id: crypto.randomUUID(), name: `${source.name || 'Cronograma sem nome'} (Cópia)`,
+          createdAt, updatedAt: new Date(now).toISOString(), deletedAt: null,
+        }
+        const copies = selected.map((version, index): ScheduleVersionRecord => ({
+          ...version, id: crypto.randomUUID(), scheduleId: destination.id,
+          content: normalizeVersionContent(structuredClone(version.content)),
+          createdAt: new Date(now - selected.length + 1 + index).toISOString(), deletedAt: null,
+        }))
+        // add, nunca put: uma colisão de IDs aborta toda a transação.
+        schedules.add(destination)
+        for (const version of copies) versions.add(version)
+        copy = destination
+      } catch (error) { abort(error) }
+    }
+  }
+  try { await completion } catch (error) { throw guardError ?? error }
+  if (!copy) throw new StorageError('Não foi possível duplicar o cronograma.', 'TRANSACTION_FAILED')
+  return copy
+}
+
 export async function getSchedule(
   id: string,
 ): Promise<ScheduleRecord | undefined> {

@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.20, aprovada.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 165 testes definidos nas oito suítes configuradas. Na solicitação 018-B, 165 aprovados e 0 falhas; build e lint aprovados. MAN-18-A a H aprovados pelo usuário sem observações. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 175 testes definidos nas oito suítes configuradas. Na solicitação 020 e na rev2, 175 aprovados e 0 falhas; build e lint aprovados. MAN-19-A a I aprovados pelo usuário após revalidação B/C/I, sem observações pendentes. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -40,8 +40,8 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Aprovado nos cenários MAN-16-V/W/X e MAN-17-D |
 | T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Aprovado nos cenários MAN-15 e MAN-17-C/H |
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08/12/17/18; recuperação de sessões pendente) |
-| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08/12/17/18; fluxos restantes pendentes) |
-| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Não testado                                      |
+| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08/12/17/18/19; regressões gerais e lixeira pendentes) |
+| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Parcial (MAN-19; lixeira e diálogos pendentes) |
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
 | T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
@@ -60,10 +60,10 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | `tests/formatter/whatsappFormatter.test.ts` | 29 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
 | `tests/templates/officialTemplates.test.ts` | 18 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 48 | Persistência, lixeira, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa e revisão transacional de rascunho. |
+| `tests/storage/database.test.ts` | 58 | Persistência, lixeira, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação atômica, pesquisa, filtros e ordenação. |
 | `tests/conversion/textConversion.test.ts` | 12 | Reconhecimento, ambiguidades, listas, conflitos, texto literal e saídas oficiais. |
 | `tests/validation/scheduleReview.test.ts` | 4 | Obrigatoriedade, omissões, limites e URLs; avisos e bloqueios. |
-| **Total definido** | **165** | Oito arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **175** | Oito arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -458,3 +458,34 @@ Ambiente planejado: perfil Edge isolado, `http://127.0.0.1:5192`, dados fictíci
 | MAN-18-H | Alternância de modelos/modos, conversão, original, versão visual, mudança de data, salvamento idêntico e snapshots/fragmentos | Aprovado |
 
 Total: 8/8 cenários aprovados por relato do usuário, sem observações. 04.02 validada no escopo previsto. Não implica recuperação absoluta, cobertura de todas as corridas, dados reais, importação/exportação de backup, PWA, desempenho ou segurança. A exportação de emergência é JSON local não criptografado e não importável automaticamente. Recuperação de sessões anteriores, histórico, filtros, duplicação, lixeira, diálogos e Home ainda exigem trabalho. 019 autorizada para quatro documentos e oito arquivos, sem alterar v1.21.
+
+## Registro de 2026-11-17 — histórico, duplicação e criação independente (020/rev2 / 021)
+
+Base `ed89a29`; 020: 26 operações, quatro arquivos existentes e um novo, backups `.backup-solicitacao020-20261117-154900-662`. Rev2: sete operações, três arquivos existentes, backups `.backup-solicitacao020-rev2-20261117-220934-800`. Preflight e aplicação aprovados; evidência: terminal e relato do usuário. Nenhuma mudança de schema, migração, dependências ou criptografia.
+
+| Verificação | 020 | 020-rev2 |
+| --- | --- | --- |
+| `npm run build` | 1,28 s; 32 módulos; JS 357,72 kB (gzip 102,24); CSS 30,30 kB (gzip 7,08) | 970 ms; 32 módulos; JS 358,85 kB (gzip 102,54); CSS 31,49 kB (gzip 7,28) |
+| `npm test` | 175/175; 12057,2289 ms | 175/175; 10383,0495 ms |
+| `npm run lint` | Aprovado | Aprovado |
+| `git diff --check` | Sem erros reportados; avisos LF/CRLF | Sem erros reportados; avisos LF/CRLF |
+
+Dez testes novos em `database.test.ts` (58 no arquivo): versão selecionada, histórico ativo sem lixeira/rascunhos, origem inválida/excluída, mudança concorrente do histórico, última vaga concorrente, dez versões independentes, aborto atômico por falha de escrita, ordenação sem mutação, pesquisa sem acentos/ISO/brasileira e filtros por ID/tipo/sem versão. Rev2 não altera testes ou banco. Suíte usa fake-indexeddb; três testes isolados de lista e compilação de trechos haviam sido aprovados; renderização isolada da rev2 inconclusiva, não contabilizada.
+
+### MAN-19 — histórico e duplicação
+
+Ambiente planejado: Edge isolado, `127.0.0.1:5193`, dados fictícios. Resultado por relato do usuário.
+
+| Cenário | Verificação | Resultado inicial | Resultado final |
+| --- | --- | --- | --- |
+| A | Ordenação cronológica | Aprovado | Aprovado |
+| B | Pesquisa por nome/modelo/data e responsividade | Pendente (E13) | Aprovado rev2 |
+| C | Filtros e registros independentes na mesma data | Parcial (E14) | Aprovado rev2 |
+| D | Duplicação da versão selecionada | Aprovado | Aprovado |
+| E | Duplicação do histórico ativo sem versões excluídas | Aprovado | Aprovado |
+| F | Independência da cópia, snapshots e fragmentos | Aprovado | Aprovado |
+| G | Limites, concorrência e alteração do conjunto ativo | Aprovado | Aprovado |
+| H | Editar/restaurar versão como novo rascunho | Aprovado | Aprovado |
+| I | Novo cronograma independente, alternância e preservação | Não previsto inicialmente | Aprovado rev2 |
+
+E13: `.button-outline` de largura integral comprimia a pesquisa; rev2 organiza controles e limita largura local. E14: usuário confirmou que alternou para texto livre no mesmo editor, não que iniciou outra sessão; a identidade compartilhada é intencional. Rev2 esclarece a diferença, oferece nova criação após autosave e mantém conversão. Revalidação B/C/I aprovada sem observações. Total 9/9 cenários aprovados, sem inspeção independente da interface. 04.03–04.05 validadas no escopo; T-11/T-12/T-18 ainda parciais no conjunto. Lixeira, Home, diálogos restantes, recuperação de sessões, backup integrado, PWA, segurança, desempenho e compatibilidade ampla pendentes. 021 autorizada para dez arquivos; v1.21 mantida.
