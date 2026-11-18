@@ -194,7 +194,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   const [historyReloadKey, setHistoryReloadKey] = useState(0)
   function requestDeleteSchedule(schedule: ScheduleRecord) {
     setOperation({ title: 'Mover cronograma para a lixeira?', description: `O cronograma "${schedule.name}" e suas versões serão preservados para restauração.`,
-      confirmLabel: 'Mover para a lixeira', onConfirm: () => handleDeleteSchedule(schedule) })
+      confirmLabel: 'Mover para a lixeira', focusAfterSuccess: 'page-heading', onConfirm: () => handleDeleteSchedule(schedule) })
   }
   const handleDeleteSchedule = async (schedule: ScheduleRecord) => {
     setDeletingScheduleId(schedule.id)

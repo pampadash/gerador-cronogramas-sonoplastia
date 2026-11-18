@@ -5,6 +5,7 @@ export interface OperationRequest {
   description: string
   confirmLabel: string
   destructive?: boolean
+  focusAfterSuccess?: 'page-heading'
   onConfirm: () => Promise<void>
 }
 
@@ -12,6 +13,7 @@ export function OperationDialog({ request, onClose }: { request: OperationReques
   const dialog = useRef<HTMLDialogElement>(null)
   const cancelButton = useRef<HTMLButtonElement>(null)
   const running = useRef(false)
+  const focusHeadingOnClose = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const titleId = useId()
@@ -23,7 +25,9 @@ export function OperationDialog({ request, onClose }: { request: OperationReques
     cancelButton.current?.focus()
     return () => {
       if (element?.open) element.close()
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
+      // A successful removal can leave its trigger connected until an async list refresh.
+      if (focusHeadingOnClose.current) document.querySelector<HTMLElement>('main .page-heading h1')?.focus()
+      else if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
       else document.querySelector<HTMLElement>('main .page-heading h1')?.focus()
     }
   }, [])
@@ -34,6 +38,7 @@ export function OperationDialog({ request, onClose }: { request: OperationReques
     setError('')
     try {
       await request.onConfirm()
+      focusHeadingOnClose.current = request.focusAfterSuccess === 'page-heading'
       onClose()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação. Tente novamente.')
