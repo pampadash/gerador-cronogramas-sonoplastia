@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.22, mantida na 025; etapas 03 e 04 validadas no escopo previsto, consolidação final 04 autorizada; implementação do produto em andamento.
+- **Especificação funcional base:** v1.23, autorizada na 027-A; etapas 03 e 04 consolidadas, 05.01–05.02 validadas no escopo; integração de backup e automação ainda pendentes.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
@@ -195,14 +195,28 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Evidências:** 024-A em leitura, escolha A e 024-B autorizadas; 206/206 testes, build/lint e MAN-21-A a I aprovados sem observações. E15 (diálogo de remoção de trecho) e E16 (acentuação no escopo) também corrigidas. 025 autorizada para consolidar 12 arquivos e encerrar etapa 04 no escopo, v1.22/IndexedDB v6/schema 4/dependências inalterados.
 - **Limites:** não equivale a backup externo ou garantia de persistência após fechamento abrupto; legados não resolvidos não são reinterpretados. Backup integrado, segurança, PWA, acessibilidade ampla e compatibilidade permanecem pendentes. Nenhuma autorização de deploy.
 
+## DEC-048 — Backup completo com rascunhos editáveis (opção B)
+
+- **Data:** 2026-11-18; escolha B na 026-A, implementação 026-B/rev2 e consolidação 027-A autorizadas.
+- **Decisão:** evoluir o schema de backup de 4 para 5, com `schedules`, `versions`, `customTemplates` e `drafts`; contrato `EditableDraftRecord` compartilhado. Preservar conteúdo dos dois modos, snapshots, omissões, fragmentos, ID, data e revisões; não incluir identidade temporária de `sessionStorage`. Não confundir backup com JSON de emergência.
+- **Motivo:** proteger trabalhos em andamento ainda sem versões históricas; recuperação independente DEC-047 não substitui cópia externa.
+- **Compatibilidade:** schemas 1–4 normalizam para 5 com coleção vazia de rascunhos; não descartar rascunhos locais na futura importação. Rejeitar rascunhos não vazios em schema legado e versões não suportadas. Admitir data vazia e estados incompletos legítimos; preservar snapshot personalizado legado não resolvido sem reinterpretar. Validar definições modernas e IDs reservados, conservar definições legadas incompletas admitidas sem ativação automática. Não sobrescrever automaticamente, aplicar somente após prévia/decisão e transação com limites revalidados.
+- **Impacto:** v1.23; IndexedDB v6, formato 1, envelope 1, algoritmo e dependências inalterados. A validação estrutural não implementa exportação/importação, atomicidade de importação ou segurança integral.
+- **Evidência:** 026-B 222/222, lint aprovado, build reprovado por estreitamento de tipos (seis erros); rev2 222/222, build/lint/diff check aprovados, 14 testes novos de backup e dois de banco. Sem nova bateria visual; cinco arquivos de código/testes e seis documentos autorizados na 027-A.
+
+### Planejamento de automação aprovado (18/11/2026)
+
+Reduzir testes manuais repetitivos e permitir inspeção visual por capturas reais. Bloco transversal 027-B–F: Playwright, cenários MAN, regressões visuais, GitHub Actions/relatórios e consolidação, antes de retomar 05.03. Dados fictícios e isolamento obrigatório; referências visuais finais aprovadas pelo usuário na etapa estética. Manter 222 testes existentes, prever axe-core e múltiplos motores, sem confundir automação com validação humana. Nenhuma dependência, workflow, publicação ou acesso a dados reais autorizado automaticamente; cada solicitação exige escopo específico. Ver `CONTEXTO-IA.md` e `docs/TESTES.md`.
+
 ## Pendências abertas
 
 1. Revalidar limites 10/10 ao integrar backup; MAN-17-F, MAN-20-F e MAN-21-I aprovados no escopo.
 2. Revalidar Home após futuras alterações; MAN-20-H e MAN-21-I aprovados no escopo.
-3. Revalidar histórico DEC-039, lixeira DEC-046 e recuperação DEC-047 após integração de backup; MAN-18/19/20/21 aprovados no escopo. Definir cobertura de rascunhos no backup.
+3. Revalidar histórico DEC-039, lixeira DEC-046 e recuperação DEC-047 após integração de backup; MAN-18/19/20/21 aprovados no escopo. Cobertura definida pela DEC-048; integrar sem apagar rascunhos locais.
 4. Validar diálogos de futuras operações de backup e resolução explícita de conflitos; MAN-20-G/M e MAN-21-F aprovados no escopo, acessibilidade ampla pendente.
 5. Revalidar codificação e renderização entre navegadores; MAN-21-G aprovado no escopo, sem corrupção identificada na inspeção 024-A.
-6. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e benchmark antes de liberar o backup criptografado.
+6. Integrar exportação e importação do schema 5, validação de invariantes, conflitos e atomicidade; executar testes integrados e benchmark antes de liberar o backup criptografado.
+   Antes de 05.03, implementar a automação transversal 027-B–F mediante autorizações específicas.
 7. Validar PWA/offline, acessibilidade, responsividade e compatibilidade em navegadores.
 8. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
 9. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.

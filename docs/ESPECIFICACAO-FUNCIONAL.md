@@ -1,11 +1,11 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.22
+- **Versão:** 1.23
 - **Estado:** requisitos funcionais aprovados; implementação em andamento, com pendências de integração e validação registradas neste documento.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
-- **Última consolidação:** 2026-11-18 (solicitação 025)
+- **Última consolidação:** 2026-11-18 (solicitação 027-A)
 - **Implementação:** parcial; verificar a seção de estado atual e as pendências antes de considerar o produto concluído.
-- **Testes:** 206 testes automatizados, build e lint aprovados em 2026-11-17 (024-B); 39 cenários MAN-18 a MAN-21 aprovados pelo usuário. Etapas 03 e 04 validadas no escopo previsto, consolidação 025 autorizada; demais critérios têm estados próprios em `docs/TESTES.md`.
+- **Testes:** 222 testes automatizados, build e lint aprovados em 2026-11-18 (026-B/rev2); 39 cenários MAN-18 a MAN-21 aprovados pelo usuário na etapa 04, encerrada na 025. Schema 5 validado no contrato; integração pendente; demais critérios em `docs/TESTES.md`.
 
 ## 1. Objetivo
 
@@ -288,6 +288,8 @@ Após primeira carga/preparação online, recursos essenciais deverão funcionar
 
 ## 11. Backup e restauração
 
+O backup completo inclui cronogramas (inclusive lixeira), versões históricas, modelos personalizados e rascunhos editáveis (DEC-048, schema 5). Preservar os dois modos, data, snapshots, omissões, fragmentos, conteúdo e metadados de identidade/revisão dos rascunhos, inclusive trabalhos incompletos; não exportar identidades temporárias de sessão. Aceitar schemas 1 a 4 e normalizá-los sem apagar rascunhos locais por ausência da coleção. Preservar referências legadas não resolvidas sem substituição silenciosa; modelos oficiais protegidos. O schema e validador 5 foram implementados e testados na 026-B/rev2; exportação e importação efetivas ainda pendentes. IndexedDB v6 e formatos de envelope/backup 1 mantidos.
+
 Oferecer exportação JSON comum. A proposta técnica foi aprovada como base de planejamento (DEC-033), mas ainda depende de implementação e testes antes de disponibilizar o recurso. A opção criptografada usará Web Crypto API: AES-GCM-256 com IV aleatório de 96 bits e tag de 128 bits; chave derivada da senha por PBKDF2-HMAC-SHA-256, salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, a calibrar com benchmark nos navegadores suportados. O arquivo deve conter versão de formato/esquema e parâmetros necessários para recuperação, salt, IV e ciphertext; nunca senha nem chave derivada.
 
 Importação:
@@ -298,7 +300,7 @@ Importação:
 5. Pedir confirmação explícita.
 6. Aplicar alterações apenas após confirmação.
 
-Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. A criptografia ainda não foi implementada nem validada. Exigir teste de senha incorreta, arquivo adulterado, integridade, recuperação em outro navegador/dispositivo, incompatibilidade de formato e preservação dos dados locais quando a importação falhar. A senha esquecida não pode ser recuperada; informar isso claramente. Se não for possível validar, não disponibilizar o recurso.
+Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. O módulo criptográfico foi implementado isoladamente com testes unitários; não está integrado nem validado para uso em produção. Exigir teste de senha incorreta, arquivo adulterado, integridade, recuperação em outro navegador/dispositivo, incompatibilidade de formato e preservação dos dados locais quando a importação falhar. A senha esquecida não pode ser recuperada; informar isso claramente. Se não for possível validar, não disponibilizar o recurso.
 
 ## 12. PWA, navegadores e acessibilidade
 
@@ -358,16 +360,17 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 - **DEC-045:** escolha entre duplicação da versão selecionada ou de todo o histórico ativo.
 - **DEC-046:** revisão da DEC-016; exclusão definitiva individual e quatro modalidades de esvaziamento, confirmadas, atômicas e sem exclusão automática. Consolidação na v1.22.
 - **DEC-047:** recuperação independente de rascunhos persistidos de sessões anteriores (opção A); implementação validada na 024-B, v1.22 mantida.
+- **DEC-048:** backup completo com rascunhos editáveis (opção B), schema 5 compatível com 1–4, v1.23 na 027-A.
 
 ## 17. Pendências de implementação e validação
 
-1. Revisar e aprovar o plano detalhado de implementação e testes antes de iniciar a codificação do backup criptografado.
+1. Concluir o bloco transversal de automação aprovado (027-B–F), depois revisar e aprovar cada escopo de integração de backup/criptografia, conflitos, atomicidade, segurança e testes.
 2. Definir a licença do código antes de qualquer eventual mudança do repositório para público.
 3. Obter autorização específica antes de conectar o repositório ao Cloudflare Pages, configurar deploy ou publicar.
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. Em 2026-11-17, 04.01–04.08 foram validadas no escopo registrado (197 testes automatizados e MAN-20-A a M), com v1.22 autorizada na 023; a 024-B validou recuperação independente e regressões integradas (206 testes e MAN-21-A a I). Consolidação final 025 autorizada, etapa 04 validada no escopo. Etapa 05 é a próxima: integração de backup, importação e criptografia. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. Em 2026-11-17, 04.01–04.08 foram validadas no escopo registrado (197 testes automatizados e MAN-20-A a M), com v1.22 autorizada na 023; a 024-B validou recuperação independente e regressões integradas (206 testes e MAN-21-A a I). Consolidação final 025 confirmada em `7ca425e`, etapa 04 encerrada no escopo. Em 2026-11-18, 026-B/rev2 validou schema 5 com 222 testes, v1.23 autorizada na 027-A. Etapa 05 prossegue após bloco transversal de automação 027-B–F aprovado, ainda não implementado. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
 
 ## 19. Regras aprovadas de histórico, limites e interface
 

@@ -1,10 +1,10 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
 - **Estado:** implementação inicial em andamento.
-- **Especificação funcional de referência:** v1.22, autorizada na 023.
+- **Especificação funcional de referência:** v1.23, autorizada na 027-A.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-18 (solicitação 025).
+- **Data desta revisão documental:** 2026-11-18 (solicitação 027-A).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -25,7 +25,7 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Histórico com pesquisa brasileira/ISO, normalização de acentos, filtro por última versão ativa, ordenação pela data da programação, atualização manual e duplicação de versão selecionada ou histórico ativo completo; edição/restauração histórica como novo rascunho. MAN-19-A a I aprovados.
 - Lixeira com restauração, exclusão definitiva individual/coletiva e quatro modalidades de seleção; diálogos próprios no histórico/lixeira; Home com até três cronogramas distintos e atividade por atualização. MAN-20-A a M aprovados.
 - Recuperação explícita de rascunhos persistidos como cópias independentes (DEC-047), sem reconstruir vínculos históricos; diálogo de remoção de trecho e revisão de acentuação. MAN-21-A a I aprovados.
-- A suíte atual contém 206 testes definidos. Em 2026-11-17 (024-B), execução local relatada aprovou 206 testes, build e lint; 39 cenários MAN-18 a MAN-21 aprovados pelo usuário ao longo da etapa 04. Etapa 03 consolidada na 017; etapa 04 validada no escopo e consolidação 025 autorizada.
+- A suíte atual contém 222 testes definidos. Em 2026-11-18 (026-B/rev2), execução local relatada aprovou 222 testes, build e lint. Etapa 03 consolidada na 017; etapa 04 encerrada na 025 confirmada (39 cenários MAN-18 a MAN-21 aprovados). Schema 5 validado no contrato; integração de backup pendente.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -40,7 +40,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 
 - Revalidar os limites de 10 cronogramas/versões ativas ao integrar backup; MAN-20-F e MAN-21-I aprovados no escopo.
 - Revalidar edição histórica e recuperação ao integrar backup; MAN-18/19/20/21 aprovados no escopo.
-- Etapa 04 validada no escopo: MAN-18/19/20/21; recuperação independente, diálogos e regressões da 024-B. Próxima etapa 05: auditar e planejar integração de backup, incluindo conflitos, segurança e cobertura dos rascunhos, que não integram o schema 4 atual.
+- Etapa 04 validada no escopo: MAN-18/19/20/21; recuperação independente, diálogos e regressões da 024-B. Etapa 05: auditoria 026-A e contrato schema 5 validados na 026-B/rev2; rascunhos incluídos (DEC-048). Próximo bloco transversal de automação 027-B–F, antes de retomar integração de backup.
 - Revalidar codificação/renderização em outros navegadores; MAN-21-G aprovado no escopo.
 - Concluir integração de exportação/importação, prévia, resolução de conflitos e aplicação atômica de backups.
 - Validar PWA/offline, acessibilidade, responsividade e compatibilidade.
@@ -61,7 +61,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 | Criptografia            | `src/backup/crypto.ts`, com Web Crypto API                               |
 | Testes                  | Test runner nativo do Node.js, via `node:test`                           |
 | Persistência            | IndexedDB em `src/storage/database.ts`, versão 6; autosave em `src/storage/useDraftAutosave.ts` |
-| Backup                  | Schema 4 em `src/backup/backupSchema.ts`; schemas 1, 2 e 3 legados aceitos pelo validador |
+| Backup                  | Schema 5 em `src/backup/backupSchema.ts`; schemas 1–4 legados aceitos pelo validador |
 | PWA/offline             | Planejado; ainda não validado                                            |
 
 O projeto contém `package.json`, `package-lock.json`, configurações TypeScript, `vite.config.ts` e `eslint.config.js`. A instalação efetiva das dependências e os resultados de validação devem ser confirmados por execução local.
@@ -144,7 +144,7 @@ O fluxo implementado permite:
 6. Visualizar o texto formatado.
 7. Copiar a prévia para a área de transferência.
 
-O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A seleção de personalizados foi integrada. A conversão revisável usa `textConversion.ts` para reconhecer rótulos/formatos com cautela, `EditorReview.tsx` para comparar original e resultado e resolver conflitos. Após confirmação, preserva o original como versão independente e persiste o rascunho visual com fragmentos antes de exibir sucesso; não altera conteúdo quando o reconhecimento é insuficiente. `scheduleReview.ts` verifica campos obrigatórios, URLs e limites; a revisão de salvamento permite cancelar ou confirmar. `TemplatesPage.tsx` usa controles de edição de blocos e prévia; `customTemplates.ts` contém funções de domínio e campos canônicos. Os oficiais atuais declaram `itemSeparator: ' - '` nos hinos e `linkPrefix: ''` nas mensagens musicais; domingo mantém marcador `• `. Anúncios oficiais de sábado permanecem limitados a dez. O reconhecedor aceita formatos novos e anteriores e preserva listas excedentes literalmente. Snapshots legados e padrões dos personalizados não mudam; IndexedDB v6/schema 4 mantidos. O acabamento visual está reservado à etapa de estética.
+O editor também permite texto livre e alternância entre modos, preservando seus conteúdos nos cenários validados. A seleção de personalizados foi integrada. A conversão revisável usa `textConversion.ts` para reconhecer rótulos/formatos com cautela, `EditorReview.tsx` para comparar original e resultado e resolver conflitos. Após confirmação, preserva o original como versão independente e persiste o rascunho visual com fragmentos antes de exibir sucesso; não altera conteúdo quando o reconhecimento é insuficiente. `scheduleReview.ts` verifica campos obrigatórios, URLs e limites; a revisão de salvamento permite cancelar ou confirmar. `TemplatesPage.tsx` usa controles de edição de blocos e prévia; `customTemplates.ts` contém funções de domínio e campos canônicos. Os oficiais atuais declaram `itemSeparator: ' - '` nos hinos e `linkPrefix: ''` nas mensagens musicais; domingo mantém marcador `• `. Anúncios oficiais de sábado permanecem limitados a dez. O reconhecedor aceita formatos novos e anteriores e preserva listas excedentes literalmente. Snapshots legados e padrões dos personalizados não mudam; IndexedDB v6 mantido. O contrato de backup evoluiu para schema 5 na 026-B, sem migração local. O acabamento visual está reservado à etapa de estética.
 
 O conteúdo editável possui autosave persistente de rascunho por meio de `src/storage/useDraftAutosave.ts`, separado do histórico de versões. O autosave não cria versões históricas. A criação de uma nova versão é uma ação explícita do usuário. O estado de salvamento deve refletir a confirmação efetiva da gravação no IndexedDB.
 
@@ -212,7 +212,7 @@ Os parâmetros implementados não devem ser tratados como garantia de segurança
 
 O módulo não está conectado à interface de configurações, a um fluxo de exportação/importação ou a um banco local.
 
-A descriptografia produz dados que ainda precisam passar pela validação do esquema da aplicação. O schema 4 exige `templateSnapshot` e `freeTextBlocks` no conteúdo visual, valida definições não nulas e arrays de textos literais; o validador normaliza schemas 1, 2 e 3, preservando referências personalizadas legadas não resolvidas. Schema 3 continua exigindo snapshot. O envelope e o algoritmo criptográfico permanecem inalterados. A validação do envelope, por si só, não torna o payload válido para importação; a aplicação atômica, resolução de conflitos e validação integral de modelos personalizados continuam pendentes.
+A descriptografia produz dados que ainda precisam passar pela validação do esquema da aplicação. O schema 5 inclui `drafts` com os dois modos, data, snapshot, omissões, fragmentos, ID e timestamps; `EditableDraftRecord` é compartilhado e reexportado pelo banco. Schemas 1–4 normalizam para 5 com coleção vazia; coleção não vazia em legado é rejeitada. Schema 3 continua exigindo snapshot; schemas 4 e 5 exigem também `freeTextBlocks`. Definições modernas de modelos são validadas e IDs reservados rejeitados; legados incompletos admitidos e snapshots não resolvidos são conservados sem ativação/reinterpretação automática. Rascunho pode estar sem data ou modelo, com slots nulos compatíveis. Não inclui identidade de sessão. Envelope e algoritmo inalterados; validar o envelope não valida o payload. Exportação consistente, importação atômica, limites e conflitos continuam pendentes.
 
 Antes de liberar o recurso, será necessário implementar e testar:
 
@@ -228,19 +228,21 @@ Não considerar o backup criptografado pronto para uso em produção até a conc
 
 ## 7. Estratégia de testes e validação
 
+Planejamento aprovado em 18/11/2026: acrescentar Playwright e verificações de acessibilidade (axe-core), preservando suíte Node e fake-indexeddb. Testes E2E com contextos descartáveis e porta isolada, sem dados reais. `npm run validate` planejado com build nos tsconfig reais, unitários, lint e navegador. Capturas em desktop/tablet/celular, comparação visual controlada, relatórios HTML e traces para análise. GitHub Actions planejado com permissões mínimas, sem deploy, artefatos fictícios; instalação, custo/permissões e configuração sujeitos a autorização específica. As referências estéticas serão aprovadas na etapa de design; nenhuma infraestrutura nova ainda foi instalada.
+
 O script de testes configurado utiliza os seguintes arquivos:
 
 | Suíte                                       | Testes definidos |
 | ------------------------------------------- | ---------------: |
 | `tests/backup/crypto.test.ts`               |               14 |
-| `tests/backup/backupValidator.test.ts`      |               36 |
+| `tests/backup/backupValidator.test.ts`      |               50 |
 | `tests/formatter/whatsappFormatter.test.ts` |               29 |
 | `tests/templates/officialTemplates.test.ts` |               18 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               89 |
+| `tests/storage/database.test.ts`            |               91 |
 | `tests/conversion/textConversion.test.ts`   |               12 |
 | `tests/validation/scheduleReview.test.ts`   |                4 |
-| **Total definido**                          |         **206** |
+| **Total definido**                          |         **222** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
@@ -280,7 +282,7 @@ Na 018-B, `saveDraft` deixou de permitir atualização de versões existentes, i
 
 A importação deve validar e preparar as alterações antes de modificar os dados existentes. Conflitos precisam de resolução explícita; erros em qualquer fase não devem causar perda ou sobrescrita silenciosa.
 
-Rascunhos editáveis, histórico de versões, restauração da lixeira e importação devem ter responsabilidades distintas. Não existe estado de finalização para versões. O banco atual está na versão 6; a migração preserva registros nos cenários testados e normaliza os snapshots visuais e fragmentos literais. O backup utiliza schema 4; o validador aceita schemas 1, 2 e 3, valida campos antigos de finalização do schema 1 e descarta-os na normalização. Preservar snapshots históricos em restaurações, duplicações e futuras operações de importação, sem sobrescrita silenciosa.
+Rascunhos editáveis, histórico de versões, restauração da lixeira e importação devem ter responsabilidades distintas. Não existe estado de finalização para versões. O banco atual está na versão 6; a migração preserva registros nos cenários testados e normaliza os snapshots visuais e fragmentos literais. O backup utiliza schema 5; o validador aceita schemas 1–4, valida campos antigos de finalização do schema 1 e descarta-os na normalização. A coleção de rascunhos vazia em legados não implica remoção local na futura importação. Preservar snapshots históricos em restaurações, duplicações e futuras operações de importação, sem sobrescrita silenciosa.
 
 Esses requisitos são critérios arquiteturais para implementação e testes, não garantias já fornecidas pelo código atual.
 

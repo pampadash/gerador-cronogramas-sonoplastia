@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-- **Especificação funcional:** versão 1.22, aprovada na 023.
+- **Especificação funcional:** versão 1.23, autorizada na 027-A (DEC-048).
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 206 testes definidos nas oito suítes configuradas. Na 024-B, 206 aprovados e 0 falhas; build e lint aprovados. MAN-21-A a I aprovados pelo usuário sem observações. Etapa 04 validada no escopo: 39 cenários MAN-18/19/20/21 aprovados. Não equivale a validação integral do produto.
+- **Cobertura automatizada atual:** 222 testes definidos nas oito suítes configuradas. Na 026-B/rev2, 222 aprovados e 0 falhas; build e lint aprovados. Etapa 04 encerrada na 025 (39 cenários MAN-18/19/20/21 aprovados). Schema 5 validado no contrato; integração do backup pendente. Automação E2E e visual aprovada como planejamento, ainda não implementada.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -42,7 +42,7 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Aprovado nos cenários MAN-18/21; recuperação limitada a dados persistidos |
 | T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Aprovado nos cenários MAN-18/19/20/21; regressões futuras necessárias |
 | T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Aprovado nos cenários MAN-19/20/21 |
-| T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
+| T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Parcial: schema/validador 5; exportação e importação pendentes |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
 | T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
 | T-16  | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual.                                                          | Não testado                                      |
@@ -56,14 +56,14 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | Arquivo | Quantidade de testes | Escopo conhecido |
 | --- | ---: | --- |
 | `tests/backup/crypto.test.ts` | 14 | Criptografia/descriptografia, senha incorreta, adulteração, envelope inválido e limites. |
-| `tests/backup/backupValidator.test.ts` | 36 | Estrutura, versões, IDs, referências, datas, timestamps, estados, snapshots, fragmentos no schema 4 e legados não resolvidos. |
+| `tests/backup/backupValidator.test.ts` | 50 | Estrutura, versões, IDs, referências, datas, timestamps, snapshots, fragmentos, schema 5 com rascunhos, schemas 1–4 e modelos modernos/legados. |
 | `tests/formatter/whatsappFormatter.test.ts` | 29 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
 | `tests/templates/officialTemplates.test.ts` | 18 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 89 | Persistência, recuperação independente, lixeira seletiva, atomicidade, concorrência, atividade recente, limites, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação, pesquisa, filtros e ordenação. |
+| `tests/storage/database.test.ts` | 91 | Persistência, recuperação independente, lixeira seletiva, atomicidade, concorrência, atividade recente, limites, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação, pesquisa, filtros e ordenação. |
 | `tests/conversion/textConversion.test.ts` | 12 | Reconhecimento, ambiguidades, listas, conflitos, texto literal e saídas oficiais. |
 | `tests/validation/scheduleReview.test.ts` | 4 | Obrigatoriedade, omissões, limites e URLs; avisos e bloqueios. |
-| **Total definido** | **206** | Oito arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **222** | Oito arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -555,3 +555,23 @@ Nove novos testes de banco: listagem de todos os rascunhos; cópia dos dois modo
 | MAN-21-I | Limites 10/10, Home, autosave, recuperação sem consumir vaga | Aprovado |
 
 Total 9/9, sem observações. Etapa 04: 39/39 cenários MAN-18 (8), MAN-19 (9), MAN-20 (13 em duas revisões) e MAN-21 (9); 154 → 206 testes (+52). E12/E15/E16 corrigidas no escopo. Recuperação depende da persistência efetiva; legados não resolvidos ficam preservados, sem recuperação visual; não garante recuperação após encerramento abrupto. A revisão dos textos não comprova renderização em todos os navegadores. Testes não são certificação de segurança, desempenho, dados reais, backup integrado ou PWA. 025 autorizada para 12 arquivos, DEC-047 e v1.22 mantida. T-18 permanece parcial no conjunto do produto; etapa 05 exige planejamento e autorização próprios.
+
+## Schema 5 — 026-B e rev2 (18/11/2026)
+
+Base `7ca425e`; opção B aprovada na 026-A. Cinco arquivos existentes, 34 operações, backups `.backup-solicitacao026B-20261118-152511-077`; rev2 somente `backupValidator.ts`, backup `.backup-solicitacao026B-rev2-20261118-153938-409`. Evidências por logs locais do usuário.
+
+| Verificação | 026-B | 026-B-rev2 |
+| --- | --- | --- |
+| Preflight | Aprovado | Cinco arquivos conferidos |
+| `npm run build` | Reprovado; seis erros TS2339/TS2322 (três repetidos em dois projetos) | Aprovado; 846 ms, 34 módulos |
+| `npm test` | 222/222; 12842,7962 ms | 222/222; 11127,0831 ms |
+| `npm run lint` | Aprovado | Aprovado |
+| `git diff --check` | Sem erros reportados (LF/CRLF) | Sem erros reportados (LF/CRLF) |
+
+Rev2: seleção explícita dos discriminantes de `ScheduleContent` resolve a tipagem também sem `strictNullChecks`; a verificação isolada estrita anterior não reproduzia a configuração do projeto. Build rev2 CSS 33,10 kB/gzip 7,56 kB, JS 375,18 kB/gzip 106,49 kB, mesmos nomes de artefatos da 024-B. Diff final +256/-26 em cinco arquivos. Zero falhas/cancelados/ignorados/todo em ambas as suítes.
+
+14 testes novos do validador: quatro coleções, schemas 1–4, coleção obrigatória e tipos, rejeição de rascunhos não vazios em formato legado, IDs duplicados, datas/revisões, rascunhos incompletos, modos/slots, modelo/snapshot incompatível, snapshot independente e legado não resolvido, IDs reservados, definições modernas, legados incompletos, rejeição integral e exclusão de identidade de sessão. Dois testes de persistência: compatibilidade dos dois modos com schema 5 e validação de backup legado sem modificar rascunhos locais. Total 206→222 (50 backup, 91 banco). Não houve nova bateria manual, porque a interface não mudou. Não equivale a teste de importação real, exportação, portabilidade ou segurança integrada; não houve acesso ao banco real. 027-A autorizada para 11 arquivos, v1.23/DEC-048.
+
+## Planejamento transversal — testes E2E e visuais (027-B a F)
+
+Aprovado em 18/11/2026 para reduzir repetição manual. Playwright com dados fictícios, origem/porta dedicada e contextos descartáveis; preservar testes Node/fake-indexeddb. Planejar `npm run validate` com falha interrompendo a sequência; build com tsconfig real, unitários, lint, E2E. Mapear MAN-18–21 e fluxos anteriores a testes rastreáveis; ampliar cobertura de backup e PWA conforme implementação. Capturas das seis páginas em 1440×900, 768×1024 e 390×844 (18 estados-base), diálogos, formulários e mensagens; verificações de overflow, foco e dimensões, diferenças de pixels apenas com referências e ambiente controlados. axe-core para parte da acessibilidade, Chromium/Firefox/WebKit conforme validação; não substitui avaliação humana de design, acessibilidade e dispositivos reais. CI GitHub Actions sem deploy, relatórios e artefatos fictícios, permissões mínimas e revisão de custos/acesso antes da configuração. Ainda não instalado nem executado; aprovação do planejamento não autoriza automaticamente cada alteração de dependência/workflow. Aprovação humana das referências visuais finais na etapa estética.

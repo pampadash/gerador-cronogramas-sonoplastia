@@ -1,5 +1,6 @@
 import type {
   CustomTemplateRecord,
+  EditableDraftRecord,
   ScheduleContent,
   ScheduleRecord,
   ScheduleVersionRecord,
@@ -20,18 +21,8 @@ const STORES = {
   drafts: 'drafts',
 } as const
 
-export interface EditableDraftRecord {
-  id: string
-  templateId: string | null
-  date: string
-  contents: {
-    visual: Extract<ScheduleContent, { mode: 'visual' }> | null
-    freeText: Extract<ScheduleContent, { mode: 'free-text' }> | null
-  }
-  activeMode: ScheduleContent['mode']
-  createdAt: string
-  updatedAt: string
-}
+// Compatibilidade com consumidores atuais; o contrato pertence ao módulo de backup.
+export type { EditableDraftRecord } from '../backup/backupSchema.ts'
 
 function normalizeVersionContent(content: ScheduleContent, allowUnresolved = false): ScheduleContent {
   return content.mode === 'visual' ? normalizeVisualSnapshot(content, allowUnresolved) : content

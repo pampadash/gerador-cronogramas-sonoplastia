@@ -44,7 +44,9 @@ import type {
 } from '../../src/backup/backupSchema.ts'
 
 
-import type { EditableDraftRecord } from '../../src/storage/database.ts'
+import type { EditableDraftRecord } from '../../src/backup/backupSchema.ts'
+import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_SCHEMA_VERSION } from '../../src/backup/backupSchema.ts'
+import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
 import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
@@ -1740,4 +1742,25 @@ test('recuperação explícita após purga não recria origem nem ocupa vaga at�
   await saveDraft(createSchedule({ id: 'independent' }), createVersion({ id: 'independent-v', scheduleId: 'independent', content: draft.contents.visual! }), { newScheduleOnly: true })
   assert.equal((await getSchedules()).length, 1)
   assert.equal(await getSchedule('schedule-1'), undefined)
+})
+
+test('rascunhos persistidos nos dois modos são compatíveis com contrato de backup 5', async () => {
+  const draft = createEditableDraft({ id: 'backup-draft', activeMode: 'free-text' })
+  draft.contents.visual!.freeTextBlocks = ['  literal\r\n  ']
+  draft.contents.freeText = { mode: 'free-text', text: '  texto\r\n  ' }
+  const saved = await saveEditableDraft(draft)
+  const payload = { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: BACKUP_SCHEMA_VERSION,
+    exportedAt: saved.updatedAt, schedules: [], versions: [], customTemplates: [], drafts: await getEditableDrafts() }
+  const result = validateBackupDocument(JSON.parse(JSON.stringify(payload)))
+  assert.deepEqual(result.drafts, [saved])
+  assert.deepEqual(await getEditableDrafts(), [saved])
+  assert.deepEqual(await getSchedules({ includeDeleted: true }), [])
+})
+
+test('validar backup legado sem rascunhos não altera rascunhos persistidos', async () => {
+  const draft = await saveEditableDraft(createEditableDraft())
+  const result = validateBackupDocument({ format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: 4,
+    exportedAt: draft.updatedAt, schedules: [], versions: [], customTemplates: [] })
+  assert.deepEqual(result.drafts, [])
+  assert.deepEqual(await getEditableDrafts(), [draft])
 })

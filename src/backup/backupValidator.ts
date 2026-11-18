@@ -5,11 +5,13 @@
   BackupValidationError,
   type BackupDocument,
   type CustomTemplateRecord,
+  type EditableDraftRecord,
   type ScheduleContent,
   type ScheduleRecord,
   type ScheduleVersionRecord,
 } from './backupSchema.ts'
 import { captureTemplateSnapshot, normalizeVisualSnapshot } from '../templates/templateSnapshot.ts'
+import { isCustomTemplateId, readCustomTemplateDefinition } from '../templates/customTemplates.ts'
 
 type UnknownRecord = Record<string, unknown>
 
@@ -229,14 +231,14 @@ function validateContent(value: unknown, path: string, schemaVersion: number): S
     const content: Extract<ScheduleContent, { mode: 'visual' }> = {
       mode: 'visual',
       templateId,
-      values: requireStringRecord(record.values, `${path}.values`),
+      values: structuredClone(requireStringRecord(record.values, `${path}.values`)),
       removedBlockIds: requireStringArray(record.removedBlockIds, `${path}.removedBlockIds`),
     }
     if (schemaVersion >= 3 && record.templateSnapshot === undefined) {
-      fail('INVALID_FIELD', `${path}.templateSnapshot`, 'Snapshot ausente no schema 3.')
+      fail('INVALID_FIELD', `${path}.templateSnapshot`, 'Snapshot obrigatório a partir do schema 3.')
     }
     if (schemaVersion >= 4 && record.freeTextBlocks === undefined) {
-      fail('INVALID_FIELD', `${path}.freeTextBlocks`, 'Blocos de texto livre ausentes no schema 4.')
+      fail('INVALID_FIELD', `${path}.freeTextBlocks`, 'Blocos de texto livre obrigatórios a partir do schema 4.')
     }
     if (record.freeTextBlocks !== undefined) {
       if (!Array.isArray(record.freeTextBlocks)) fail('INVALID_FIELD', `${path}.freeTextBlocks`, 'Esperado um array de textos.')
@@ -381,7 +383,56 @@ function validateCustomTemplate(
     fail('INVALID_STATE', path, 'updatedAt não pode anteceder createdAt.')
   }
 
-  return { id, name, description, definition, createdAt, updatedAt }
+  if (!isCustomTemplateId(id)) {
+    fail('INVALID_FIELD', `${path}.id`, 'Identificador reservado ou inválido para modelo personalizado.')
+  }
+  const candidate = { id, name, description, definition, createdAt, updatedAt }
+  // Registros anteriores à gestão de modelos podem conter apenas a estrutura de blocos.
+  // Preserve-os como dados legados não utilizáveis, sem inventar metadados ou ativá-los.
+  const legacy = !('id' in definition) && !('name' in definition) && !('description' in definition) && Array.isArray(definition.blocks)
+  if (legacy) return { ...candidate, definition: structuredClone(definition) }
+  try {
+    return { ...candidate, definition: readCustomTemplateDefinition(candidate) as unknown as Record<string, unknown> }
+  } catch (error) {
+    return fail('INVALID_FIELD', `${path}.definition`, error instanceof Error ? error.message : 'Definição de modelo inválida.')
+  }
+}
+
+/** Rascunhos são trabalhos em andamento: data vazia e ausência de modelo são permitidas. */
+function validateEditableDraft(value: unknown, index: number): EditableDraftRecord {
+  const path = `drafts[${index}]`
+  const record = requireRecord(value, path)
+  const id = requireId(record.id, `${path}.id`)
+  const templateId = record.templateId === null ? null : requireId(record.templateId, `${path}.templateId`)
+  if (templateId !== null && templateId !== 'saturday' && templateId !== 'sunday' && !isCustomTemplateId(templateId)) {
+    fail('INVALID_FIELD', `${path}.templateId`, 'Identificador de modelo inválido.')
+  }
+  const date = record.date === '' ? '' : requireCalendarDate(record.date, `${path}.date`)
+  const createdAt = requireTimestamp(record.createdAt, `${path}.createdAt`)
+  const updatedAt = requireTimestamp(record.updatedAt, `${path}.updatedAt`)
+  if (Date.parse(updatedAt) < Date.parse(createdAt)) {
+    fail('INVALID_STATE', path, 'updatedAt não pode anteceder createdAt.')
+  }
+  const activeMode = record.activeMode
+  if (activeMode !== 'visual' && activeMode !== 'free-text') {
+    fail('INVALID_FIELD', `${path}.activeMode`, 'Modo de edição desconhecido.')
+  }
+  const contents = requireRecord(record.contents, `${path}.contents`)
+  const visualContent = contents.visual === null ? null : validateContent(contents.visual, `${path}.contents.visual`, 5)
+  const freeTextContent = contents.freeText === null ? null : validateContent(contents.freeText, `${path}.contents.freeText`, 5)
+  if (visualContent !== null && visualContent.mode !== 'visual') {
+    fail('INVALID_FIELD', `${path}.contents.visual`, 'Esperado conteúdo visual ou null.')
+  }
+  if (freeTextContent !== null && freeTextContent.mode !== 'free-text') {
+    fail('INVALID_FIELD', `${path}.contents.freeText`, 'Esperado texto livre ou null.')
+  }
+  // A seleção explícita do discriminante também estreita os tipos sem strictNullChecks.
+  const visual = visualContent?.mode === 'visual' ? visualContent : null
+  const freeText = freeTextContent?.mode === 'free-text' ? freeTextContent : null
+  if ((visual === null && templateId !== null) || (visual !== null && visual.templateId !== templateId)) {
+    fail('INVALID_STATE', `${path}.templateId`, 'Modelo não corresponde ao conteúdo visual do rascunho.')
+  }
+  return { id, templateId, date, contents: { visual, freeText }, activeMode, createdAt, updatedAt }
 }
 
 function requireArray(value: unknown, path: string): unknown[] {
@@ -408,11 +459,11 @@ export function validateBackupDocument(value: unknown): BackupDocument {
 
   const schemaVersion = document.schemaVersion
 
-  if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
+  if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== 4 && schemaVersion !== BACKUP_SCHEMA_VERSION) {
     fail(
       'UNSUPPORTED_VERSION',
       '$.schemaVersion',
-      `Versão não suportada. Versões aceitas: 1, 2, 3 e ${BACKUP_SCHEMA_VERSION}.`,
+      `Versão não suportada. Versões aceitas: 1, 2, 3, 4 e ${BACKUP_SCHEMA_VERSION}.`,
     )
   }
 
@@ -431,6 +482,16 @@ export function validateBackupDocument(value: unknown): BackupDocument {
     '$.customTemplates',
   ).map(validateCustomTemplate)
 
+  // A coleção é obrigatória na v5; versões anteriores nunca representaram rascunhos.
+  // Rejeite uma coleção não vazia em formato legado, em vez de descartá-la silenciosamente.
+  if (schemaVersion < 5 && document.drafts !== undefined && requireArray(document.drafts, '$.drafts').length !== 0) {
+    fail('INVALID_STATE', '$.drafts', 'Rascunhos exigem o schema 5.')
+  }
+  const drafts = schemaVersion === 5
+    ? requireArray(document.drafts, '$.drafts').map(validateEditableDraft)
+    : []
+
+  requireUniqueIds(drafts, 'drafts')
   requireUniqueIds(schedules, 'schedules')
   requireUniqueIds(versions, 'versions')
   requireUniqueIds(customTemplates, 'customTemplates')
@@ -455,5 +516,6 @@ export function validateBackupDocument(value: unknown): BackupDocument {
     schedules,
     versions,
     customTemplates,
+    drafts,
   }
 }

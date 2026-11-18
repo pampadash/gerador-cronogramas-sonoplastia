@@ -2,7 +2,7 @@
 
 export const BACKUP_FORMAT = 'gerador-cronogramas-sonoplastia' as const
 export const BACKUP_FORMAT_VERSION = 1 as const
-export const BACKUP_SCHEMA_VERSION = 4 as const
+export const BACKUP_SCHEMA_VERSION = 5 as const
 
 export type ScheduleContent =
   | {
@@ -47,6 +47,19 @@ export interface CustomTemplateRecord {
   updatedAt: string
 }
 
+export interface EditableDraftRecord {
+  id: string
+  templateId: string | null
+  date: string
+  contents: {
+    visual: Extract<ScheduleContent, { mode: 'visual' }> | null
+    freeText: Extract<ScheduleContent, { mode: 'free-text' }> | null
+  }
+  activeMode: ScheduleContent['mode']
+  createdAt: string
+  updatedAt: string
+}
+
 export interface BackupDocument {
   format: typeof BACKUP_FORMAT
   formatVersion: typeof BACKUP_FORMAT_VERSION
@@ -55,6 +68,7 @@ export interface BackupDocument {
   schedules: ScheduleRecord[]
   versions: ScheduleVersionRecord[]
   customTemplates: CustomTemplateRecord[]
+  drafts: EditableDraftRecord[]
 }
 
 export type BackupValidationErrorCode =

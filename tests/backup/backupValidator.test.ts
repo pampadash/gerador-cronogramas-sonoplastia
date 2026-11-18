@@ -6,6 +6,7 @@ import {
   BACKUP_FORMAT_VERSION,
   BACKUP_SCHEMA_VERSION,
   BackupValidationError,
+  type EditableDraftRecord,
 } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot } from '../../src/templates/templateSnapshot.ts'
@@ -45,6 +46,7 @@ function makeBackup() {
         createdAt: '2026-10-21T10:00:00.000Z',
       },
     ],
+    drafts: [] as EditableDraftRecord[],
     customTemplates: [
       {
         id: 'custom-1',
@@ -129,6 +131,7 @@ test('accepts a valid backup with empty collections', () => {
   assert.deepEqual(result.schedules, [])
   assert.deepEqual(result.versions, [])
   assert.deepEqual(result.customTemplates, [])
+  assert.deepEqual(result.drafts, [])
 })
 
 test('rejects a non-object document', () => {
@@ -183,7 +186,7 @@ test('accepts schema 2 without legacy version fields', () => {
   delete (backup.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
   const result = validateBackupDocument(backup)
 
-  assert.equal(result.schemaVersion, 4)
+  assert.equal(result.schemaVersion, 5)
   assert.ok(result.versions[0].content.mode === 'visual' && result.versions[0].content.templateSnapshot)
   assert.equal('status' in result.versions[0], false)
   assert.equal('finalizedAt' in result.versions[0], false)
@@ -199,7 +202,7 @@ test('accepts schema 1 and normalizes legacy version fields', () => {
 
   const result = validateBackupDocument(backup)
 
-  assert.equal(result.schemaVersion, 4)
+  assert.equal(result.schemaVersion, 5)
   assert.equal('status' in result.versions[0], false)
   assert.equal('finalizedAt' in result.versions[0], false)
 })
@@ -309,6 +312,7 @@ test('returns validated content without retaining unrelated properties', () => {
 
 test('preserves historical snapshot through schema 4 validation and JSON round-trip', () => {
   const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 4
   const snapshot = backup.versions[0].content.templateSnapshot!
   snapshot.blocks[0].title = 'Título histórico'
   const result = validateBackupDocument(JSON.parse(JSON.stringify(backup)))
@@ -322,12 +326,15 @@ test('preserves historical snapshot through schema 4 validation and JSON round-t
 
 test('rejects schema 4 missing snapshot, mismatched ID and invalid formatting', () => {
   const missing = makeBackup()
+  ;(missing as { schemaVersion: number }).schemaVersion = 4
   delete (missing.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
   expectValidationError(missing, 'INVALID_FIELD')
   const mismatched = makeBackup()
+  ;(mismatched as { schemaVersion: number }).schemaVersion = 4
   mismatched.versions[0].content.templateSnapshot!.id = 'sunday'
   expectValidationError(mismatched, 'INVALID_FIELD')
   const malformed = makeBackup()
+  ;(malformed as { schemaVersion: number }).schemaVersion = 4
   malformed.versions[0].content.templateSnapshot!.blocks[0].formatting = { marker: 7 } as never
   expectValidationError(malformed, 'INVALID_FIELD')
 })
@@ -353,18 +360,19 @@ test('normalizes schema 3 fragments and preserves schema 4 literal blocks on rou
   ;(legacy as { schemaVersion: number }).schemaVersion = 3
   delete (legacy.versions[0].content as { freeTextBlocks?: unknown }).freeTextBlocks
   const result = validateBackupDocument(legacy)
-  assert.equal(result.schemaVersion, 4)
+  assert.equal(result.schemaVersion, 5)
   assert.deepEqual(result.versions[0].content.mode === 'visual' && result.versions[0].content.freeTextBlocks, [])
   const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 4
   backup.versions[0].content.freeTextBlocks = ['  nota\r\n★  ', '', '  ']
   const checked = validateBackupDocument(JSON.parse(JSON.stringify(backup)))
   assert.deepEqual(checked.versions[0].content.mode === 'visual' && checked.versions[0].content.freeTextBlocks, backup.versions[0].content.freeTextBlocks)
   assert.deepEqual(validateBackupDocument(checked), checked)
 })
 test('rejects missing or non-string fragment arrays in schema 4 and missing snapshots in schema 3', () => {
-  const missing = makeBackup(); delete (missing.versions[0].content as { freeTextBlocks?: unknown }).freeTextBlocks
+  const missing = makeBackup(); (missing as { schemaVersion: number }).schemaVersion = 4; delete (missing.versions[0].content as { freeTextBlocks?: unknown }).freeTextBlocks
   expectValidationError(missing, 'INVALID_FIELD')
-  const bad = makeBackup(); bad.versions[0].content.freeTextBlocks = [7] as never
+  const bad = makeBackup(); (bad as { schemaVersion: number }).schemaVersion = 4; bad.versions[0].content.freeTextBlocks = [7] as never
   expectValidationError(bad, 'INVALID_FIELD')
   const legacy = makeBackup(); (legacy as { schemaVersion: number }).schemaVersion = 3
   delete (legacy.versions[0].content as { templateSnapshot?: unknown }).templateSnapshot
@@ -373,13 +381,14 @@ test('rejects missing or non-string fragment arrays in schema 4 and missing snap
 
 test('preserva regras novas e históricas no mesmo schema 4 sem migração', () => {
   const backup = makeBackup()
+  ;(backup as { schemaVersion: number }).schemaVersion = 4
   const version = backup.versions[0]
   const values = { 'opening-hymn-sabbath-school': { name: 'A', number: '1' }, 'musical-message-1': { song: 'B', responsible: 'C', link: 'https://example.com/a' } }
   const legacy = legacyOfficialSnapshot('saturday')!
   const current = captureTemplateSnapshot(officialTemplates.saturday)
   const versions = [legacy, current].map((snapshot, i) => ({ ...version, id: `version-${i}`, content: { ...version.content, values, templateSnapshot: snapshot } }))
   const result = validateBackupDocument(JSON.parse(JSON.stringify({ ...backup, versions })))
-  assert.equal(result.schemaVersion, 4)
+  assert.equal(result.schemaVersion, 5)
   for (const [index, stored] of result.versions.entries()) {
     if (stored.content.mode !== 'visual' || !stored.content.templateSnapshot) throw new Error('Snapshot esperado')
     assert.deepEqual(stored.content.templateSnapshot, versions[index].content.templateSnapshot)
@@ -388,4 +397,135 @@ test('preserva regras novas e históricas no mesmo schema 4 sem migração', () 
     assert.ok(output.includes(index === 0 ? 'A  - 1' : 'A - 1'))
     assert.ok(output.includes(index === 0 ? '\n\nLink: https://example.com/a' : '\n\nhttps://example.com/a'))
   }
+})
+
+function makeDraft(overrides: Partial<EditableDraftRecord> = {}): EditableDraftRecord {
+  return {
+    id: 'sessao-antiga:saturday', templateId: 'saturday', date: '2026-11-21',
+    contents: {
+      visual: { mode: 'visual', templateId: 'saturday', values: { campo: { value: 'Ação' } }, removedBlockIds: ['pre-moments-2'], freeTextBlocks: ['  nota\r\n🎵  ', ''], templateSnapshot: captureTemplateSnapshot(officialTemplates.saturday) },
+      freeText: { mode: 'free-text', text: '  Original\r\nOração  ' },
+    },
+    activeMode: 'free-text', createdAt: '2026-11-17T00:00:00.000Z', updatedAt: '2026-11-18T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+test('schema 5 preserva as quatro coleções, conteúdo e revisões de rascunhos', () => {
+  const backup = makeBackup(); const draft = makeDraft(); backup.drafts.push(draft)
+  const result = validateBackupDocument(JSON.parse(JSON.stringify(backup)))
+  assert.equal(result.schemaVersion, 5)
+  assert.deepEqual(result.drafts, [draft])
+  assert.deepEqual(validateBackupDocument(result), result)
+  assert.equal(result.schedules.length, 1)
+  assert.equal(result.versions.length, 1)
+  assert.equal(result.customTemplates.length, 1)
+  const isolated = validateBackupDocument(backup)
+  ;(draft.contents.visual!.values.campo as { value: string }).value = 'Alterado'
+  assert.deepEqual(isolated.drafts[0].contents.visual?.values.campo, { value: 'Ação' })
+})
+
+test('schemas 1 a 4 sem rascunhos normalizam para schema 5 com coleção vazia', () => {
+  for (const schemaVersion of [1, 2, 3, 4]) {
+    const { drafts: _drafts, ...backup } = makeBackup()
+    assert.deepEqual(_drafts, [])
+    const versions = backup.versions.map(version => schemaVersion === 1 ? { ...version, status: 'draft', finalizedAt: null } : version)
+    const result = validateBackupDocument({ ...backup, schemaVersion, versions })
+    assert.equal(result.schemaVersion, 5)
+    assert.deepEqual(result.drafts, [])
+    assert.deepEqual(validateBackupDocument(result), result)
+  }
+})
+
+test('schema 5 exige coleção de rascunhos e rejeita coleção inválida', () => {
+  const backup = makeBackup()
+  delete (backup as { drafts?: unknown }).drafts
+  expectValidationError(backup, 'INVALID_FIELD')
+  expectValidationError({ ...backup, drafts: {} }, 'INVALID_FIELD')
+  expectValidationError({ ...backup, drafts: null }, 'INVALID_FIELD')
+})
+
+test('schema legado com rascunhos não vazios é rejeitado sem descarte silencioso', () => {
+  expectValidationError({ ...makeBackup(), schemaVersion: 4, drafts: [makeDraft()] }, 'INVALID_STATE')
+})
+
+test('rejeita IDs duplicados de rascunhos', () => {
+  const draft = makeDraft()
+  expectValidationError({ ...makeBackup(), drafts: [draft, { ...draft }] }, 'DUPLICATE_ID')
+})
+
+test('rejeita ID vazio, datas impossíveis e revisão regressiva de rascunho', () => {
+  for (const draft of [makeDraft({ id: ' ' }), makeDraft({ date: '2026-02-30' }), makeDraft({ updatedAt: '2026-11-16T00:00:00.000Z' })]) {
+    expectValidationError({ ...makeBackup(), drafts: [draft] }, draft.id === ' ' ? 'INVALID_FIELD' : draft.date === '2026-02-30' ? 'INVALID_DATE' : 'INVALID_STATE')
+  }
+  expectValidationError({ ...makeBackup(), drafts: [makeDraft({ updatedAt: '2026-11-18T00:00:00' })] }, 'INVALID_DATE')
+})
+
+test('preserva rascunhos incompletos sem data ou modelo e texto livre literal', () => {
+  const draft = makeDraft({ templateId: null, date: '', activeMode: 'visual', contents: { visual: null, freeText: { mode: 'free-text', text: '  \r\n  ' } } })
+  const empty = makeDraft({ id: 'vazio', templateId: null, date: '', activeMode: 'free-text', contents: { visual: null, freeText: null } })
+  assert.deepEqual(validateBackupDocument({ ...makeBackup(), drafts: [draft, empty] }).drafts, [draft, empty])
+})
+
+test('rejeita modos inválidos, slots ausentes ou trocados', () => {
+  const draft = makeDraft()
+  expectValidationError({ ...makeBackup(), drafts: [{ ...draft, activeMode: 'unknown' }] }, 'INVALID_FIELD')
+  expectValidationError({ ...makeBackup(), drafts: [{ ...draft, contents: { visual: draft.contents.visual } }] }, 'INVALID_FIELD')
+  expectValidationError({ ...makeBackup(), drafts: [{ ...draft, contents: { visual: draft.contents.freeText, freeText: draft.contents.visual } }] }, 'INVALID_FIELD')
+})
+
+test('rejeita inconsistência de modelo, identificador reservado e snapshot de rascunho inválido', () => {
+  const draft = makeDraft()
+  expectValidationError({ ...makeBackup(), drafts: [{ ...draft, templateId: 'sunday' }] }, 'INVALID_STATE')
+  expectValidationError({ ...makeBackup(), drafts: [{ ...draft, templateId: 'free-text' }] }, 'INVALID_FIELD')
+  const invalid = makeDraft(); invalid.contents.visual!.templateSnapshot!.id = 'sunday'
+  expectValidationError({ ...makeBackup(), drafts: [invalid] }, 'INVALID_FIELD')
+  const missing = makeDraft(); delete missing.contents.visual!.templateSnapshot
+  expectValidationError({ ...makeBackup(), drafts: [missing] }, 'INVALID_FIELD')
+  const fragments = makeDraft(); fragments.contents.visual!.freeTextBlocks = [9] as never
+  expectValidationError({ ...makeBackup(), drafts: [fragments] }, 'INVALID_FIELD')
+})
+
+test('preserva snapshot personalizado independente de catálogo atual e legado não resolvido', () => {
+  const snapshot = { ...captureTemplateSnapshot(officialTemplates.saturday), id: 'custom-historico' }
+  const visual = { ...makeDraft().contents.visual!, templateId: snapshot.id, templateSnapshot: snapshot }
+  const draft = makeDraft({ templateId: snapshot.id, contents: { visual, freeText: null } })
+  const legacy = makeDraft({ id: 'legado', templateId: snapshot.id, contents: { visual: { ...visual, templateSnapshot: null }, freeText: { mode: 'free-text', text: 'preservado' } } })
+  const result = validateBackupDocument({ ...makeBackup(), customTemplates: [], drafts: [draft, legacy] })
+  assert.deepEqual(result.drafts, [draft, legacy])
+  assert.deepEqual(validateBackupDocument(result), result)
+})
+
+test('rejeita identificadores protegidos de modelos personalizados inclusive em schemas legados', () => {
+  for (const id of ['saturday', 'sunday', 'free-text', '__proto__', 'constructor', 'prototype']) {
+    for (const schemaVersion of [4, 5]) {
+      const backup = makeBackup(); backup.customTemplates[0].id = id
+      expectValidationError({ ...backup, schemaVersion }, 'INVALID_FIELD')
+    }
+  }
+})
+
+test('valida definição moderna de modelo personalizado e rejeita metadados ou campos incompatíveis', () => {
+  const backup = makeBackup(); const original = backup.customTemplates[0]
+  const definition = { id: original.id, name: original.name, description: original.description, blocks: [{ id: 'campo', title: 'Campo', kind: 'text', required: true, fields: [{ id: 'value', label: 'Conteúdo', required: false }] }] }
+  const model = { ...original, definition }
+  assert.deepEqual(validateBackupDocument({ ...backup, customTemplates: [model] }).customTemplates, [model])
+  for (const bad of [{ ...definition, name: 'Divergente' }, { ...definition, blocks: [] }, { ...definition, blocks: [{ ...definition.blocks[0], fields: [{ id: 'invalid', label: 'Inválido', required: false }] }] }]) {
+    expectValidationError({ ...backup, customTemplates: [{ ...model, definition: bad }] }, 'INVALID_FIELD')
+  }
+})
+
+test('preserva definição legada incompleta sem inventar metadados e rejeita estruturas desconhecidas', () => {
+  const backup = makeBackup()
+  const result = validateBackupDocument(backup)
+  assert.deepEqual(result.customTemplates[0].definition, { blocks: [] })
+  assert.deepEqual(validateBackupDocument(result), result)
+  expectValidationError({ ...backup, customTemplates: [{ ...backup.customTemplates[0], definition: { arbitrary: true } }] }, 'INVALID_FIELD')
+})
+
+test('rejeita documento inteiro quando último rascunho é inválido e não transporta identidade de sessão', () => {
+  const draft = makeDraft()
+  const result = validateBackupDocument({ ...makeBackup(), drafts: [{ ...draft, scheduleId: 'origem', historical: true, sessionId: 'temporaria' }] })
+  assert.deepEqual(result.drafts, [draft])
+  expectValidationError({ ...makeBackup(), drafts: [draft, makeDraft({ id: 'ultimo', date: 'inválida' })] }, 'INVALID_DATE')
 })
