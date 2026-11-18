@@ -2333,3 +2333,24 @@
   .history-filter-row .history-filter { flex: 1 1 10rem; min-width: min(100%, 10rem); }
   .history-filter-row .subtle-count { flex-basis: 100%; }
 }
+
+/* Diálogos de operações do histórico e da lixeira */
+.operation-dialog { width: min(calc(100% - 2rem), 34rem); max-width: 34rem; }
+.operation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .75rem; }
+.operation-actions .button { width: auto; max-width: 100%; min-width: 0; white-space: normal; }
+.operation-dialog .operation-actions { justify-content: flex-end; }
+.operation-warning { color: #a12020; font-weight: 600; }
+.button.operation-danger { color: #fff; background: #a12020; border-color: #a12020; }
+.button.operation-danger:hover:not(:disabled) { background: #801818; border-color: #801818; }
+.button.operation-danger:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 480px) {
+  .operation-dialog .operation-actions .button { flex: 1 1 100%; }
+}
+
+/* Seleção explícita de itens da lixeira (022-rev3). */
+.trash-selection { min-width: 0; border: 1px solid #dce5f4; border-radius: 10px; padding: 1rem; display: grid; gap: .65rem; }
+.trash-selection legend { font-weight: 600; padding: 0 .3rem; }
+.trash-selection label, .trash-item-check { display: flex; align-items: center; gap: .55rem; overflow-wrap: anywhere; }
+.trash-selection input, .trash-item-check input { width: auto; flex-shrink: 0; }
+.trash-item-check { margin: .55rem 0; }
+.operation-dialog p { overflow-wrap: anywhere; }

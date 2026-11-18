@@ -836,14 +836,102 @@ export async function getScheduleVersions(
 }
 
 
+function nextScheduleActivity(schedule: ScheduleRecord, proposed: string): string {
+  const updated = Date.parse(schedule.updatedAt)
+  const created = Date.parse(schedule.createdAt)
+  const candidate = Date.parse(proposed)
+  if (![updated, created, candidate].every(Number.isFinite)) throw new StorageError('Data de atualização inválida. Os dados foram preservados.', 'TRANSACTION_FAILED')
+  return new Date(Math.max(updated + 1, created, candidate)).toISOString()
+}
+
+export interface TrashRecord {
+  schedule: ScheduleRecord
+  versions: ScheduleVersionRecord[]
+}
+
+export interface TrashContents {
+  deletedSchedules: TrashRecord[]
+  deletedVersions: TrashRecord[]
+}
+
+// Uma leitura consistente das duas coleções, sem modificar os dados.
+export async function getTrashContents(): Promise<TrashContents> {
+  const db = await openAppDatabase()
+  const tx = db.transaction([STORES.schedules, STORES.versions], 'readonly')
+  const completion = transactionResult(tx)
+  const [schedules, versions] = await Promise.all([
+    requestResult<ScheduleRecord[]>(tx.objectStore(STORES.schedules).getAll()),
+    requestResult<ScheduleVersionRecord[]>(tx.objectStore(STORES.versions).getAll()),
+    completion,
+  ])
+  const groups = new Map<string, ScheduleVersionRecord[]>()
+  for (const version of versions) {
+    const group = groups.get(version.scheduleId) ?? []
+    group.push(version)
+    groups.set(version.scheduleId, group)
+  }
+  const records = schedules.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)).map(schedule => ({
+    schedule, versions: (groups.get(schedule.id) ?? []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  }))
+  return {
+    deletedSchedules: records.filter(item => item.schedule.deletedAt != null),
+    deletedVersions: records.filter(item => item.schedule.deletedAt == null)
+      .map(item => ({ ...item, versions: item.versions.filter(version => version.deletedAt != null) }))
+      .filter(item => item.versions.length > 0),
+  }
+}
+
+export interface TrashPurgeTarget {
+  scheduleId: string
+  deletedAt: string | null
+  updatedAt: string
+  versions: { id: string; deletedAt: string | null }[]
+}
+
+export function trashPurgeTarget({ schedule, versions }: TrashRecord): TrashPurgeTarget {
+  return {
+    scheduleId: schedule.id, deletedAt: schedule.deletedAt ?? null, updatedAt: schedule.updatedAt,
+    versions: versions.map(version => ({ id: version.id, deletedAt: version.deletedAt ?? null })).sort((a, b) => a.id.localeCompare(b.id)),
+  }
+}
+
+export interface HomeActivity {
+  total: number
+  recent: { schedule: ScheduleRecord; latestVersion: ScheduleVersionRecord | null }[]
+}
+
+// Leitura da Home limitada às versões dos três cronogramas mais recentes.
+export async function getHomeActivity(): Promise<HomeActivity> {
+  const db = await openAppDatabase()
+  const tx = db.transaction([STORES.schedules, STORES.versions], 'readonly')
+  const completion = transactionResult(tx)
+  let result: HomeActivity = { total: 0, recent: [] }
+  const request = tx.objectStore(STORES.schedules).getAll()
+  request.onsuccess = () => {
+    const schedules = (request.result as ScheduleRecord[]).filter(item => item.deletedAt == null)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
+    result = { total: schedules.length, recent: schedules.slice(0, 3).map(schedule => ({ schedule, latestVersion: null })) }
+    for (const item of result.recent) {
+      const versions = tx.objectStore(STORES.versions).index('scheduleId').getAll(item.schedule.id)
+      versions.onsuccess = () => {
+        item.latestVersion = (versions.result as ScheduleVersionRecord[]).filter(version => version.deletedAt == null)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+      }
+    }
+  }
+  await completion
+  return result
+}
+
 export async function markVersionDeleted(
   versionId: string,
   deletedAt: string,
 ): Promise<void> {
   const database = await openAppDatabase()
-  const transaction = database.transaction(STORES.versions, 'readwrite')
+  const transaction = database.transaction([STORES.schedules, STORES.versions], 'readwrite')
   const completion = transactionResult(transaction)
   const store = transaction.objectStore(STORES.versions)
+  const schedules = transaction.objectStore(STORES.schedules)
   const request = store.get(versionId)
 
   let guardError: StorageError | null = null
@@ -869,7 +957,23 @@ export async function markVersionDeleted(
       return
     }
 
-    store.put({ ...version, deletedAt })
+    const parent = schedules.get(version.scheduleId)
+    parent.onsuccess = () => {
+      const schedule = parent.result as ScheduleRecord | undefined
+      if (!schedule || schedule.deletedAt != null) {
+        guardError = new StorageError('O cronograma de origem não está ativo.', 'SCHEDULE_DELETED')
+        transaction.abort()
+        return
+      }
+      try {
+        const updatedAt = nextScheduleActivity(schedule, deletedAt)
+        store.put({ ...version, deletedAt })
+        schedules.put({ ...schedule, updatedAt })
+      } catch (error) {
+        guardError = new StorageError(error instanceof Error ? error.message : 'Não foi possível mover a versão.', 'TRANSACTION_FAILED')
+        transaction.abort()
+      }
+    }
   }
 
   request.onerror = () => {
@@ -980,7 +1084,9 @@ export async function restoreScheduleVersion(
           return
         }
 
+        const updatedAt = nextScheduleActivity(schedule, new Date().toISOString())
         versions.put({ ...version, deletedAt: null })
+        schedules.put({ ...schedule, updatedAt })
       }
 
       versionCountRequest.onerror = () => {
@@ -1244,7 +1350,7 @@ export async function restoreSchedule(id: string): Promise<void> {
     store.put({
       ...existingSchedule,
       deletedAt: null,
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextScheduleActivity(existingSchedule, new Date().toISOString()),
     } satisfies ScheduleRecord)
   }
 
@@ -1314,10 +1420,15 @@ export async function markScheduleDeleted(
       return
     }
 
+    if (schedule.deletedAt != null) {
+      guardError = new StorageError('Este cronograma já está na lixeira.', 'SCHEDULE_DELETED')
+      transaction.abort()
+      return
+    }
     store.put({
       ...schedule,
       deletedAt,
-      updatedAt: deletedAt,
+      updatedAt: nextScheduleActivity(schedule, deletedAt),
     } satisfies ScheduleRecord)
   }
 
@@ -1339,92 +1450,107 @@ export async function markScheduleDeleted(
     throw error
   }
 }
-// Exclui permanentemente um cronograma e todas as suas versões na mesma transação.
-export async function deleteScheduleAndVersions(
-  scheduleId: string,
-): Promise<void> {
-  const database = await openAppDatabase()
-  const transaction = database.transaction(
-    [STORES.schedules, STORES.versions],
-    'readwrite',
-  )
-  const completion = transactionResult(transaction)
-  const schedules = transaction.objectStore(STORES.schedules)
-  const versions = transaction.objectStore(STORES.versions)
+export type TrashPurgeMode = 'schedules' | 'versions' | 'all' | 'selected'
 
-  let guardError: StorageError | null = null
+export interface TrashSelection {
+  mode: TrashPurgeMode
+  schedules: TrashPurgeTarget[]
+  versions: TrashPurgeTarget[]
+}
 
-  const abortWithError = (error: StorageError) => {
-    guardError = error
+export interface TrashPurgeResult { schedules: number; versions: number }
+
+// Os alvos são instantâneos da confirmação. Nos modos coletivos, o conjunto
+// da categoria deve continuar completo; na seleção manual, só os alvos escolhidos.
+export async function purgeTrashSelection(selection: TrashSelection): Promise<TrashPurgeResult> {
+  const request = structuredClone(selection)
+  const db = await openAppDatabase()
+  const tx = db.transaction([STORES.schedules, STORES.versions], 'readwrite')
+  const completion = transactionResult(tx)
+  const schedules = tx.objectStore(STORES.schedules)
+  const versions = tx.objectStore(STORES.versions)
+  let guardError: unknown
+  let result: TrashPurgeResult = { schedules: 0, versions: 0 }
+  const abort = (error: unknown) => { guardError = error; try { tx.abort() } catch { /* transação encerrada */ } }
+  const stale = () => new StorageError('A lixeira mudou desde a confirmação. Cancele, atualize e confira os itens antes de excluir.', 'SOURCE_UNAVAILABLE')
+  const scheduleRead = schedules.getAll()
+  const versionRead = versions.getAll()
+  let parents: ScheduleRecord[] | undefined
+  let children: ScheduleVersionRecord[] | undefined
+  function apply() {
+    if (!parents || !children) return
     try {
-      transaction.abort()
-    } catch {
-      // A transação pode já ter sido encerrada.
-    }
+      if (!['schedules', 'versions', 'all', 'selected'].includes(request.mode)) throw stale()
+      if (request.mode === 'schedules' && request.versions.length || request.mode === 'versions' && request.schedules.length) throw stale()
+      const byParent = new Map<string, ScheduleVersionRecord[]>()
+      for (const version of children) {
+        const group = byParent.get(version.scheduleId) ?? []
+        group.push(version)
+        byParent.set(version.scheduleId, group)
+      }
+      const parentMap = new Map(parents.map(parent => [parent.id, parent]))
+      const scheduleIds = new Set<string>()
+      const versionIds = new Set<string>()
+      const versionParents = new Set<string>()
+      const scheduleTargets: TrashRecord[] = []
+      const versionTargets: TrashRecord[] = []
+      function validate(target: TrashPurgeTarget, whole: boolean) {
+        const parent = parentMap.get(target.scheduleId)
+        if (!parent || (parent.deletedAt != null) !== whole || (parent.deletedAt ?? null) !== target.deletedAt || parent.updatedAt !== target.updatedAt) throw stale()
+        const all = byParent.get(parent.id) ?? []
+        const eligible = whole ? all : all.filter(version => version.deletedAt != null)
+        const ids = new Set(target.versions.map(version => version.id))
+        if (ids.size !== target.versions.length || (whole && ids.size !== eligible.length) || (!whole && ids.size === 0)) throw stale()
+        const selected = eligible.filter(version => ids.has(version.id))
+        if (selected.length !== ids.size || selected.some(version => !target.versions.some(prior => prior.id === version.id && prior.deletedAt === (version.deletedAt ?? null)))) throw stale()
+        for (const version of selected) {
+          if (versionIds.has(version.id)) throw stale()
+          versionIds.add(version.id)
+        }
+        return { schedule: parent, versions: selected }
+      }
+      for (const target of request.schedules) {
+        if (scheduleIds.has(target.scheduleId)) throw stale()
+        scheduleIds.add(target.scheduleId)
+        scheduleTargets.push(validate(target, true))
+      }
+      for (const target of request.versions) {
+        if (scheduleIds.has(target.scheduleId) || versionParents.has(target.scheduleId)) throw stale()
+        versionParents.add(target.scheduleId)
+        versionTargets.push(validate(target, false))
+      }
+      if (request.mode === 'schedules' || request.mode === 'all') {
+        if (parents.some(parent => parent.deletedAt != null && !scheduleIds.has(parent.id))) throw stale()
+      }
+      if (request.mode === 'versions' || request.mode === 'all') {
+        if (children.some(version => parentMap.get(version.scheduleId)?.deletedAt == null && parentMap.has(version.scheduleId) && version.deletedAt != null && !versionIds.has(version.id))) throw stale()
+      }
+      // Nenhuma gravação antes de validar integralmente todos os alvos.
+      for (const record of scheduleTargets) {
+        for (const version of record.versions) versions.delete(version.id)
+        schedules.delete(record.schedule.id)
+      }
+      for (const record of versionTargets) {
+        for (const version of record.versions) versions.delete(version.id)
+        schedules.put({ ...record.schedule, updatedAt: nextScheduleActivity(record.schedule, new Date().toISOString()) })
+      }
+      result = { schedules: scheduleTargets.length, versions: versionIds.size }
+    } catch (error) { abort(error) }
   }
+  scheduleRead.onsuccess = () => { parents = scheduleRead.result as ScheduleRecord[]; apply() }
+  versionRead.onsuccess = () => { children = versionRead.result as ScheduleVersionRecord[]; apply() }
+  try { await completion } catch (error) { throw guardError ?? error }
+  return result
+}
 
-  const scheduleRequest = schedules.get(scheduleId)
+export async function deleteScheduleAndVersions(scheduleId: string, expected?: TrashPurgeTarget): Promise<void> {
+  // Compatibilidade com o caminho anterior sem instantâneo explícito.
+  const target = expected ?? (await getTrashContents()).deletedSchedules.filter(item => item.schedule.id === scheduleId).map(trashPurgeTarget)[0]
+  if (!target) throw new StorageError('O cronograma precisa estar na lixeira para ser excluído permanentemente.', 'TRANSACTION_FAILED')
+  if (target.scheduleId !== scheduleId) throw new StorageError('O cronograma não corresponde à confirmação.', 'SOURCE_UNAVAILABLE')
+  await purgeTrashSelection({ mode: 'selected', schedules: [target], versions: [] })
+}
 
-  scheduleRequest.onsuccess = () => {
-    if (!scheduleRequest.result) {
-      abortWithError(
-        new StorageError(
-          'O cronograma informado não existe.',
-          'TRANSACTION_FAILED',
-        ),
-      )
-      return
-    }
-
-    const schedule = scheduleRequest.result
-
-    if (schedule.deletedAt === null || schedule.deletedAt === undefined) {
-      abortWithError(
-        new StorageError(
-          'O cronograma precisa estar na lixeira para ser excluído permanentemente.',
-          'TRANSACTION_FAILED',
-        ),
-      )
-      return
-    }
-
-    schedules.delete(scheduleId)
-
-    const cursorRequest = versions
-      .index('scheduleId')
-      .openCursor(IDBKeyRange.only(scheduleId))
-
-    cursorRequest.onsuccess = () => {
-      const cursor = cursorRequest.result
-      if (!cursor) return
-
-      cursor.delete()
-      cursor.continue()
-    }
-
-    cursorRequest.onerror = () => {
-      abortWithError(
-        new StorageError(
-          'Não foi possível excluir todas as versões do cronograma.',
-          'TRANSACTION_FAILED',
-        ),
-      )
-    }
-  }
-
-  scheduleRequest.onerror = () => {
-    abortWithError(
-      new StorageError(
-        'Não foi possível consultar o cronograma.',
-        'TRANSACTION_FAILED',
-      ),
-    )
-  }
-
-  try {
-    await completion
-  } catch (error) {
-    if (guardError) throw guardError
-    throw error
-  }
+export async function emptyDeletedSchedules(expected: TrashPurgeTarget[]): Promise<TrashPurgeResult> {
+  return purgeTrashSelection({ mode: 'schedules', schedules: expected, versions: [] })
 }

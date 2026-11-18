@@ -12,6 +12,7 @@ import {
   verifyActiveHistorySource,
 } from './storage/database.ts'
 import { resolveTemplateSnapshot } from './templates/templateSnapshot.ts'
+import { OperationDialog, type OperationRequest } from './OperationDialog.tsx'
 
 import { filterHistory, historyDateLabel as formatDate, historyTemplateLabel as getTemplateLabel, historyTypeOptions, type ScheduleListItem } from './storage/historyList.ts'
 
@@ -178,6 +179,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   const [typeFilter, setTypeFilter] = useState('')
   const [duplicateTarget, setDuplicateTarget] = useState<DuplicateTarget | null>(null)
   const [duplicateFeedback, setDuplicateFeedback] = useState('')
+  const [operation, setOperation] = useState<OperationRequest | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   const [selectedSchedule, setSelectedSchedule] =
@@ -190,13 +192,11 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   } | null>(null)
   const [selectedVersionId, setSelectedVersionId] = useState('')
   const [historyReloadKey, setHistoryReloadKey] = useState(0)
+  function requestDeleteSchedule(schedule: ScheduleRecord) {
+    setOperation({ title: 'Mover cronograma para a lixeira?', description: `O cronograma "${schedule.name}" e suas versões serão preservados para restauração.`,
+      confirmLabel: 'Mover para a lixeira', onConfirm: () => handleDeleteSchedule(schedule) })
+  }
   const handleDeleteSchedule = async (schedule: ScheduleRecord) => {
-    const confirmed = window.confirm(
-      `Mover o cronograma "${schedule.name}" para a lixeira? Suas versões serão preservadas e poderão ser restauradas.`,
-    )
-
-    if (!confirmed) return
-
     setDeletingScheduleId(schedule.id)
 
     try {
@@ -209,11 +209,6 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
         current?.scheduleId === schedule.id ? null : current,
       )
       setReloadKey((current) => current + 1)
-    } catch (error) {
-      console.error('Erro ao excluir cronograma:', error)
-      window.alert(
-        'Não foi possível excluir o cronograma e suas versões. Tente novamente.',
-      )
     } finally {
       setDeletingScheduleId('')
     }
@@ -237,14 +232,11 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
     }
   }
 
+  function requestDeleteVersion(version: ScheduleVersionRecord) {
+    setOperation({ title: 'Mover versão para a lixeira?', description: `Esta versão de "${selectedSchedule?.name ?? 'cronograma'}" poderá ser restaurada. As demais versões permanecem intactas.`,
+      confirmLabel: 'Mover versão', onConfirm: () => handleDeleteVersion(version) })
+  }
   async function handleDeleteVersion(version: ScheduleVersionRecord) {
-
-    const confirmed = window.confirm(
-      `Mover esta versão de "${selectedSchedule?.name ?? 'cronograma'}" para a Lixeira?`,
-    )
-
-    if (!confirmed) return
-
     setDeletingVersionId(version.id)
 
     try {
@@ -252,11 +244,6 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
       setSelectedVersionId('')
       setHistoryReloadKey((current) => current + 1)
       setReloadKey((current) => current + 1)
-    } catch (error) {
-      console.error('Erro ao mover versão para a Lixeira:', error)
-      window.alert(
-        'Não foi possível mover a versão para a Lixeira. Tente novamente.',
-      )
     } finally {
       setDeletingVersionId('')
     }
@@ -381,6 +368,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
       setReloadKey(value => value + 1)
     }} />
 
+  const operationDialog = operation && <OperationDialog request={operation} onClose={() => setOperation(null)} />
   const selectedVersion =
     versions.find((version) => version.id === selectedVersionId) ?? null
 
@@ -388,6 +376,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
     return (
       <div className="page-stack">
         {duplicateDialog}
+        {operationDialog}
         <div className="history-detail-toolbar">
           <button type="button" className="button history-back-button" onClick={() => setSelectedSchedule(null)}>
             ← Voltar para Meus cronogramas
@@ -398,7 +387,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
         <section className="history-header">
           <span className="history-eyebrow">DETALHES DO CRONOGRAMA</span>
           <h2>{selectedSchedule.name || 'Cronograma sem nome'}</h2>
-          <p>{formatTimestamp(selectedSchedule.updatedAt)}</p>
+          <p>{formatTimestamp(items.find(item => item.schedule.id === selectedSchedule.id)?.schedule.updatedAt ?? selectedSchedule.updatedAt)}</p>
           <div className="history-summary">
             <span>{versions.length} versões registradas</span>
             <span>Armazenamento local</span>
@@ -493,7 +482,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
                       <button
                         className="button history-open-button"
                         disabled={deletingVersionId === selectedVersion.id}
-                        onClick={() => void handleDeleteVersion(selectedVersion)}
+                        onClick={() => requestDeleteVersion(selectedVersion)}
                       >
                         {deletingVersionId === selectedVersion.id
                           ? 'Movendo...'
@@ -569,6 +558,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
   return (
     <div className="page-stack">
       {duplicateDialog}
+      {operationDialog}
       {duplicateFeedback && <p className="schedule-feedback" role="status">{duplicateFeedback}</p>}
       <p className="history-panel-description">Ordenado pela data da programação, da mais recente para a mais antiga, usando a última versão ativa de cada cronograma.</p>
       <div className="filter-row history-filter-row">
@@ -677,7 +667,7 @@ export function SchedulesPage({ onCreate, onEditVersion }: SchedulesPageProps) {
                   onClick={() => openDuplicate({ schedule, version: latestVersion, activeVersionIds })}>Duplicar cronograma…</button>}
                 <button
                   className="button history-delete-button"
-                  onClick={() => void handleDeleteSchedule(schedule)}
+                  onClick={() => requestDeleteSchedule(schedule)}
                   disabled={deletingScheduleId === schedule.id}
                 >
                   {deletingScheduleId === schedule.id

@@ -12,7 +12,7 @@ import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMe
 import { prepareHistoricalDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
 import { TrashPage } from './TrashPage.tsx'
-import { getSchedules, getScheduleVersions, getCustomTemplates } from './storage/database.ts'
+import { getHomeActivity, getCustomTemplates } from './storage/database.ts'
 import type { ScheduleVersionRecord } from './backup/backupSchema.ts'
 
 type Page = 'home' | 'create' | 'templates' | 'schedules' | 'trash' | 'settings'
@@ -293,7 +293,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
           <div className="page-heading">
             <div>
               <div className="eyebrow">ESPAÇO DE TRABALHO</div>
-              <h1>{currentPage.title}</h1>
+              <h1 tabIndex={-1}>{currentPage.title}</h1>
               <p>{currentPage.subtitle}</p>
             </div>
             {page !== 'create' && (
@@ -364,6 +364,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
 }
 
 type HomeRecentItem = {
+  id: string
   name: string
   date: string | null
   updatedAt: string
@@ -385,41 +386,34 @@ function HomePage({
 
   useEffect(() => {
     let active = true
+    let revision = 0
 
     async function loadHomeData() {
+      const current = ++revision
       try {
-        const schedules = await getSchedules()
-
-        const items = await Promise.all(
-          schedules.map(async (schedule) => {
-            const versions = await getScheduleVersions(schedule.id)
-            const latest = versions[0] ?? null
-
-            return {
-              name: schedule.name,
-              date: latest?.date ?? null,
-              updatedAt: schedule.updatedAt,
-            } satisfies HomeRecentItem
-          }),
-        )
-
-        if (!active) return
-
-        setTotal(schedules.length)
-        setRecent(items.slice(0, 3))
+        const result = await getHomeActivity()
+        if (!active || current !== revision) return
+        setTotal(result.total)
+        setRecent(result.recent.map(({ schedule, latestVersion }) => ({
+          id: schedule.id, name: schedule.name, date: latestVersion?.date ?? null, updatedAt: schedule.updatedAt,
+        })))
         setLoadError(false)
       } catch {
-        if (!active) return
+        if (!active || current !== revision) return
         setLoadError(true)
       } finally {
-        if (active) setLoading(false)
+        if (active && current === revision) setLoading(false)
       }
     }
 
+    const refresh = () => { if (document.visibilityState === 'visible') void loadHomeData() }
     void loadHomeData()
-
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
     return () => {
       active = false
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
 
@@ -590,7 +584,7 @@ function HomePage({
             {recent.map((item) => (
               <button
                 className="action-card"
-                key={`${item.name}-${item.updatedAt}`}
+                key={item.id}
                 onClick={onSchedules}
               >
                 <span className="action-card-icon action-icon-neutral">

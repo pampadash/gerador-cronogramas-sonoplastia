@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.21, aprovada na 017; etapa 03 validada no escopo previsto, implementação do produto em andamento.
+- **Especificação funcional base:** v1.22, autorizada na 023; etapa 03 consolidada, 04.01–04.08 validadas no escopo previsto, implementação em andamento.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
@@ -33,7 +33,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 | DEC-013 | Cada cronograma tem ID estável e cada versão tem ID próprio. | Histórico e restauração preservam identidade dos registros. |
 | DEC-014 | Duplicação cria registro independente com sufixo inicial `(Cópia)`. | O original não é alterado. |
 | DEC-015 | A lixeira não elimina itens automaticamente por tempo. | Os itens permanecem até esvaziamento manual. |
-| DEC-016 | A exclusão de versões segue as regras gerais do histórico e da lixeira. | Exclusão definitiva exige excluir o cronograma completo e confirmar o esvaziamento da lixeira. A restrição especial anterior foi revogada pela DEC-043. |
+| DEC-016 | A exclusão de versões segue as regras gerais do histórico e da lixeira. | Revisada pela DEC-046: exclusão definitiva de cronograma completo ou versão individual já na lixeira, mediante confirmação explícita. Sem restrição por finalização (DEC-043). |
 | DEC-017 | Backups terão formato JSON comum. | Importação precisa validar estrutura e resolver conflitos antes de aplicar alterações. |
 | DEC-018 | A importação não poderá sobrescrever dados automaticamente. | O usuário revisa diferenças e confirma antes de aplicar. |
 | DEC-019 | Haverá opção de backup protegido por senha se a criptografia puder ser implementada e validada adequadamente. | Não anunciar segurança criptográfica sem validação técnica. |
@@ -179,12 +179,20 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Esclarecimento (DEC-042):** alternar visual/texto livre mantém a sessão; iniciar novo cronograma cria identidade independente mesmo na mesma data. MAN-19-C parcial inicialmente por alternância, não falha de identidade comprovada. Rev2 corrige E13 (largura dos controles) e E14 (clareza e nova criação após autosave), sem mudança do banco ou hook e sem alterar registros anteriores.
 - **Evidência:** 175/175 testes, build e lint nas duas execuções; MAN-19-A a I aprovados após rev2, sem observações. Sem mudança de v1.21, IndexedDB v6/schema 4 ou dependências. E07/E08/E13 corrigidas e E14 resolvida no escopo. E09/E10/E11/E12, responsividade ampla e demais etapas seguem pendentes. Não autoriza deploy.
 
+## DEC-046 — Exclusão definitiva individual e esvaziamento seletivo (revisa DEC-016)
+
+- **Data:** 2026-11-17; opção A inicialmente aprovada na 022, ampliação solicitada após MAN-20-A a I e autorizada na 022-rev3. Consolidação 023 autoriza v1.22.
+- **Decisão:** somente cronogramas ou versões que já estejam na lixeira podem ser eliminados definitivamente. Um cronograma excluído leva todas as suas versões, incluindo as excluídas individualmente; uma versão individual de cronograma ativo pode ser eliminada sem excluir o pai ou outras versões. Última versão purgada não elimina automaticamente o pai, que continua contando como cronograma ativo. Sem exclusão automática por tempo (DEC-015/023); sem estado de finalização (DEC-043).
+- **Modalidades:** todos os cronogramas excluídos; todas as versões excluídas individualmente de cronogramas ativos; toda a lixeira; seleção manual mista. Seleção manual inicial vazia e limpa após atualização ou conclusão. Exclusão individual também disponível; confirmação explícita com quantidade, aviso irreversível e cancelamento. Não contar duas vezes versões dos cronogramas completos.
+- **Integridade:** revalidar os alvos, estados e revisão do pai na mesma transação de cronogramas/versões, exigir conjunto completo nos modos coletivos, rejeitar alvos duplicados/sobrepostos/obsoletos; falha reverte toda a operação. Preservar rascunhos editáveis sem associação presumida e bloquear gravações derivadas de origens purgadas. Atualizar atividade do pai após operação individual de versão. Limites 10/10 preservados.
+- **Evidência:** 022-rev2 187 testes, build/lint e MAN-20-A a I; rev3 197 testes, build/lint e J a M aprovados, sem observações pendentes. E09/E10/E11 corrigidas no escopo; E12 parcial. IndexedDB v6/schema 4, dependências e criptografia inalterados. Diálogos fora de histórico/lixeira, recuperação de sessões anteriores e regressões amplas pendentes. Sem autorização de deploy.
+
 ## Pendências abertas
 
-1. Complementar a validação dos limites de 10 cronogramas e 10 versões (MAN-17-F aprovado), incluindo avisos, lixeira e restauração nos demais fluxos.
-2. Validar na interface a Home: contador de cronogramas ativos e até três cronogramas distintos na atividade recente; confirmar a atualização após criar, editar, salvar nova versão ou excluir cronogramas.
-3. Complementar a validação da edição histórica DEC-039 (cenários básicos e seleção inicial de modelo aprovados em 2026-11-13): limites, mudança de data, casos adicionais de troca de modelo e conflitos; testar exclusão recuperável, restauração e exclusão definitiva de versões pelas regras gerais, sem distinção por finalização.
-4. Validar os diálogos personalizados acessíveis e a resolução explícita de conflitos, sem sobrescrita silenciosa.
+1. Revalidar limites 10/10 em regressões integradas; MAN-17-F e MAN-20-F aprovados no escopo, avisos externos ao histórico/lixeira ainda sujeitos a revisão.
+2. Revalidar Home em regressões integradas; MAN-20-H aprovou contador, atividade recente, exclusão, restauração e foco.
+3. Regressões integradas da edição histórica DEC-039 e lixeira DEC-046; MAN-18/19/20 aprovados no escopo. Diagnosticar recuperação de sessões anteriores (E12).
+4. Revisar diálogos externos ao histórico/lixeira e resolução explícita de conflitos; MAN-20-G/M aprovados no escopo, acessibilidade ampla pendente.
 5. Diagnosticar e corrigir os caracteres corrompidos com teste de regressão.
 6. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e benchmark antes de liberar o backup criptografado.
 7. Validar PWA/offline, acessibilidade, responsividade e compatibilidade em navegadores.

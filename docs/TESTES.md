@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-- **Especificação funcional:** versão 1.20, aprovada.
+- **Especificação funcional:** versão 1.22, aprovada na 023.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 175 testes definidos nas oito suítes configuradas. Na solicitação 020 e na rev2, 175 aprovados e 0 falhas; build e lint aprovados. MAN-19-A a I aprovados pelo usuário após revalidação B/C/I, sem observações pendentes. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 197 testes definidos nas oito suítes configuradas. Na 022-rev3, 197 aprovados e 0 falhas; build e lint aprovados. MAN-20-A a M aprovados pelo usuário (A–I na rev2, J–M na rev3), sem observações pendentes. Isso não valida, por si só, todos os fluxos integrados.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -14,7 +14,7 @@
 - **Modelos personalizados e integração:** cinco cenários MAN-15-O a MAN-15-S (28 verificações previstas) aprovados em 2026-11-14 (012/rev2).
 - **Migração v5/v6, conversão e revisão:** seis cenários MAN-16-T a MAN-16-Y (37 verificações previstas) aprovados em 2026-11-14 (014/rev2), em ambiente isolado com dados fictícios.
 - **Regressões finais do editor:** MAN-17-A a H, oito cenários aprovados em 2026-11-14 (016-B), dados fictícios e ambiente isolado.
-- **Limitação geral:** os testes unitários existentes não comprovam a conclusão integral da especificação v1.21, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
+- **Limitação geral:** os testes unitários existentes não comprovam a conclusão integral da especificação v1.22, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
 
 ## Estados permitidos
 
@@ -40,8 +40,8 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Aprovado nos cenários MAN-16-V/W/X e MAN-17-D |
 | T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Aprovado nos cenários MAN-15 e MAN-17-C/H |
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08/12/17/18; recuperação de sessões pendente) |
-| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08/12/17/18/19; regressões gerais e lixeira pendentes) |
-| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Parcial (MAN-19; lixeira e diálogos pendentes) |
+| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08/12/17/18/19/20; regressões integradas pendentes) |
+| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Aprovado nos cenários MAN-19/20; regressões integradas pendentes |
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
 | T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
@@ -60,10 +60,10 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | `tests/formatter/whatsappFormatter.test.ts` | 29 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
 | `tests/templates/officialTemplates.test.ts` | 18 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 58 | Persistência, lixeira, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação atômica, pesquisa, filtros e ordenação. |
+| `tests/storage/database.test.ts` | 80 | Persistência, lixeira seletiva, atomicidade, concorrência, atividade recente, limites, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação, pesquisa, filtros e ordenação. |
 | `tests/conversion/textConversion.test.ts` | 12 | Reconhecimento, ambiguidades, listas, conflitos, texto literal e saídas oficiais. |
 | `tests/validation/scheduleReview.test.ts` | 4 | Obrigatoriedade, omissões, limites e URLs; avisos e bloqueios. |
-| **Total definido** | **175** | Oito arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **197** | Oito arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -212,7 +212,7 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 - Uma versão individual pode ser enviada à lixeira e restaurada.
 - A lixeira do cronograma oferece restauração do cronograma completo e exclusão permanente.
 - Ao excluir permanentemente um cronograma da lixeira, suas versões associadas também são removidas, inclusive as que haviam sido enviadas individualmente à lixeira.
-- Não existe exclusão permanente individual de versão; a exclusão definitiva ocorre pela remoção do cronograma completo.
+- Naquela data, não existia exclusão permanente individual de versão; a 022-rev3 implementou essa operação, autorizada pela DEC-046 e validada em MAN-20-J a M.
 - A edição de uma versão histórica não está disponível na interface e permanece pendente.
 
 À data da observação de 2026-11-02, a aprovação de MAN-01 a MAN-04, MAN-07 e MAN-09 não implicava aprovação dos cenários de limites, edição histórica, diálogos, conflitos ou codificação. Os cenários ainda não testados permanecem pendentes. A edição histórica foi posteriormente validada nos cenários de 2026-11-13 abaixo.
@@ -489,3 +489,40 @@ Ambiente planejado: Edge isolado, `127.0.0.1:5193`, dados fictícios. Resultado 
 | I | Novo cronograma independente, alternância e preservação | Não previsto inicialmente | Aprovado rev2 |
 
 E13: `.button-outline` de largura integral comprimia a pesquisa; rev2 organiza controles e limita largura local. E14: usuário confirmou que alternou para texto livre no mesmo editor, não que iniciou outra sessão; a identidade compartilhada é intencional. Rev2 esclarece a diferença, oferece nova criação após autosave e mantém conversão. Revalidação B/C/I aprovada sem observações. Total 9/9 cenários aprovados, sem inspeção independente da interface. 04.03–04.05 validadas no escopo; T-11/T-12/T-18 ainda parciais no conjunto. Lixeira, Home, diálogos restantes, recuperação de sessões, backup integrado, PWA, segurança, desempenho e compatibilidade ampla pendentes. 021 autorizada para dez arquivos; v1.21 mantida.
+
+## Validação manual e automatizada — lixeira, diálogos e Home (2026-11-17)
+
+**Solicitações 022/rev2/rev3 — 04.06–04.08 / DEC-046.** Base `bc1f068`; sete arquivos autorizados, seis existentes e um novo (`OperationDialog.tsx`). Evidências: saídas PowerShell/Windows e relato do usuário. 022 preflight 46 operações, backups `.backup-solicitacao022-20261117-224755-758`. Primeira execução: todos os arquivos gravados, `git diff --check` bloqueado por linha vazia no EOF; build TS2552 e dois testes ReferenceError por importação ausente de `saveEditableDraft`. 185/187 testes, lint aprovado. Rev2 corrigiu somente importação/EOF, backup `.backup-solicitacao022-rev2-20261117-225351-901`. Rev3 ampliou opção A após observação do usuário, quatro arquivos, 14 operações, backups `.backup-solicitacao022-rev3-20261117-231629-157`; nenhum ajuste do diálogo reutilizado. Sem mudança do banco v6/schema 4 ou dependências.
+
+| Verificação | 022 inicial | 022-rev2 | 022-rev3 |
+| --- | --- | --- | --- |
+| Build | 2 TS2552 | Vite 8.3.4, 33 módulos, 1,06 s | Vite 8.3.4, 33 módulos, 1,10 s |
+| `npm test` | 185/187; 11709,7477 ms | 187/187; 11713,6796 ms | 197/197; 16768,2042 ms |
+| `npm run lint` | Aprovado | Aprovado | Aprovado |
+| `git diff --check` | Linha vazia no EOF | Sem erros reportados, LF/CRLF | Sem erros reportados, LF/CRLF |
+| JS / gzip | Não gerado | 365,16 / 104,17 kB | 368,59 / 105,02 kB |
+| CSS / gzip | Não gerado | 32,15 / 7,39 kB | 32,57 / 7,48 kB |
+
+22 testes novos: 12 na 022 e dez na rev3. Cobrem opção A, preservação de rascunhos, mudança de alvos, restauração concorrente, rollback, limites, atividade monotônica, Home, exclusão definitiva individual, modos versões/tudo/manual, seleção mista e de versões do mesmo pai, duplicatas e sobreposição, última versão purgada e origem histórica indisponível. Suíte usa fake-indexeddb; não substitui teste real integrado do navegador. Rev3: zero falhas, cancelados ou ignorados. Diff rastreado acumulado seis arquivos +669/-213, além do novo componente.
+
+### MAN-20 — lixeira, diálogos e Home
+
+Ambiente planejado: Vite `127.0.0.1:5194`, Edge com perfis isolados e dados fictícios. Aprovação por relato do usuário; A–I na rev2, J–M na rev3. Sem inspeção independente da interface.
+
+| Cenário | Verificação planejada | Resultado |
+| --- | --- | --- |
+| MAN-20-A | Exclusão recuperável de cronograma, cancelamento e restauração | Aprovado |
+| MAN-20-B | Exclusão/restauração individual, preservação das demais versões | Aprovado |
+| MAN-20-C | Exclusão definitiva de um cronograma, outro preservado | Aprovado |
+| MAN-20-D | Opção A, esvaziamento de cronogramas completos e preservação de versões individuais | Aprovado |
+| MAN-20-E | Concorrência entre confirmação coletiva e restauração | Aprovado |
+| MAN-20-F | Limites 10/10, bloqueio e liberação de vaga | Aprovado |
+| MAN-20-G | Foco, teclado, Escape, cancelamento e controles estreitos | Aprovado |
+| MAN-20-H | Home, contador, três distintos, ordem e foco da janela | Aprovado |
+| MAN-20-I | Rascunho preservado, origem purgada bloqueada, exportação de emergência | Aprovado |
+| MAN-20-J | Exclusão definitiva individual e última versão sem apagar pai | Aprovado |
+| MAN-20-K | Quatro modalidades, contagem sem duplicidade | Aprovado |
+| MAN-20-L | Seleção mista, duas versões do mesmo pai, limpeza da seleção | Aprovado |
+| MAN-20-M | Confirmação obsoleta, operação inteira bloqueada, Escape e responsividade | Aprovado |
+
+Total: 13/13 cenários aprovados. Observação A–I: usuário solicitou ampliação para exclusão definitiva individual e quatro modos; não era falha da opção A inicialmente aprovada. Rev3 J–M sem observações. E09/E10/E11 corrigidas nos fluxos previstos; E12 parcial (recuperação de sessões anteriores). T-10/T-11/T-18 permanecem parciais no conjunto; acessibilidade/compatibilidade abrangentes e diálogos externos ao histórico/lixeira pendentes. 04.06–04.08 validadas no escopo. Consolidação 023 autorizada para 13 arquivos, v1.22. Sem validação de dados reais, segurança do backup, PWA, benchmark ou deploy.

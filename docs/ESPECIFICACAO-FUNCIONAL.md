@@ -1,11 +1,11 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.21
+- **Versão:** 1.22
 - **Estado:** requisitos funcionais aprovados; implementação em andamento, com pendências de integração e validação registradas neste documento.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
-- **Última consolidação:** 2026-11-14 (solicitação 017)
+- **Última consolidação:** 2026-11-17 (solicitação 023)
 - **Implementação:** parcial; verificar a seção de estado atual e as pendências antes de considerar o produto concluído.
-- **Testes:** 154 testes automatizados, build e lint aprovados em 2026-11-14 (016-B); oito cenários MAN-17 aprovados pelo usuário em ambiente isolado. Etapa 03 validada no escopo previsto; demais critérios têm estados próprios em `docs/TESTES.md`.
+- **Testes:** 197 testes automatizados, build e lint aprovados em 2026-11-17 (022-rev3); 13 cenários MAN-20 aprovados pelo usuário (A–I na rev2, J–M na rev3). Etapa 03 consolidada; 04.01–04.08 validadas no escopo previsto; demais critérios têm estados próprios em `docs/TESTES.md`.
 
 ## 1. Objetivo
 
@@ -262,14 +262,17 @@ O usuário pode voltar para editar antes de salvar. Campos vazios podem ser avis
 
 Histórico com ordenação cronológica pela data da programação, pesquisa por nome/data, filtro por tipo, visualização de versões, duplicação, criação de nova versão e exclusão com confirmação. Nomes e datas duplicados são permitidos.
 
-Duplicar cria registro independente com sufixo inicial `(Cópia)`, novo identificador e original intacto.
+Duplicar cria registro independente com sufixo inicial `(Cópia)`, novo identificador e original intacto. Conforme DEC-045, escolher somente a versão selecionada (padrão) ou todo o histórico ativo; não copiar rascunhos ou versões excluídas.
 
 Regras da lixeira:
 - Excluir cronograma move todo o conjunto de versões para a lixeira.
 - Permanecer na lixeira até esvaziamento manual; sem exclusão automática por tempo.
 - Qualquer versão pode ser movida individualmente para a lixeira, sem distinção de estado.
-- A exclusão definitiva exige excluir o cronograma completo e confirmar o esvaziamento da lixeira, conforme DEC-016.
-- Restaurar recupera conjunto completo de versões e identificadores.
+- A exclusão definitiva exige que o cronograma ou a versão individual já esteja na lixeira e confirmação explícita, conforme DEC-016 revisada pela DEC-046.
+- Excluir definitivamente um cronograma completo elimina todas as suas versões; excluir uma versão individual de cronograma ativo não elimina o cronograma nem outras versões. O pai continua ativo mesmo se não restar nenhuma versão.
+- Permitir quatro modalidades de esvaziamento: todos os cronogramas excluídos, todas as versões excluídas individualmente de cronogramas ativos, tudo da lixeira ou seleção manual de itens de ambas as categorias. Oferecer também exclusão definitiva de item individual.
+- A seleção manual começa vazia e é limpa após atualização da lixeira ou conclusão da operação. Exibir quantidades de cronogramas e versões sem duplicidade, aviso de irreversibilidade e cancelamento. Revalidar os alvos e conjuntos coletivos na mesma transação, bloquear alterações concorrentes e reverter integralmente em caso de falha. Preservar rascunhos editáveis; impedir novas gravações históricas derivadas de origens purgadas.
+- Restaurar cronograma recupera o registro e suas versões que não foram excluídas individualmente, preservando IDs; versões excluídas individualmente permanecem recuperáveis separadamente. Respeitar os limites de ativos.
 
 ## 10. Armazenamento, privacidade e offline
 
@@ -352,6 +355,8 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 - **DEC-024:** a antiga restrição especial de exclusão de versões finalizadas foi revogada pela DEC-043; permanecem válidas as regras gerais de exclusão e lixeira.
 - **DEC-043:** remoção integral do conceito de versões finalizadas; todas as versões seguem as mesmas regras de edição, histórico, exclusão recuperável, restauração e exclusão definitiva.
 - **DEC-044:** manter dez anúncios no oficial de sábado, remoção conjunta aprovada, preservação de snapshots e consolidação do editor na v1.21; ver registro de decisões.
+- **DEC-045:** escolha entre duplicação da versão selecionada ou de todo o histórico ativo.
+- **DEC-046:** revisão da DEC-016; exclusão definitiva individual e quatro modalidades de esvaziamento, confirmadas, atômicas e sem exclusão automática. Consolidação na v1.22.
 
 ## 17. Pendências de implementação e validação
 
@@ -361,7 +366,7 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. A etapa 04 é a próxima. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. Em 2026-11-17, 04.01–04.08 foram validadas no escopo registrado (197 testes automatizados e MAN-20-A a M), com v1.22 autorizada na 023; 04.09/04.10 e recuperação de sessões anteriores ainda pendentes. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
 
 ## 19. Regras aprovadas de histórico, limites e interface
 
@@ -376,7 +381,7 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 ### 19.2 Home
 - Não exibir um contador separado de rascunhos na Home; esse indicador não oferece informação suficientemente distinta do total de cronogramas salvos.
 - Exibir a quantidade de cronogramas ativos/salvos, conforme a definição do armazenamento.
-- A atividade recente deve mostrar no máximo três cronogramas distintos, ordenados pela atualização mais recente. Versões diferentes do mesmo cronograma não ocupam posições separadas.
+- A atividade recente deve mostrar no máximo três cronogramas distintos, ordenados pela atualização mais recente. Versões diferentes do mesmo cronograma não ocupam posições separadas. Exclusão, restauração e purga individual de versão atualizam a atividade do pai; atualizar a Home ao retornar à página ou ao recuperar o foco da janela.
 
 ### 19.3 Limite de cronogramas
 - Manter no máximo 10 cronogramas ativos.
@@ -389,7 +394,7 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 - Ao atingir o limite, impedir a criação de outra versão e apresentar uma janela personalizada com orientação para liberar espaço.
 - Qualquer versão pode ser movida para a lixeira de versões, liberando vaga. A restauração de uma versão deve respeitar o limite.
 - Todas as versões seguem as mesmas regras de exclusão recuperável. Ao atingir o limite, o usuário pode mover qualquer versão para a lixeira para liberar uma vaga; a restauração continua sujeita ao limite.
-- A implementação dos limites e seus avisos ainda precisa ser verificada por testes de interface e persistência.
+- Os limites foram validados nos cenários MAN-20-F e testes de persistência; regressões integradas e avisos externos ao histórico/lixeira permanecem pendentes.
 
 ### 19.5 Edição de versões
 - O usuário pode selecionar uma versão específica como base para edição.
@@ -399,7 +404,7 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 
 ### 19.6 Exclusão, restauração e conflitos
 - A exclusão de cronogramas é lógica: o cronograma e suas versões permanecem recuperáveis até o esvaziamento manual da lixeira.
-- A exclusão individual recuperável é permitida para qualquer versão, sem distinção de estado.
+- A exclusão individual recuperável é permitida para qualquer versão, sem distinção de estado. A exclusão definitiva de versão já na lixeira é permitida conforme DEC-046 e §9; não elimina automaticamente o cronograma pai.
 - A restauração deve preservar IDs e relacionamentos e respeitar os limites de cronogramas e versões.
 - Em conflitos, não sobrescrever dados silenciosamente. Apresentar as alternativas e suas consequências em uma janela personalizada.
 - A edição de uma versão histórica deve criar um novo rascunho independente, preservando a versão de origem conforme DEC-039. Não há estado de finalização nem proteção especial associada a versões.

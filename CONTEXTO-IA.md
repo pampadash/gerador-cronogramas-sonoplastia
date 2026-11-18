@@ -2,15 +2,15 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação: 17/11/2026 — histórico, duplicação e edição histórica (020/rev2 e 021).
+> Consolidação: 17/11/2026 — lixeira seletiva, diálogos, Home e especificação v1.22 (022/rev2/rev3 e 023).
 
 ## 1. Identificação
 
 - Repositório privado: `pampadash/gerador-cronogramas-sonoplastia`
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
-- Base da etapa 04.03–04.05: `ed89a294b7104230cf0575b2d1db9e3372e62ef9` (019 confirmada no GitHub; oito arquivos, 17/11/2026). Marcos anteriores: `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. Consultar a ponta da branch para confirmar a consolidação 021.
-- Especificação funcional aprovada: **v1.21**, autorizada na solicitação 017 após validação da etapa 03. Etapa atual: 04 — armazenamento, histórico, versões e lixeira; 04.01/04.02 consolidadas na 019; 04.03–04.05 validadas, consolidação 021 autorizada.
+- Base da etapa 04.06–04.08: `bc1f068105ac27708464a942079d0bfd00b79be6` (021 confirmada no GitHub; dez arquivos, 17/11/2026 às 22:28 em Belém). Marcos anteriores: `ed89a29`, `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. Consultar a ponta da branch para confirmar a consolidação 023.
+- Especificação funcional aprovada: **v1.22**, autorizada na 023 após MAN-20; revisa DEC-016 pela DEC-046. Etapa 04 — armazenamento, histórico, versões e lixeira: 04.01–04.05 versionadas; 04.06–04.08 validadas, consolidação 023 autorizada. 04.09/04.10 pendentes.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v6** no código; schema de backup **4** (legados 1, 2 e 3 aceitos).
 - A consolidação 017 abrange dois arquivos de implementação, seis de testes e seis documentos; corrige espaçamento de hinos e links musicais nos oficiais atuais, mantém dez anúncios e preserva snapshots anteriores. IndexedDB v6, schema 4, envelope e dependências inalterados.
 
@@ -57,7 +57,7 @@ O commit `a829714` concluiu o desacoplamento do formatador e incorporou texto li
 - `src/storage/useDraftAutosave.ts`: preserva os dois conteúdos, a identidade vinculada à sessão/modelo e o snapshot da definição visual carregada; novas versões e autosave usam essa definição. O editor e o histórico consultam a definição armazenada. Seleção e edição histórica de personalizados integradas, com resolução do snapshot persistido antes da definição atual. Registros legados não resolvidos não são reinterpretados. A conversão confirmada preserva o original como versão antes de persistir o rascunho visual; fragmentos literais e conflitos resolvidos integram a prévia e o histórico.
 - `src/storage/database.ts`: IndexedDB v6; rascunho editável com `contents.visual`, `contents.freeText` e `activeMode`. Novas gravações visuais exigem snapshot válido; `freeTextBlocks` normalizado para lista vazia nos legados. Migrações v2/v4/v5 → v6 testadas; definições oficiais legadas usam referência congelada de `c745a2a`; personalizados legados sem definição conhecida ficam com snapshot nulo, sem substituir pelo modelo atual. O módulo `templateSnapshot.ts` valida e copia definições.
 - `tests/formatter/whatsappFormatter.test.ts`: 29 testes, incluindo preservação histórica da saída após alteração do modelo e saídas integrais vazias e preenchidas de sábado/domingo, regras declarativas, isolamento de IDs, dependências e ausência de mutação. Não comprova todos os fluxos integrados.
-- `tests/storage/database.test.ts`: 58 testes definidos, incluindo duplicação transacional, pesquisa, filtros e ordenação; inclui migrações v2/v4/v5 → v6, isolamento histórico, rejeição de gravação visual sem snapshot, gestão de modelos, fragmentos, imutabilidade, origem ativa e concorrência por revisão de rascunho.
+- `tests/storage/database.test.ts`: 80 testes definidos, incluindo exclusão seletiva transacional, atividade da Home, duplicação, pesquisa, filtros e ordenação; inclui migrações v2/v4/v5 → v6, isolamento histórico, rejeição de gravação visual sem snapshot, gestão de modelos, fragmentos, imutabilidade, origem ativa e concorrência por revisão de rascunho.
 - `tests/conversion/textConversion.test.ts` (12) e `tests/validation/scheduleReview.test.ts` (4): reconhecimento conservador, ambiguidades, conflitos, listas, saídas oficiais, avisos e bloqueios.
 
 ### Auditoria estática — pontos identificados
@@ -161,9 +161,9 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 | E06 | Concorrência de rascunho entre abas e origem excluída | Corrigida nos fluxos testados; comparação transacional de revisão e origem ativa |
 | E07 | Histórico ordenado por atualização, pesquisa ISO, sem filtro por tipo | Corrigida (020/rev2, MAN-19) |
 | E08 | Duplicação independente de cronograma ausente | Corrigida (020, opção C, MAN-19) |
-| E09 | Lixeira sem esvaziamento coletivo; rascunhos não tratados na exclusão definitiva | Parcial; definir escopo e preservar dados |
-| E10 | Confirmações/avisos nativos no histórico e lixeira | Parcial; diálogos próprios pendentes |
-| E11 | Home e timestamps de operações individuais de versão | Parcial; atualizar e validar contadores/atividade |
+| E09 | Lixeira sem esvaziamento coletivo; rascunhos não tratados na exclusão definitiva | Corrigida no escopo aprovado (022/rev3, MAN-20); rascunhos preservados |
+| E10 | Confirmações/avisos nativos no histórico e lixeira | Corrigida nesses fluxos (022, MAN-20-G/M) |
+| E11 | Home e timestamps de operações individuais de versão | Corrigida (022/rev3, MAN-20-H) |
 | E12 | Recuperação de falhas e sessões anteriores | Parcial; JSON de emergência e ciclo de vida implementados, recuperação de sessões anteriores pendente |
 
 - 018-B: quatro arquivos existentes, 50 operações; `database.ts`, `useDraftAutosave.ts`, `App.tsx`, `tests/storage/database.test.ts`. Backups `.backup-solicitacao018B-20261117-143548-523`. Diff: +360/-134; preflight e aplicação aprovados. Sem migração, sem dependências novas, sem mudança de especificação, schema ou criptografia.
@@ -181,15 +181,24 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - Validação relatada: 175/175 testes em ambas execuções; dez novos (sete duplicação, três histórico), build e lint aprovados. 020: 32 módulos, 1,28 s, JS 357,72 kB/gzip 102,24 kB, CSS 30,30 kB/gzip 7,08 kB, testes 12057,2289 ms. Rev2: 32 módulos, 970 ms, JS 358,85 kB/gzip 102,54 kB, CSS 31,49 kB/gzip 7,28 kB, testes 10383,0495 ms. Diff check sem erros reportados (avisos LF/CRLF). Diff rastreado final cinco arquivos +419/-53, além do módulo novo não rastreado.
 - MAN-19-B/C e I aprovados após rev2, sem observações. Total 9/9 por relato do usuário em ambiente isolado planejado `127.0.0.1:5193`. E07/E08/E13 corrigidas; E14 resolvida no fluxo de criação independente. Não implica validação abrangente de dispositivos, segurança ou desempenho. 021 autorizada: quatro documentos e seis arquivos de implementação/testes, exatamente dez no commit/push; confirmar SHA. Especificação v1.21, IndexedDB v6, schema 4, dependências e criptografia mantidos. E09/E10/E11/E12 permanecem parciais.
 
+### Solicitações 022, 022-rev2, 022-rev3 e 023 — lixeira e Home (17/11/2026)
+
+- Base `bc1f068`, 021 confirmada. Opção A inicialmente aprovada: esvaziar cronogramas completos excluídos e suas versões, preservar versões individuais de cronogramas ativos. 022: seis arquivos existentes e `src/OperationDialog.tsx`, 46 operações; backups `.backup-solicitacao022-20261117-224755-758`. Primeira execução gravou sete arquivos, mas parou em `git diff --check` por linha vazia excedente no EOF de `tests/storage/database.test.ts`; build falhou em dois TS2552 por importação ausente de `saveEditableDraft`; 185/187 testes (duas ReferenceError), lint aprovado. Rev2 corrigiu somente importação e EOF no arquivo de testes, backup `.backup-solicitacao022-rev2-20261117-225351-901`. Build, 187/187 testes e lint aprovados; 33 módulos, 1,06 s, JS 365,16 kB/gzip 104,17 kB, CSS 32,15 kB/gzip 7,39 kB, testes 11713,6796 ms; diff check sem erros (avisos LF/CRLF). MAN-20-A a I aprovados.
+- Observação do usuário em MAN-20: deseja exclusão permanente individual e escolha entre cronogramas, versões, tudo ou seleção manual. Ampliação autorizada na rev3, substitui a restrição anterior pela DEC-046 (v1.22). Rev3: quatro arquivos (`database.ts`, `TrashPage.tsx`, `App.css`, testes), 14 operações; reutiliza `OperationDialog.tsx` sem alterar. Backups `.backup-solicitacao022-rev3-20261117-231629-157`. Diff rastreado acumulado seis arquivos +669/-213, além do novo componente.
+- `getTrashContents` consulta as duas categorias; `trashPurgeTarget` captura IDs e marcas/revisão do pai e das versões; `purgeTrashSelection` revalida toda a seleção em transação única de cronogramas/versões. Modos `schedules`, `versions`, `all`, `selected`; nos modos coletivos exige o conjunto completo da categoria, no manual apenas os alvos selecionados. Rejeita alvos ativos, duplicados, sobrepostos ou obsoletos; falha aborta o conjunto. Cronograma excluído leva todas as versões; exclusão individual preserva pai e demais versões, inclusive quando o pai fica sem versões. Rascunhos não são apagados, pois não há vínculo persistente direto comprovável; origem purgada bloqueia gravação histórica derivada. Não há exclusão automática nem mudança de IndexedDB v6/schema 4/dependências.
+- `OperationDialog` oferece confirmação, aviso irreversível, foco inicial em Cancelar, Escape, bloqueio durante operação, erro no diálogo e retorno de foco; usado no histórico/lixeira. Seleção manual inicial vazia, limpeza após atualização/exclusão. Atividade do pai avança monotonicamente nas operações de versão; `getHomeActivity` conta ativos e consulta até três registros distintos por atualização, Home atualiza ao recuperar foco. Limites de 10/10 mantidos. Diálogos externos e recuperação de sessões anteriores permanecem pendentes.
+- Rev3: build Vite 8.3.4, 33 módulos, 1,10 s, JS 368,59 kB/gzip 105,02 kB, CSS 32,57 kB/gzip 7,48 kB; 197/197 testes em 16768,2042 ms, zero falhas/cancelados/ignorados; lint aprovado, diff check sem erros reportados (LF/CRLF). MAN-20-J a M aprovados sem observações; total A–M 13/13 por relato do usuário em ambiente isolado planejado `127.0.0.1:5194`. A–I antecedem rev3; J–M complementam o requisito novo. E09/E10/E11 corrigidas no escopo, E12 parcial. Não equivale a validação integral de segurança, compatibilidade ou dados reais.
+- 023 autorizada: sete arquivos de código/testes já validados, seis documentos (inclui especificação v1.22 e README vigente), 13 arquivos no commit/push restrito à branch; confirmar SHA. Próximas tarefas 04.09/04.10, sem autorização automática para novas alterações.
+
 ## 6. Evidências e estado Git
 
 - Branch de trabalho confirmada no GitHub em 12/11/2026: `feature/backup-criptografado`; commit-base `a829714`, mensagem: refactor: conclui desacoplamento do formatador, texto livre e atualiza testes com 100% de aprovação.
 - O commit-base alterou `src/App.tsx`, `src/formatter/whatsappFormatter.ts`, `src/storage/database.ts`, `src/storage/useDraftAutosave.ts`, `tests/formatter/whatsappFormatter.test.ts` e `tests/storage/database.test.ts`.
-- Especificação v1.21 autorizada na 017, alinhada às decisões de 14/11/2026. IndexedDB v6/schema 4 mantidos; não confundir versão funcional e versão de persistência.
-- Total de **175 testes definidos** nos oito arquivos configurados em `package.json`: criptografia 14, validador de backup 36, modelos 18, formatador 29, URLs de vídeo 4, banco/histórico 58, conversão 12 e revisão 4.
+- Especificação v1.22 autorizada na 023, alinhada à DEC-046; v1.21 é o marco histórico da 017. IndexedDB v6/schema 4 mantidos; não confundir versão funcional e versão de persistência.
+- Total de **197 testes definidos** nos oito arquivos configurados em `package.json`: criptografia 14, validador de backup 36, modelos 18, formatador 29, URLs de vídeo 4, banco/histórico 80, conversão 12 e revisão 4.
 - Resultado histórico relatado em 04/11: 100 testes aprovados após a etapa de editor/formatador. O registro anterior deste documento comprovava 99 testes, build e lint aprovados, e `git diff --check` sem erros de whitespace (avisos LF/CRLF). Registros históricos de 99 e 86 testes não são o estado atual.
-- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais; a 006 aprovou 104 testes, build e lint; a 008 aprovou 114 testes, build e lint e quatro cenários manuais em 14/11; a 010 aprovou 123 testes, build, lint e três cenários manuais de migração em 14/11; a 012-rev2 aprovou 128 testes, build, lint e cinco cenários manuais; a 014-rev2 aprovou 145 testes, build, lint e seis cenários manuais; a 016-B aprovou 154 testes, build, lint e oito cenários manuais; a 018-B aprovou 165 testes, build, lint e oito cenários MAN-18; a 020/rev2 aprovou 175 testes, build, lint e nove cenários MAN-19. Revalidar após novas alterações.
-- Estado local relatado após a 020/rev2: alterações sobre `ed89a29`, sem commit/push até a 021; conferência exata dos seis arquivos prevista no script de consolidação. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
+- A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais; a 006 aprovou 104 testes, build e lint; a 008 aprovou 114 testes, build e lint e quatro cenários manuais em 14/11; a 010 aprovou 123 testes, build, lint e três cenários manuais de migração em 14/11; a 012-rev2 aprovou 128 testes, build, lint e cinco cenários manuais; a 014-rev2 aprovou 145 testes, build, lint e seis cenários manuais; a 016-B aprovou 154 testes, build, lint e oito cenários manuais; a 018-B aprovou 165 testes, build, lint e oito cenários MAN-18; a 020/rev2 aprovou 175 testes, build, lint e nove cenários MAN-19; a 022/rev2 aprovou 187 testes e MAN-20-A a I; a 022-rev3 aprovou 197 testes, build, lint e MAN-20-J a M. Revalidar após novas alterações.
+- Estado local relatado após a 022/rev3: alterações sobre `bc1f068`, sem commit/push até a 023; conferência exata dos sete arquivos prevista no script de consolidação. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
 
 ### Registro anterior preservado
 
@@ -223,16 +232,16 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | --- | --- | --- |
 | 04.01 | Auditoria de requisitos e código | Concluída (018-A) |
 | 04.02 | Integridade, autosave, concorrência e recuperação | Validada (018-B, MAN-18); 019 confirmada |
-| 04.03 | Histórico, pesquisa, filtros e ordenação | Validada (020/rev2, MAN-19); 021 autorizada |
-| 04.04 | Duplicação independente | Validada (020, opção C, MAN-19); 021 autorizada |
-| 04.05 | Edição e restauração de versões históricas | Validada nos fluxos previstos (MAN-19-H/I); 021 autorizada |
-| 04.06 | Limites, lixeira e exclusão definitiva | Parcial; esvaziamento a definir |
-| 04.07 | Diálogos, conflitos e avisos | Parcial |
-| 04.08 | Home, contadores e atividade recente | Parcial |
+| 04.03 | Histórico, pesquisa, filtros e ordenação | Concluída (021 confirmada) |
+| 04.04 | Duplicação independente | Concluída (021 confirmada) |
+| 04.05 | Edição e restauração de versões históricas | Concluída no escopo (021 confirmada) |
+| 04.06 | Limites, lixeira e exclusão definitiva | Validada (MAN-20-A–F/J–M); 023 autorizada |
+| 04.07 | Diálogos, conflitos e avisos | Validada no histórico/lixeira (MAN-20-G/M); 023 autorizada |
+| 04.08 | Home, contadores e atividade recente | Validada (MAN-20-H); 023 autorizada |
 | 04.09 | Testes integrados e regressões | Pendente |
 | 04.10 | Consolidação documental | Pendente |
 
-Após confirmar a 021, analisar o bloco 04.06–04.08 em leitura: limites, exclusão/restore, esvaziamento manual da lixeira (definir escopo com o usuário), diálogos próprios acessíveis e Home/atividade recente (contador ativo e até três cronogramas distintos). Verificar atualização do pai após alteração individual de versão e proteção dos rascunhos vinculados, sem apagar dados automaticamente. Propor escopo e testes antes de solicitar autorização específica (022). Reaproveitar MAN-08/12/14/16/17/18/19 e os 175 testes. Recuperação de sessões anteriores permanece pendente; preservar dados, backups, lixeira e main; backup integrado, estética e deploy fora do escopo.
+Após confirmar a 023, iniciar 024 em leitura: regressões integradas de 04.01–04.08 e diagnóstico de recuperação de sessões anteriores (E12), diálogos fora do histórico/lixeira e codificação. Propor escopo, testes e autorização específica antes de alterar código. Reaproveitar MAN-08/12/14/16/17/18/19/20 e 197 testes; concluir 04.09/04.10 somente com evidência e autorização da 025. Preservar dados, backups, lixeira e main; backup integrado, estética e deploy fora do escopo.
 
 ### Etapas posteriores
 

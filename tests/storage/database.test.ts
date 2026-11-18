@@ -8,6 +8,12 @@ import {
   closeAppDatabase,
   createScheduleVersion,
   duplicateSchedule,
+  getTrashContents,
+  trashPurgeTarget,
+  emptyDeletedSchedules,
+  getHomeActivity,
+  saveEditableDraft,
+  purgeTrashSelection,
   getCustomTemplates,
   getCustomTemplate,
   saveManagedCustomTemplate,
@@ -1327,4 +1333,294 @@ test('filtro distingue texto livre, IDs de modelos e ausência de versões', () 
   assert.deepEqual(filterHistory(items, '22/11', 'free-text').map(i => i.schedule.id), ['free'])
   assert.deepEqual(filterHistory(items, '', 'visual:custom-filter').map(i => i.schedule.id), ['custom'])
   assert.deepEqual(filterHistory(items, '', 'empty').map(i => i.schedule.id), ['empty'])
+})
+
+test('esvazia apenas cronogramas completos excluídos, preservando versões individuais e rascunhos', async () => {
+  for (const id of ['a', 'b', 'active']) {
+    await saveDraft(createSchedule({ id }), createVersion({ id: `${id}-1`, scheduleId: id }))
+    await createScheduleVersion(id, createVersion({ id: `${id}-2`, scheduleId: id, createdAt: '2026-10-22T13:00:00.000Z' }))
+    await markVersionDeleted(`${id}-1`, '2026-10-23T00:00:00.000Z')
+  }
+  const draft = await saveEditableDraft(createEditableDraft(), null)
+  for (const id of ['a', 'b']) await markScheduleDeleted(id, '2026-10-24T00:00:00.000Z')
+  const before = await getTrashContents()
+  assert.equal(before.deletedSchedules.length, 2)
+  assert.equal(before.deletedVersions.length, 1)
+  assert.deepEqual(await emptyDeletedSchedules(before.deletedSchedules.map(trashPurgeTarget)), { schedules: 2, versions: 4 })
+  assert.equal(await getSchedule('a'), undefined)
+  assert.equal(await getSchedule('b'), undefined)
+  assert.deepEqual(await getScheduleVersions('a', { includeDeleted: true }), [])
+  assert.deepEqual(await getScheduleVersions('b', { includeDeleted: true }), [])
+  assert.deepEqual(await getTrashContents(), { deletedSchedules: [], deletedVersions: before.deletedVersions })
+  assert.deepEqual(await getEditableDraft(draft.id), draft)
+  assert.equal((await getScheduleVersions('active')).length, 1)
+})
+
+test('bloqueia esvaziamento se outro cronograma for excluído depois da confirmação', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await saveDraft(createSchedule({ id: 'other' }), createVersion({ id: 'other-version', scheduleId: 'other' }))
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  const expected = (await getTrashContents()).deletedSchedules.map(trashPurgeTarget)
+  await markScheduleDeleted('other', '2026-10-23T00:00:00.000Z')
+  await assert.rejects(emptyDeletedSchedules(expected), /lixeira mudou/)
+  assert.equal((await getTrashContents()).deletedSchedules.length, 2)
+})
+
+test('bloqueia esvaziamento quando um alvo foi restaurado e excluído novamente', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  const stamp = '2026-10-23T00:00:00.000Z'
+  await markScheduleDeleted('schedule-1', stamp)
+  const expected = (await getTrashContents()).deletedSchedules.map(trashPurgeTarget)
+  await restoreSchedule('schedule-1')
+  await markScheduleDeleted('schedule-1', stamp)
+  await assert.rejects(emptyDeletedSchedules(expected), /lixeira mudou/)
+  await assert.rejects(deleteScheduleAndVersions('schedule-1', expected[0]), /lixeira mudou/)
+  assert.equal((await getScheduleVersions('schedule-1', { includeDeleted: true })).length, 1)
+})
+
+test('esvaziamento e restauração concorrentes nunca eliminam cronograma restaurado', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  const expected = (await getTrashContents()).deletedSchedules.map(trashPurgeTarget)
+  const results = await Promise.allSettled([restoreSchedule('schedule-1'), emptyDeletedSchedules(expected)])
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+  const parent = await getSchedule('schedule-1')
+  if (results[0].status === 'fulfilled') {
+    assert.equal(parent?.deletedAt, null)
+    assert.equal((await getScheduleVersions('schedule-1')).length, 1)
+  } else {
+    assert.equal(parent, undefined)
+    assert.deepEqual(await getScheduleVersions('schedule-1', { includeDeleted: true }), [])
+  }
+})
+
+test('falha na exclusão coletiva reverte todas as exclusões da transação', async () => {
+  for (const id of ['a', 'b']) {
+    await saveDraft(createSchedule({ id }), createVersion({ id: `${id}-1`, scheduleId: id }))
+    await markScheduleDeleted(id, '2026-10-23T00:00:00.000Z')
+  }
+  const before = await getTrashContents()
+  const remove = IDBObjectStore.prototype.delete
+  let calls = 0
+  IDBObjectStore.prototype.delete = function (...args: Parameters<IDBObjectStore['delete']>) {
+    if (this.name === 'versions' && ++calls === 2) throw new DOMException('Falha simulada de exclusão', 'QuotaExceededError')
+    return remove.apply(this, args)
+  }
+  try { await assert.rejects(emptyDeletedSchedules(before.deletedSchedules.map(trashPurgeTarget)), /Falha simulada/) }
+  finally { IDBObjectStore.prototype.delete = remove }
+  assert.deepEqual(await getTrashContents(), before)
+})
+
+test('esvaziamento sem alvos não apaga versões individuais e rejeita conjunto inesperado', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  assert.deepEqual(await emptyDeletedSchedules([]), { schedules: 0, versions: 0 })
+  assert.equal((await getTrashContents()).deletedVersions.length, 1)
+  await markScheduleDeleted('schedule-1', '2026-10-24T00:00:00.000Z')
+  await assert.rejects(emptyDeletedSchedules([]), /lixeira mudou/)
+})
+
+test('rejeita exclusão individual de versão cujo cronograma está na lixeira', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  const before = await getTrashContents()
+  await assert.rejects(markVersionDeleted('version-1', '2026-10-24T00:00:00.000Z'), (error: unknown) => error instanceof StorageError && error.code === 'SCHEDULE_DELETED')
+  assert.deepEqual(await getTrashContents(), before)
+})
+
+test('exclusão e restauração individual atualizam atividade do pai sem regressão do relógio', async () => {
+  const schedule = createSchedule({ updatedAt: '2099-10-22T12:00:00.000Z' })
+  await saveDraft(schedule, createVersion())
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  const deleted = await getSchedule(schedule.id)
+  assert.equal(Date.parse(deleted!.updatedAt), Date.parse(schedule.updatedAt) + 1)
+  const { restoreScheduleVersion } = await import('../../src/storage/database.ts')
+  await restoreScheduleVersion('version-1')
+  assert.equal(Date.parse((await getSchedule(schedule.id))!.updatedAt), Date.parse(deleted!.updatedAt) + 1)
+  assert.equal((await getScheduleVersions(schedule.id)).length, 1)
+})
+
+test('Home conta apenas ativos, lista três IDs distintos por atividade e atualiza após lixeira', async () => {
+  for (let i = 1; i <= 5; i++) {
+    const id = `home-${i}`
+    await saveDraft(createSchedule({ id, name: 'Mesmo nome', updatedAt: `2026-10-22T12:0${i}:00.000Z` }), createVersion({ id: `${id}-1`, scheduleId: id, date: '2026-10-24' }))
+  }
+  await markVersionDeleted('home-1-1', '2026-10-23T00:00:00.000Z')
+  await markScheduleDeleted('home-5', '2026-10-24T00:00:00.000Z')
+  const home = await getHomeActivity()
+  assert.equal(home.total, 4)
+  assert.deepEqual(home.recent.map(item => item.schedule.id), ['home-1', 'home-4', 'home-3'])
+  assert.equal(home.recent[0].latestVersion, null)
+  await restoreSchedule('home-5')
+  assert.equal((await getHomeActivity()).total, 5)
+  assert.equal((await getHomeActivity()).recent[0].schedule.id, 'home-5')
+})
+
+test('esvaziamento preserva rascunho e bloqueia recriação derivada de origem purgada', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  const draft = await saveEditableDraft(createEditableDraft(), null)
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  await emptyDeletedSchedules((await getTrashContents()).deletedSchedules.map(trashPurgeTarget))
+  await assert.rejects(saveDraft(createSchedule({ id: 'new' }), createVersion({ id: 'new-version', scheduleId: 'new' }), { newScheduleOnly: true, source: { scheduleId: 'schedule-1', versionId: 'version-1' } }), (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE')
+  assert.deepEqual(await getEditableDraft(draft.id), draft)
+  assert.equal((await getSchedules()).length, 0)
+})
+
+test('exclusão definitiva confirmada de um cronograma não remove outros itens da lixeira', async () => {
+  for (const id of ['one', 'two', 'active']) {
+    await saveDraft(createSchedule({ id }), createVersion({ id: `${id}-version`, scheduleId: id }))
+  }
+  await markScheduleDeleted('one', '2026-10-23T00:00:00.000Z')
+  await markScheduleDeleted('two', '2026-10-23T00:00:00.000Z')
+  await markVersionDeleted('active-version', '2026-10-23T00:00:00.000Z')
+  const before = await getTrashContents()
+  const target = before.deletedSchedules.find(item => item.schedule.id === 'one')!
+  await deleteScheduleAndVersions('one', trashPurgeTarget(target))
+  const after = await getTrashContents()
+  assert.deepEqual(after.deletedSchedules, before.deletedSchedules.filter(item => item.schedule.id !== 'one'))
+  assert.deepEqual(after.deletedVersions, before.deletedVersions)
+  assert.equal(await getSchedule('one'), undefined)
+  assert.deepEqual(await getScheduleVersions('one', { includeDeleted: true }), [])
+})
+
+test('restauração de versão respeita dez vagas e mantém atividade quando bloqueada', async () => {
+  const { restoreScheduleVersion } = await import('../../src/storage/database.ts')
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  for (let i = 2; i <= 11; i++) await createScheduleVersion(schedule.id, createVersion({ id: `version-${i}` }))
+  const before = await getSchedule(schedule.id)
+  await assert.rejects(restoreScheduleVersion('version-1'), (error: unknown) => error instanceof StorageError && error.code === 'VERSION_LIMIT_REACHED')
+  assert.deepEqual(await getSchedule(schedule.id), before)
+  assert.equal((await getScheduleVersions(schedule.id)).length, 10)
+  await markVersionDeleted('version-11', '2026-10-24T00:00:00.000Z')
+  await restoreScheduleVersion('version-1')
+  assert.equal((await getScheduleVersions(schedule.id)).length, 10)
+  assert.ok((await getScheduleVersions(schedule.id)).some(version => version.id === 'version-1'))
+})
+
+async function prepareMixedTrash() {
+  for (const id of ['a', 'b', 'active', 'other']) {
+    await saveDraft(createSchedule({ id }), createVersion({ id: `${id}-1`, scheduleId: id }))
+    await createScheduleVersion(id, createVersion({ id: `${id}-2`, scheduleId: id, createdAt: '2026-10-22T13:00:00.000Z' }))
+    await markVersionDeleted(`${id}-1`, '2026-10-23T00:00:00.000Z')
+  }
+  for (const id of ['a', 'b']) await markScheduleDeleted(id, '2026-10-24T00:00:00.000Z')
+  return getTrashContents()
+}
+
+test('exclui definitivamente uma versão individual mantendo o cronograma, suas outras versões e rascunhos', async () => {
+  const trash = await prepareMixedTrash()
+  const draft = await saveEditableDraft(createEditableDraft(), null)
+  const target = trash.deletedVersions.find(item => item.schedule.id === 'active')!
+  assert.deepEqual(await purgeTrashSelection({ mode: 'selected', schedules: [], versions: [trashPurgeTarget(target)] }), { schedules: 0, versions: 1 })
+  assert.ok(await getSchedule('active'))
+  assert.deepEqual((await getScheduleVersions('active', { includeDeleted: true })).map(v => v.id), ['active-2'])
+  assert.deepEqual(await getEditableDraft(draft.id), draft)
+  assert.ok((await getSchedule('active'))!.updatedAt > target.schedule.updatedAt)
+  assert.equal((await getTrashContents()).deletedSchedules.length, 2)
+})
+
+test('esvazia todas as versões individuais sem eliminar cronogramas completos da lixeira', async () => {
+  const trash = await prepareMixedTrash()
+  assert.deepEqual(await purgeTrashSelection({ mode: 'versions', schedules: [], versions: trash.deletedVersions.map(trashPurgeTarget) }), { schedules: 0, versions: 2 })
+  assert.deepEqual((await getTrashContents()).deletedSchedules, trash.deletedSchedules)
+  assert.equal((await getTrashContents()).deletedVersions.length, 0)
+  assert.equal((await getSchedules()).length, 2)
+})
+
+test('esvazia toda a lixeira sem contar duas vezes versões de cronogramas excluídos', async () => {
+  const trash = await prepareMixedTrash()
+  assert.deepEqual(await purgeTrashSelection({ mode: 'all', schedules: trash.deletedSchedules.map(trashPurgeTarget), versions: trash.deletedVersions.map(trashPurgeTarget) }), { schedules: 2, versions: 6 })
+  assert.deepEqual(await getTrashContents(), { deletedSchedules: [], deletedVersions: [] })
+  assert.equal((await getSchedules()).length, 2)
+  assert.equal((await getScheduleVersions('active')).length, 1)
+})
+
+test('seleção mista exclui apenas cronograma e versão selecionados', async () => {
+  const trash = await prepareMixedTrash()
+  const a = trash.deletedSchedules.find(item => item.schedule.id === 'a')!
+  const active = trash.deletedVersions.find(item => item.schedule.id === 'active')!
+  assert.deepEqual(await purgeTrashSelection({ mode: 'selected', schedules: [trashPurgeTarget(a)], versions: [trashPurgeTarget(active)] }), { schedules: 1, versions: 3 })
+  const remaining = await getTrashContents()
+  assert.deepEqual(remaining.deletedSchedules.map(item => item.schedule.id), ['b'])
+  assert.deepEqual(remaining.deletedVersions.map(item => item.schedule.id), ['other'])
+})
+
+test('rejeita versão ativa, alvo repetido e sobreposição sem exclusão parcial', async () => {
+  const trash = await prepareMixedTrash()
+  const parent = trash.deletedVersions.find(item => item.schedule.id === 'active')!
+  const active = (await getScheduleVersions('active'))[0]
+  const wrong = trashPurgeTarget({ schedule: parent.schedule, versions: [active] })
+  const whole = trashPurgeTarget(trash.deletedSchedules[0])
+  const one = trashPurgeTarget(parent)
+  for (const versions of [[wrong], [one, one], [whole]]) {
+    await assert.rejects(purgeTrashSelection({ mode: 'selected', schedules: [whole], versions }), /lixeira mudou/)
+    assert.deepEqual(await getTrashContents(), trash)
+  }
+})
+
+test('modo versões rejeita novo item e seleção manual rejeita versão restaurada', async () => {
+  const trash = await prepareMixedTrash()
+  const expected = trash.deletedVersions.map(trashPurgeTarget)
+  await markVersionDeleted('other-2', '2026-10-25T00:00:00.000Z')
+  await assert.rejects(purgeTrashSelection({ mode: 'versions', schedules: [], versions: expected }), /lixeira mudou/)
+  const fresh = await getTrashContents()
+  const active = fresh.deletedVersions.find(item => item.schedule.id === 'active')!
+  const { restoreScheduleVersion } = await import('../../src/storage/database.ts')
+  await restoreScheduleVersion('active-1')
+  await assert.rejects(purgeTrashSelection({ mode: 'selected', schedules: fresh.deletedSchedules.map(trashPurgeTarget), versions: [trashPurgeTarget(active)] }), /lixeira mudou/)
+  assert.equal((await getTrashContents()).deletedSchedules.length, 2)
+  assert.equal((await getScheduleVersions('active')).length, 2)
+})
+
+test('falha na exclusão mista reverte cronograma, versões e atividade', async () => {
+  const trash = await prepareMixedTrash()
+  const remove = IDBObjectStore.prototype.delete
+  let calls = 0
+  IDBObjectStore.prototype.delete = function (...args: Parameters<IDBObjectStore['delete']>) {
+    if (this.name === 'versions' && ++calls === 5) throw new DOMException('Falha mista simulada', 'QuotaExceededError')
+    return remove.apply(this, args)
+  }
+  try { await assert.rejects(purgeTrashSelection({ mode: 'all', schedules: trash.deletedSchedules.map(trashPurgeTarget), versions: trash.deletedVersions.map(trashPurgeTarget) }), /Falha mista simulada/) }
+  finally { IDBObjectStore.prototype.delete = remove }
+  assert.deepEqual(await getTrashContents(), trash)
+})
+
+test('última versão purgada mantém cronograma ativo sem versão e bloqueia origem histórica', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  const trash = await getTrashContents()
+  await purgeTrashSelection({ mode: 'versions', schedules: [], versions: trash.deletedVersions.map(trashPurgeTarget) })
+  assert.equal((await getSchedule('schedule-1'))?.deletedAt, null)
+  assert.deepEqual(await getScheduleVersions('schedule-1', { includeDeleted: true }), [])
+  assert.equal((await getHomeActivity()).total, 1)
+  await assert.rejects(saveDraft(createSchedule({ id: 'new' }), createVersion({ id: 'new-version', scheduleId: 'new' }), { newScheduleOnly: true, source: { scheduleId: 'schedule-1', versionId: 'version-1' } }), (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE')
+})
+
+test('seleção manual distingue versões excluídas do mesmo cronograma', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await createScheduleVersion('schedule-1', createVersion({ id: 'version-2', createdAt: '2026-10-22T13:00:00.000Z' }))
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  await markVersionDeleted('version-2', '2026-10-23T01:00:00.000Z')
+  const item = (await getTrashContents()).deletedVersions[0]
+  const target = trashPurgeTarget({ schedule: item.schedule, versions: item.versions.filter(v => v.id === 'version-1') })
+  assert.deepEqual(await purgeTrashSelection({ mode: 'selected', schedules: [], versions: [target] }), { schedules: 0, versions: 1 })
+  assert.deepEqual((await getTrashContents()).deletedVersions[0].versions.map(v => v.id), ['version-2'])
+  assert.equal((await getSchedule('schedule-1'))?.deletedAt, null)
+})
+
+test('restauração e exclusão definitiva concorrentes da mesma versão têm somente uma vencedora', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  const target = trashPurgeTarget((await getTrashContents()).deletedVersions[0])
+  const { restoreScheduleVersion } = await import('../../src/storage/database.ts')
+  const results = await Promise.allSettled([restoreScheduleVersion('version-1'), purgeTrashSelection({ mode: 'selected', schedules: [], versions: [target] })])
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal((await getSchedule('schedule-1'))?.deletedAt, null)
+  const remaining = await getScheduleVersions('schedule-1', { includeDeleted: true })
+  if (results[0].status === 'fulfilled') {
+    assert.equal(remaining.length, 1)
+    assert.equal(remaining[0].deletedAt, null)
+  } else assert.deepEqual(remaining, [])
 })
