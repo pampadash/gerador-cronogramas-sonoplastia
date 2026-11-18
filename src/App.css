@@ -2354,3 +2354,12 @@
 .trash-selection input, .trash-item-check input { width: auto; flex-shrink: 0; }
 .trash-item-check { margin: .55rem 0; }
 .operation-dialog p { overflow-wrap: anywhere; }
+
+/* 024-B: recuperação de rascunhos; acabamento visual em etapa posterior. */
+.draft-recovery { display: grid; gap: 12px; }
+.draft-recovery .editor-panel-heading { flex-wrap: wrap; gap: 12px; }
+.draft-recovery-button { width: auto; max-width: 100%; white-space: normal; }
+.draft-recovery-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #94a3b8; border-radius: 8px; min-width: 0; }
+.draft-recovery-item > div { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.draft-recovery-item h3, .draft-recovery-item p { margin: 0 0 4px; }
+@media (max-width: 600px) { .draft-recovery-button { width: 100%; } }

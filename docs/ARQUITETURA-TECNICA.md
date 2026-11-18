@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.22, autorizada na 023.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-17 (solicitação 023).
+- **Data desta revisão documental:** 2026-11-18 (solicitação 025).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -24,7 +24,8 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Conversão local de texto livre revisável, preservação de original e fragmentos e revisão explícita antes de registrar nova versão; validação MAN-16-T a Y.
 - Histórico com pesquisa brasileira/ISO, normalização de acentos, filtro por última versão ativa, ordenação pela data da programação, atualização manual e duplicação de versão selecionada ou histórico ativo completo; edição/restauração histórica como novo rascunho. MAN-19-A a I aprovados.
 - Lixeira com restauração, exclusão definitiva individual/coletiva e quatro modalidades de seleção; diálogos próprios no histórico/lixeira; Home com até três cronogramas distintos e atividade por atualização. MAN-20-A a M aprovados.
-- A suíte atual contém 197 testes definidos. Em 2026-11-17 (022-rev3), a execução local relatada aprovou 197 testes, build e lint; 13 cenários MAN-20 aprovados pelo usuário nas duas revisões. Etapa 03 consolidada na 017; 04.01–04.08 validadas no escopo previsto.
+- Recuperação explícita de rascunhos persistidos como cópias independentes (DEC-047), sem reconstruir vínculos históricos; diálogo de remoção de trecho e revisão de acentuação. MAN-21-A a I aprovados.
+- A suíte atual contém 206 testes definidos. Em 2026-11-17 (024-B), execução local relatada aprovou 206 testes, build e lint; 39 cenários MAN-18 a MAN-21 aprovados pelo usuário ao longo da etapa 04. Etapa 03 consolidada na 017; etapa 04 validada no escopo e consolidação 025 autorizada.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -37,10 +38,10 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 
 ### 1.3 Pendências de implementação ou validação
 
-- Revalidar os limites de 10 cronogramas/versões ativas nos fluxos integrados; MAN-20-F aprovado no escopo, avisos externos ainda sujeitos a revisão.
-- Completar regressões da edição histórica (já validada nos cenários MAN-08, MAN-12, MAN-13, MAN-14 e MAN-15), incluindo limites, conflitos e troca de modelos.
-- Etapa 04: integridade e concorrência validadas em MAN-18; histórico e duplicação em MAN-19; lixeira, limites, diálogos nesses fluxos e Home em MAN-20. Completar regressões integradas, recuperação de sessões anteriores e diálogos externos. Importação/exportação de backup ainda pendente.
-- Investigar e corrigir os caracteres corrompidos na interface e adicionar verificação de regressão.
+- Revalidar os limites de 10 cronogramas/versões ativas ao integrar backup; MAN-20-F e MAN-21-I aprovados no escopo.
+- Revalidar edição histórica e recuperação ao integrar backup; MAN-18/19/20/21 aprovados no escopo.
+- Etapa 04 validada no escopo: MAN-18/19/20/21; recuperação independente, diálogos e regressões da 024-B. Próxima etapa 05: auditar e planejar integração de backup, incluindo conflitos, segurança e cobertura dos rascunhos, que não integram o schema 4 atual.
+- Revalidar codificação/renderização em outros navegadores; MAN-21-G aprovado no escopo.
 - Concluir integração de exportação/importação, prévia, resolução de conflitos e aplicação atômica de backups.
 - Validar PWA/offline, acessibilidade, responsividade e compatibilidade.
 - Não considerar a criptografia isolada como validação de segurança do fluxo completo de backup.
@@ -74,6 +75,7 @@ src/
 ├── App.tsx
 ├── App.css
 ├── EditorReview.tsx
+├── DraftRecovery.tsx
 ├── OperationDialog.tsx
 ├── SchedulesPage.tsx
 ├── TemplatesPage.tsx
@@ -235,14 +237,14 @@ O script de testes configurado utiliza os seguintes arquivos:
 | `tests/formatter/whatsappFormatter.test.ts` |               29 |
 | `tests/templates/officialTemplates.test.ts` |               18 |
 | `tests/validation/videoUrl.test.ts`         |                4 |
-| `tests/storage/database.test.ts`            |               80 |
+| `tests/storage/database.test.ts`            |               89 |
 | `tests/conversion/textConversion.test.ts`   |               12 |
 | `tests/validation/scheduleReview.test.ts`   |                4 |
-| **Total definido**                          |         **197** |
+| **Total definido**                          |         **206** |
 
 Em 2026-10-21, foram registrados 38 testes aprovados, build aprovado, lint aprovado e verificação de whitespace aprovada. Em 2026-10-22, a execução relatada aprovou 63 testes, além de build e lint. Esses resultados não validam a matriz funcional completa nem substituem testes de integração ou revisão de segurança.
 
-A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H; em 2026-11-17, a 018-B aprovou 165 testes, build, lint e MAN-18-A a H; a 020/rev2 aprovou 175 testes, build, lint e MAN-19-A a I; a 022-rev2 aprovou 187 testes e MAN-20-A a I; a 022-rev3 aprovou 197 testes, build, lint e MAN-20-J a M. Consulte `docs/TESTES.md` para as evidências.
+A tabela acima apresenta a quantidade de testes definidos por arquivo. Na execução local relatada em 2026-11-02, os 99 testes foram aprovados. Em 2026-11-14, a solicitação 010 aprovou 123 testes, build e lint, além de MAN-14-L/M/N; a 012-rev2 aprovou 128 testes, build, lint e MAN-15-O/P/Q/R/S; a 014-rev2 aprovou 145 testes, build, lint e MAN-16-T/U/V/W/X/Y; a 016-B aprovou 154 testes, build, lint e MAN-17-A a H; em 2026-11-17, a 018-B aprovou 165 testes, build, lint e MAN-18-A a H; a 020/rev2 aprovou 175 testes, build, lint e MAN-19-A a I; a 022-rev2 aprovou 187 testes e MAN-20-A a I; a 022-rev3 aprovou 197 testes, build, lint e MAN-20-J a M; a 024-B aprovou 206 testes, build, lint e MAN-21-A a I. Consulte `docs/TESTES.md` para as evidências.
 
 A cobertura existente não demonstra que todas as funcionalidades da especificação estejam implementadas. Em especial, permanecem pendentes regressões adicionais de persistência, integração de personalizados, importação, atomicidade, PWA, acessibilidade e compatibilidade.
 
@@ -258,9 +260,13 @@ Registrar somente resultados realmente observados. O plano detalhado e o estado 
 
 ## 8. Integridade e tratamento de falhas
 
+Na 024-B, `getEditableDrafts` consulta todos os rascunhos (inclusive texto livre) por revisão; `draftRecoveryIssue` valida a compatibilidade da definição e do conteúdo sem alterar o original. `recoverEditableDraft(sourceId, expectedUpdatedAt)` revalida a revisão na transação de `drafts`, materializa os conteúdos e usa `add` com nova sessão/ID e timestamps. Preserva ambos os modos, data, omissões, fragmentos e snapshot, sem consultar modelo atual para substituir definição histórica. Legados não resolvidos ficam preservados, bloqueados para recuperação visual. Nenhuma escrita de cronograma/versão/modelo nessa operação.
+
+`prepareRecoveredDraft` gera nova identidade em sessionStorage; `DraftRecovery.tsx` lista outros rascunhos na criação sob demanda e usa `OperationDialog` para confirmar a cópia após autosave do editor atual. Falha de ativação após persistência não desfaz a cópia; atualizar listagem. O salvamento explícito cria cronograma independente e respeita limites 10/10; não recria origem purgada. O diálogo de remoção de trecho literal reutiliza `OperationDialog`; mensagens de armazenamento acentuadas. Não há alteração de schema, contador de rascunhos na Home ou limpeza automática. MAN-21 validado por relato do usuário; não garante recuperação de dados não persistidos ou todos os legados.
+
 Na 022/rev3, `getTrashContents` consulta cronogramas e versões em leitura consistente, separa cronogramas excluídos completos de versões excluídas individualmente de pais ativos. `trashPurgeTarget` representa a confirmação com IDs, `deletedAt` e revisão `updatedAt` do pai. `purgeTrashSelection` (`schedules`, `versions`, `all`, `selected`) revalida os alvos e os conjuntos completos nos modos coletivos em uma única transação de `schedules` e `versions`, antes de qualquer exclusão. Rejeita duplicidade, sobreposição, estado ativo ou desatualizado. Excluir cronograma completo remove todas as versões; excluir versão individual conserva pai, demais versões e rascunhos, mesmo quando não restam versões. Falhas revertem exclusões e atualização do pai. `deleteScheduleAndVersions` e `emptyDeletedSchedules` reutilizam a operação. Não há alteração de schema ou exclusão automática de rascunhos; o controle de origem ativa da 019 bloqueia salvamento derivado de origem purgada.
 
-`OperationDialog.tsx` reutilizado pelo histórico e lixeira: `showModal`, foco inicial em Cancelar, Escape, retorno ao controle de origem/título, guarda síncrona contra dupla confirmação, mensagens de falha e bloqueio enquanto a operação executa. Seleção manual inicial vazia, limpa após atualização ou conclusão. `nextScheduleActivity` mantém timestamp monotônico; exclusão/restauração/purga individual atualizam o pai na transação. `getHomeActivity` obtém contador ativo e até três IDs distintos ordenados por atualização, com versões ativas correspondentes; Home reconsulta ao recuperar foco. MAN-20 A–M validado por relato do usuário, sem substituir regressões amplas. Rascunhos não têm vínculo persistente direto com pai; recuperação de sessões anteriores ainda pendente.
+`OperationDialog.tsx` reutilizado pelo histórico e lixeira: `showModal`, foco inicial em Cancelar, Escape, retorno ao controle de origem/título, guarda síncrona contra dupla confirmação, mensagens de falha e bloqueio enquanto a operação executa. Seleção manual inicial vazia, limpa após atualização ou conclusão. `nextScheduleActivity` mantém timestamp monotônico; exclusão/restauração/purga individual atualizam o pai na transação. `getHomeActivity` obtém contador ativo e até três IDs distintos ordenados por atualização, com versões ativas correspondentes; Home reconsulta ao recuperar foco. MAN-20 A–M validado por relato do usuário, sem substituir regressões amplas. Rascunhos não têm vínculo persistente direto com pai; a recuperação independente foi implementada posteriormente na 024-B (DEC-047).
 
 Na 020, `historyList.ts` concentra pesquisa, ordenação e filtros sem mutar a lista. `SchedulesPage.tsx` apresenta a data e o tipo da última versão ativa, com desempate estável, atualização manual, preservação de seleção quando possível e diálogo de duplicação. A Home mantém atividade recente por atualização. A camada de persistência cria cópias em uma transação de cronogramas e versões, conferindo origem ativa, limite e, para cópia integral, conjunto de versões ativas apresentado na confirmação. IDs e datas de criação são novos; datas de programação, conteúdo, snapshots e fragmentos são preservados, mantendo ordem. Não copia versões excluídas ou rascunhos; não substitui definição legada não resolvida por modelo atual. Falhas abortam a transação inteira.
 

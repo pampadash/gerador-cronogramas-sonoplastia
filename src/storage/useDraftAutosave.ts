@@ -13,6 +13,7 @@ import { captureTemplateSnapshot, resolveTemplateSnapshot } from '../templates/t
 import {
   createScheduleVersion,
   getEditableDraft,
+  recoverEditableDraft,
   getCustomTemplate,
   getSchedule,
   getScheduleVersions,
@@ -136,6 +137,20 @@ function createIdentity(now = new Date().toISOString()): DraftIdentity {
     createdAt: now,
     versionCreatedAt: now,
   }
+}
+
+/** Recuperação explícita: jamais reutiliza a identidade da sessão ou do histórico de origem. */
+export async function prepareRecoveredDraft(source: Pick<EditableDraftRecord, 'id' | 'updatedAt'>): Promise<{
+  sessionId: string
+  templateId: TemplateId | null
+}> {
+  const { sessionId, draft } = await recoverEditableDraft(source.id, source.updatedAt)
+  try {
+    writeIdentity(sessionId, draft.templateId, createIdentity(draft.createdAt))
+  } catch {
+    throw new Error('A cópia foi salva, mas não foi possível abrir a nova sessão. Atualize a lista de rascunhos; os registros foram preservados.')
+  }
+  return { sessionId, templateId: draft.templateId }
 }
 
 export async function prepareHistoricalDraft(version: ScheduleVersionRecord): Promise<{

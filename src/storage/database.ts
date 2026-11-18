@@ -941,7 +941,7 @@ export async function markVersionDeleted(
 
     if (!version) {
       guardError = new StorageError(
-        'A versao informada nao existe.',
+        'A versão informada não existe.',
         'TRANSACTION_FAILED',
       )
       transaction.abort()
@@ -950,7 +950,7 @@ export async function markVersionDeleted(
 
     if (version.deletedAt !== null && version.deletedAt !== undefined) {
       guardError = new StorageError(
-        'Esta versao ja esta na lixeira.',
+        'Esta versão já está na lixeira.',
         'TRANSACTION_FAILED',
       )
       transaction.abort()
@@ -978,7 +978,7 @@ export async function markVersionDeleted(
 
   request.onerror = () => {
     guardError = new StorageError(
-      'Nao foi possivel consultar a versao.',
+      'Não foi possível consultar a versão.',
       'TRANSACTION_FAILED',
     )
     transaction.abort()
@@ -1022,7 +1022,7 @@ export async function restoreScheduleVersion(
     if (!version) {
       abortWithError(
         new StorageError(
-          'A versao informada nao existe.',
+          'A versão informada não existe.',
           'TRANSACTION_FAILED',
         ),
       )
@@ -1032,7 +1032,7 @@ export async function restoreScheduleVersion(
     if (version.deletedAt === null || version.deletedAt === undefined) {
       abortWithError(
         new StorageError(
-          'Esta versao nao esta na lixeira.',
+          'Esta versão não está na lixeira.',
           'TRANSACTION_FAILED',
         ),
       )
@@ -1047,7 +1047,7 @@ export async function restoreScheduleVersion(
       if (!schedule) {
         abortWithError(
           new StorageError(
-            'O cronograma correspondente nao existe.',
+            'O cronograma correspondente não existe.',
             'TRANSACTION_FAILED',
           ),
         )
@@ -1057,7 +1057,7 @@ export async function restoreScheduleVersion(
       if (schedule.deletedAt !== null && schedule.deletedAt !== undefined) {
         abortWithError(
           new StorageError(
-            'Restaure o cronograma antes de restaurar esta versao.',
+            'Restaure o cronograma antes de restaurar esta versão.',
             'SCHEDULE_DELETED',
           ),
         )
@@ -1077,7 +1077,7 @@ export async function restoreScheduleVersion(
         if (activeVersionCount >= MAX_ACTIVE_VERSIONS_PER_SCHEDULE) {
           abortWithError(
             new StorageError(
-              'Limite de 10 versões ativas atingido. Mova outro rascunho para a lixeira antes de restaurar esta versão.',
+              'Limite de 10 versões ativas atingido. Mova outra versão para a lixeira antes de restaurar esta versão.',
               'VERSION_LIMIT_REACHED',
             ),
           )
@@ -1102,7 +1102,7 @@ export async function restoreScheduleVersion(
     scheduleRequest.onerror = () => {
       abortWithError(
         new StorageError(
-          'Nao foi possivel consultar o cronograma.',
+          'Não foi possível consultar o cronograma.',
           'TRANSACTION_FAILED',
         ),
       )
@@ -1112,7 +1112,7 @@ export async function restoreScheduleVersion(
   versionRequest.onerror = () => {
     abortWithError(
       new StorageError(
-        'Nao foi possivel consultar a versao.',
+        'Não foi possível consultar a versão.',
         'TRANSACTION_FAILED',
       ),
     )
@@ -1167,6 +1167,94 @@ export async function saveEditableDraft(
   }
   try { await completion } catch (error) { if (guardError) throw guardError; throw error }
   return persisted
+}
+
+/** Uma cópia recuperada não contém identidade histórica; os dados originais permanecem intactos. */
+export interface RecoveredDraft {
+  sessionId: string
+  draft: EditableDraftRecord
+}
+
+function recoveryContent(source: EditableDraftRecord): EditableDraftRecord {
+  if (typeof source.id !== 'string' || !source.id || typeof source.date !== 'string' ||
+      !Number.isFinite(Date.parse(source.updatedAt)) || !source.contents ||
+      (source.activeMode !== 'visual' && source.activeMode !== 'free-text')) {
+    throw new Error('Rascunho com metadados inválidos. O original foi preservado.')
+  }
+  const { visual, freeText } = source.contents
+  if (source.templateId !== null && (typeof source.templateId !== 'string' ||
+      (source.templateId !== 'saturday' && source.templateId !== 'sunday' && !isCustomTemplateId(source.templateId)))) {
+    throw new Error('Identificador de modelo inválido. O original foi preservado.')
+  }
+  if ((source.templateId !== null && !visual) || (visual && visual.templateId !== source.templateId)) {
+    throw new Error('Definição histórica ausente ou incompatível. O original foi preservado.')
+  }
+  if (visual && (visual.mode !== 'visual' || !visual.values || typeof visual.values !== 'object' || Array.isArray(visual.values) ||
+      !Array.isArray(visual.removedBlockIds) || visual.removedBlockIds.some(id => typeof id !== 'string'))) {
+    throw new Error('Conteúdo visual inválido. O original foi preservado.')
+  }
+  if (freeText && (freeText.mode !== 'free-text' || typeof freeText.text !== 'string')) {
+    throw new Error('Conteúdo em texto livre inválido. O original foi preservado.')
+  }
+  // Para oficiais legados, somente a definição congelada é aceita; nunca a definição atual.
+  const normalized = normalizeDraftContent(structuredClone(source), true)
+  if (normalized.contents.visual && !normalized.contents.visual.templateSnapshot) {
+    throw new Error('Modelo histórico não resolvido. O rascunho foi preservado e não será reinterpretado.')
+  }
+  return normalized
+}
+
+export function draftRecoveryIssue(source: EditableDraftRecord): string | null {
+  try { recoveryContent(source); return null }
+  catch (error) { return error instanceof Error ? error.message : 'Rascunho indisponível para recuperação. O original foi preservado.' }
+}
+
+export async function getEditableDrafts(): Promise<EditableDraftRecord[]> {
+  const database = await openAppDatabase()
+  const transaction = database.transaction(STORES.drafts, 'readonly')
+  const drafts = await requestResult<EditableDraftRecord[]>(transaction.objectStore(STORES.drafts).getAll())
+  return drafts.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)) || String(a.id).localeCompare(String(b.id)))
+}
+
+/** Revalida a revisão na mesma transação da cópia. Não grava cronogramas, versões ou modelos. */
+export async function recoverEditableDraft(sourceId: string, expectedUpdatedAt: string): Promise<RecoveredDraft> {
+  const database = await openAppDatabase()
+  const transaction = database.transaction(STORES.drafts, 'readwrite')
+  const completion = transactionResult(transaction)
+  const store = transaction.objectStore(STORES.drafts)
+  let result: RecoveredDraft | undefined
+  let guardError: unknown
+  const abort = (error: unknown) => {
+    guardError = error
+    try { transaction.abort() } catch { /* A transação pode já ter sido encerrada. */ }
+  }
+  const request = store.get(sourceId)
+  request.onsuccess = () => {
+    try {
+      const source = request.result as EditableDraftRecord | undefined
+      if (!source || !expectedUpdatedAt || source.updatedAt !== expectedUpdatedAt) {
+        throw new StorageError('O rascunho mudou ou não está mais disponível. Atualize a lista antes de recuperar.', 'DRAFT_CONFLICT')
+      }
+      const content = recoveryContent(source)
+      const sessionId = crypto.randomUUID()
+      const now = new Date().toISOString()
+      const draft: EditableDraftRecord = {
+        id: `${sessionId}:${content.templateId ?? 'free-text'}`,
+        templateId: content.templateId,
+        date: content.date,
+        contents: content.contents,
+        activeMode: content.activeMode,
+        createdAt: now,
+        updatedAt: now,
+      }
+      // add impede que uma colisão de destino sobrescreva qualquer registro.
+      store.add(draft)
+      result = { sessionId, draft }
+    } catch (error) { abort(error) }
+  }
+  try { await completion } catch (error) { throw guardError ?? error }
+  if (!result) throw new StorageError('Não foi possível recuperar o rascunho.', 'TRANSACTION_FAILED')
+  return result
 }
 
 export async function getEditableDraft(

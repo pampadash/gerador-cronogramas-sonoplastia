@@ -3,9 +3,9 @@
 - **Versão:** 1.22
 - **Estado:** requisitos funcionais aprovados; implementação em andamento, com pendências de integração e validação registradas neste documento.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
-- **Última consolidação:** 2026-11-17 (solicitação 023)
+- **Última consolidação:** 2026-11-18 (solicitação 025)
 - **Implementação:** parcial; verificar a seção de estado atual e as pendências antes de considerar o produto concluído.
-- **Testes:** 197 testes automatizados, build e lint aprovados em 2026-11-17 (022-rev3); 13 cenários MAN-20 aprovados pelo usuário (A–I na rev2, J–M na rev3). Etapa 03 consolidada; 04.01–04.08 validadas no escopo previsto; demais critérios têm estados próprios em `docs/TESTES.md`.
+- **Testes:** 206 testes automatizados, build e lint aprovados em 2026-11-17 (024-B); 39 cenários MAN-18 a MAN-21 aprovados pelo usuário. Etapas 03 e 04 validadas no escopo previsto, consolidação 025 autorizada; demais critérios têm estados próprios em `docs/TESTES.md`.
 
 ## 1. Objetivo
 
@@ -357,6 +357,7 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 - **DEC-044:** manter dez anúncios no oficial de sábado, remoção conjunta aprovada, preservação de snapshots e consolidação do editor na v1.21; ver registro de decisões.
 - **DEC-045:** escolha entre duplicação da versão selecionada ou de todo o histórico ativo.
 - **DEC-046:** revisão da DEC-016; exclusão definitiva individual e quatro modalidades de esvaziamento, confirmadas, atômicas e sem exclusão automática. Consolidação na v1.22.
+- **DEC-047:** recuperação independente de rascunhos persistidos de sessões anteriores (opção A); implementação validada na 024-B, v1.22 mantida.
 
 ## 17. Pendências de implementação e validação
 
@@ -366,7 +367,7 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 
 ## 18. Estado do projeto
 
-Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. Em 2026-11-17, 04.01–04.08 foram validadas no escopo registrado (197 testes automatizados e MAN-20-A a M), com v1.22 autorizada na 023; 04.09/04.10 e recuperação de sessões anteriores ainda pendentes. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
+Esta especificação foi aprovada como base funcional em 2026-10-19; as classificações dos modelos oficiais foram aprovadas na versão 1.16, a direção visual foi aprovada na versão 1.17 e a proposta técnica de backup criptografado foi documentada na versão 1.18 e aprovada como base de planejamento na versão 1.19. A aprovação não equivale à implementação ou validação de segurança; as pendências acima continuam abertas. A aprovação da especificação não significa que todo o código foi implementado nem que todos os testes foram executados. Em 2026-11-14, a etapa 03 foi implementada e validada nos cenários registrados (154 testes automatizados e MAN-17-A a H); a v1.21 foi autorizada na 017. Em 2026-11-17, 04.01–04.08 foram validadas no escopo registrado (197 testes automatizados e MAN-20-A a M), com v1.22 autorizada na 023; a 024-B validou recuperação independente e regressões integradas (206 testes e MAN-21-A a I). Consolidação final 025 autorizada, etapa 04 validada no escopo. Etapa 05 é a próxima: integração de backup, importação e criptografia. Backup integrado, PWA, segurança, desempenho, compatibilidade e deploy continuam pendentes.
 
 ## 19. Regras aprovadas de histórico, limites e interface
 
@@ -376,7 +377,7 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 - Alterar a data de um cronograma e salvar uma nova versão deve criar outro cronograma independente, preservando o registro anterior.
 - Iniciar uma nova criação deve gerar uma identidade independente, ainda que o modelo e a data coincidam com outro cronograma.
 - O salvamento automático persiste somente o rascunho editável; não cria versões históricas. Somente a ação explícita de salvar nova versão pode acrescentar uma versão ao histórico.
-- A retomada de um rascunho após recarga deve continuar possível, sem reutilizar a identidade de outro cronograma.
+- A retomada de um rascunho após recarga deve continuar possível, sem reutilizar a identidade de outro cronograma. Na implementação validada (DEC-047), rascunhos de sessões anteriores podem ser listados e recuperados explicitamente como cópias independentes, sem alterar o original ou criar versão automaticamente. Preservam-se os dois modos, data, snapshot, omissões e fragmentos. A recuperação depende de dados persistidos; legados não resolvidos permanecem preservados sem substituição silenciosa da definição.
 
 ### 19.2 Home
 - Não exibir um contador separado de rascunhos na Home; esse indicador não oferece informação suficientemente distinta do total de cronogramas salvos.
@@ -394,7 +395,7 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 - Ao atingir o limite, impedir a criação de outra versão e apresentar uma janela personalizada com orientação para liberar espaço.
 - Qualquer versão pode ser movida para a lixeira de versões, liberando vaga. A restauração de uma versão deve respeitar o limite.
 - Todas as versões seguem as mesmas regras de exclusão recuperável. Ao atingir o limite, o usuário pode mover qualquer versão para a lixeira para liberar uma vaga; a restauração continua sujeita ao limite.
-- Os limites foram validados nos cenários MAN-20-F e testes de persistência; regressões integradas e avisos externos ao histórico/lixeira permanecem pendentes.
+- Os limites foram validados nos cenários MAN-20-F, MAN-21-I e testes de persistência; revalidar ao integrar backup.
 
 ### 19.5 Edição de versões
 - O usuário pode selecionar uma versão específica como base para edição.

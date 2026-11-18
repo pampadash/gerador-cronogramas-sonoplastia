@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.22, autorizada na 023; etapa 03 consolidada, 04.01–04.08 validadas no escopo previsto, implementação em andamento.
+- **Especificação funcional base:** v1.22, mantida na 025; etapas 03 e 04 validadas no escopo previsto, consolidação final 04 autorizada; implementação do produto em andamento.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
@@ -187,13 +187,21 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 - **Integridade:** revalidar os alvos, estados e revisão do pai na mesma transação de cronogramas/versões, exigir conjunto completo nos modos coletivos, rejeitar alvos duplicados/sobrepostos/obsoletos; falha reverte toda a operação. Preservar rascunhos editáveis sem associação presumida e bloquear gravações derivadas de origens purgadas. Atualizar atividade do pai após operação individual de versão. Limites 10/10 preservados.
 - **Evidência:** 022-rev2 187 testes, build/lint e MAN-20-A a I; rev3 197 testes, build/lint e J a M aprovados, sem observações pendentes. E09/E10/E11 corrigidas no escopo; E12 parcial. IndexedDB v6/schema 4, dependências e criptografia inalterados. Diálogos fora de histórico/lixeira, recuperação de sessões anteriores e regressões amplas pendentes. Sem autorização de deploy.
 
+## DEC-047 — Recuperação independente de rascunhos (opção A)
+
+- **Decisão:** permitir listar rascunhos persistidos de sessões anteriores e recuperar o conteúdo como nova cópia independente, com confirmação explícita. Preservar original, data, dois modos, modo ativo, valores, omissões, fragmentos e snapshot histórico. Não restaurar vínculo histórico antigo por inferência, nem criar versão automaticamente.
+- **Motivo:** E12; vínculo de sessão parcialmente em sessionStorage, sem identidade histórica persistente no registro editável. A opção A evita reutilizar identidade anterior ou reinterpretar modelo. Opção B (retomar vínculo persistente) não aprovada nesta etapa.
+- **Integridade:** conferir revisão na transação de cópia, usar novo ID e `add`, não alterar cronogramas/versões/modelos; salvar versão explicitamente respeita 10/10. Origem purgada não é recriada. Rascunhos não são eliminados automaticamente, inclusive vazios. Snapshots não resolvidos permanecem preservados com aviso. Não adicionar contador na Home. Se ativação da sessão falhar após cópia, registro permanece disponível.
+- **Evidências:** 024-A em leitura, escolha A e 024-B autorizadas; 206/206 testes, build/lint e MAN-21-A a I aprovados sem observações. E15 (diálogo de remoção de trecho) e E16 (acentuação no escopo) também corrigidas. 025 autorizada para consolidar 12 arquivos e encerrar etapa 04 no escopo, v1.22/IndexedDB v6/schema 4/dependências inalterados.
+- **Limites:** não equivale a backup externo ou garantia de persistência após fechamento abrupto; legados não resolvidos não são reinterpretados. Backup integrado, segurança, PWA, acessibilidade ampla e compatibilidade permanecem pendentes. Nenhuma autorização de deploy.
+
 ## Pendências abertas
 
-1. Revalidar limites 10/10 em regressões integradas; MAN-17-F e MAN-20-F aprovados no escopo, avisos externos ao histórico/lixeira ainda sujeitos a revisão.
-2. Revalidar Home em regressões integradas; MAN-20-H aprovou contador, atividade recente, exclusão, restauração e foco.
-3. Regressões integradas da edição histórica DEC-039 e lixeira DEC-046; MAN-18/19/20 aprovados no escopo. Diagnosticar recuperação de sessões anteriores (E12).
-4. Revisar diálogos externos ao histórico/lixeira e resolução explícita de conflitos; MAN-20-G/M aprovados no escopo, acessibilidade ampla pendente.
-5. Diagnosticar e corrigir os caracteres corrompidos com teste de regressão.
+1. Revalidar limites 10/10 ao integrar backup; MAN-17-F, MAN-20-F e MAN-21-I aprovados no escopo.
+2. Revalidar Home após futuras alterações; MAN-20-H e MAN-21-I aprovados no escopo.
+3. Revalidar histórico DEC-039, lixeira DEC-046 e recuperação DEC-047 após integração de backup; MAN-18/19/20/21 aprovados no escopo. Definir cobertura de rascunhos no backup.
+4. Validar diálogos de futuras operações de backup e resolução explícita de conflitos; MAN-20-G/M e MAN-21-F aprovados no escopo, acessibilidade ampla pendente.
+5. Revalidar codificação e renderização entre navegadores; MAN-21-G aprovado no escopo, sem corrupção identificada na inspeção 024-A.
 6. Concluir a validação do esquema, a integração segura de importação e a atomicidade; executar os testes restantes e benchmark antes de liberar o backup criptografado.
 7. Validar PWA/offline, acessibilidade, responsividade e compatibilidade em navegadores.
 8. Definir a licença do código antes de qualquer eventual mudança do repositório para público.

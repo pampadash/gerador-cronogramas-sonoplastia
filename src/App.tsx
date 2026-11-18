@@ -9,7 +9,10 @@ import { ConversionReview, VersionReview } from './EditorReview.tsx'
 import { recognizeText, planConversion, type ConflictChoice, type ConversionResult } from './conversion/textConversion.ts'
 import { reviewSchedule } from './validation/scheduleReview.ts'
 import { formatWhatsAppSchedule, type BlockValues, type HymnValues, type MusicMessageValues, type AnnouncementValues } from './formatter/whatsappFormatter.ts'
-import { prepareHistoricalDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
+import { prepareHistoricalDraft, prepareRecoveredDraft, useDraftAutosave } from './storage/useDraftAutosave.ts'
+import { DraftRecovery } from './DraftRecovery.tsx'
+import { OperationDialog, type OperationRequest } from './OperationDialog.tsx'
+import type { EditableDraftRecord } from './storage/database.ts'
 import { SchedulesPage } from './SchedulesPage.tsx'
 import { TrashPage } from './TrashPage.tsx'
 import { getHomeActivity, getCustomTemplates } from './storage/database.ts'
@@ -189,6 +192,19 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
   setSelectedTemplate(template)
 }
 
+  async function handleRecoverDraft(source: EditableDraftRecord) {
+    const { sessionId: nextSessionId, templateId } = await prepareRecoveredDraft(source)
+    try {
+      sessionStorage.setItem(`sonoplastia:draft-template:${nextSessionId}`, templateId ?? 'free-text')
+      sessionStorage.setItem('sonoplastia:active-draft-session', nextSessionId)
+    } catch {
+      throw new Error('A cópia foi salva, mas não foi possível ativar a sessão. Atualize a lista de rascunhos; os registros foram preservados.')
+    }
+    setSelectedTemplate(templateId)
+    setSessionId(nextSessionId)
+    navigate('create')
+  }
+
   async function handleEditHistoricalVersion(version: ScheduleVersionRecord) {
     const { sessionId: nextSessionId, templateId } = await prepareHistoricalDraft(version)
 
@@ -319,6 +335,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
     sessionId={sessionId}
     onSelect={selectTemplateForNewSchedule}
     onCreateIndependent={() => startNewSchedule()}
+    onRecover={handleRecoverDraft}
   />
 )}
 
@@ -612,11 +629,13 @@ function CreatePage({
   sessionId,
   onSelect,
   onCreateIndependent,
+  onRecover,
 }: {
   selectedTemplate: TemplateId | null
   sessionId: string
   onSelect: (template: TemplateId, nextSessionId?: string) => void
   onCreateIndependent: () => void
+  onRecover: (source: EditableDraftRecord) => Promise<void>
 }) {
 
   const [date, setDate] = useState(() => {
@@ -641,6 +660,7 @@ function CreatePage({
   const [saveReviewOpen, setSaveReviewOpen] = useState(false)
   const [reviewBusy, setReviewBusy] = useState(false)
   const [reviewError, setReviewError] = useState('')
+  const [fragmentOperation, setFragmentOperation] = useState<OperationRequest | null>(null)
 
   const autosave = useDraftAutosave({
     templateId: selectedTemplate,
@@ -1106,11 +1126,14 @@ function CreatePage({
             onClick={onCreateIndependent}>
             <Icon name="plus" size={18} /> Novo cronograma independente
           </button>
-          <p className="editor-disclaimer">A nova sessão começa vazia. Salve uma versão antes de sair para consultá-la pelo histórico; ainda não há uma tela para recuperar rascunhos de sessões anteriores.</p>
+          <p className="editor-disclaimer">A nova sessão começa vazia. Versões salvas aparecem no histórico; rascunhos persistidos podem ser recuperados abaixo como cópias independentes.</p>
           {autosave.status !== 'saved' && <p className="editor-disclaimer">Aguarde a confirmação do autosave. Se houver falha, exporte o rascunho de emergência antes de sair.</p>}
         </div>
         {templateError && <p className="editor-error" role="alert">{templateError}</p>}
       </section>
+      <DraftRecovery currentDraftId={`${sessionId}:${selectedTemplate ?? 'free-text'}`}
+        disabled={autosave.status !== 'saved' || autosave.versioning || reviewBusy || !!conversion || saveReviewOpen || !!fragmentOperation}
+        onRecover={onRecover} />
       {activeMode === 'visual' && (
         <>
           <div className="section-heading template-heading">
@@ -1190,7 +1213,12 @@ function CreatePage({
                 <p>Trechos literais aparecem após os blocos do modelo e são preservados no histórico.</p>
                 {freeTextBlocks.map((fragment, index) => <div className="editor-review-fragment" key={index}>
                   <label className="editor-field"><span>Trecho {index + 1}</span><textarea rows={4} value={fragment} onChange={event => setFreeTextBlocks(previous => previous.map((item,i) => i === index ? event.target.value : item))} /></label>
-                  <button type="button" className="text-button" onClick={() => { if (window.confirm('Remover este trecho desta cópia? As versões já salvas não serão alteradas.')) setFreeTextBlocks(previous => previous.filter((_,i) => i !== index)) }}>Remover trecho</button>
+                  <button type="button" className="text-button" onClick={() => setFragmentOperation({
+                    title: 'Remover trecho literal?',
+                    description: `Remover o trecho ${index + 1} deste rascunho? As versões já salvas não serão alteradas.`,
+                    confirmLabel: 'Remover trecho', destructive: true,
+                    onConfirm: async () => { setFreeTextBlocks(previous => previous.filter((_, i) => i !== index)) },
+                  })}>Remover trecho</button>
                 </div>)}
                 <button type="button" className="button button-outline" onClick={() => setFreeTextBlocks(previous => [...previous, ''])}>+ Adicionar trecho literal</button>
               </section>
@@ -1239,6 +1267,7 @@ function CreatePage({
         </section>
       )}
 
+      {fragmentOperation && <OperationDialog request={fragmentOperation} onClose={() => setFragmentOperation(null)} />}
       {conversion && conversionPlan && <ConversionReview result={conversion} plan={conversionPlan} choices={choices} onChoice={(id, choice) => setChoices(previous => ({ ...previous, [id]: choice }))} date={conversionDate} preview={conversionPreview} busy={reviewBusy || autosave.versioning} error={reviewError ? `${reviewError} ${autosave.versionMessage}` : ''} onCancel={() => setConversion(null)} onConfirm={() => void confirmConversion()} />}
       {saveReviewOpen && <VersionReview preview={preview} date={date} issues={issues} busy={reviewBusy || autosave.versioning} error={reviewError ? `${reviewError} ${autosave.versionMessage}` : ''} onCancel={() => setSaveReviewOpen(false)} onConfirm={() => void confirmVersion()} />}
       <section className="preview-panel">

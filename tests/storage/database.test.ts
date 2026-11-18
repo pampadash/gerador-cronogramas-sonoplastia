@@ -13,6 +13,9 @@ import {
   emptyDeletedSchedules,
   getHomeActivity,
   saveEditableDraft,
+  getEditableDrafts,
+  draftRecoveryIssue,
+  recoverEditableDraft,
   purgeTrashSelection,
   getCustomTemplates,
   getCustomTemplate,
@@ -1623,4 +1626,118 @@ test('restauração e exclusão definitiva concorrentes da mesma versão têm so
     assert.equal(remaining.length, 1)
     assert.equal(remaining[0].deletedAt, null)
   } else assert.deepEqual(remaining, [])
+})
+
+test('lista todos os rascunhos, inclusive texto livre, por revisão sem depender da sessão', async () => {
+  const visual = await saveEditableDraft(createEditableDraft({ id: 'legacy-visual' }))
+  const text = await saveEditableDraft(createEditableDraft({ id: 'legacy-text', templateId: null, activeMode: 'free-text', contents: { visual: null, freeText: { mode: 'free-text', text: 'Texto anterior' } }, updatedAt: '2026-10-23T00:00:00.000Z' }))
+  assert.deepEqual(await getEditableDrafts(), [text, visual])
+})
+
+test('recupera ambos os modos e snapshot, fragmentos e omissões em novo ID, sem criar histórico', async () => {
+  const base = createEditableDraft({ id: 'sessao-antiga', activeMode: 'free-text' })
+  base.contents.visual!.removedBlockIds = ['pre-moments-2']
+  base.contents.visual!.freeTextBlocks = ['  Observação: ação \r\nsegunda linha  ']
+  base.contents.freeText = { mode: 'free-text', text: '  Texto livre: oração \r\n  ' }
+  const source = await saveEditableDraft(base)
+  assert.equal(draftRecoveryIssue(source), null)
+  const { sessionId, draft } = await recoverEditableDraft(source.id, source.updatedAt)
+  assert.equal(draft.id, `${sessionId}:saturday`)
+  assert.notEqual(draft.id, source.id)
+  assert.equal(draft.date, source.date)
+  assert.equal(draft.activeMode, source.activeMode)
+  assert.deepEqual(draft.contents, source.contents)
+  assert.deepEqual(await getEditableDraft(source.id), source)
+  assert.deepEqual(await getEditableDraft(draft.id), draft)
+  assert.equal((await getSchedules({ includeDeleted: true })).length, 0)
+  assert.equal((await getEditableDrafts()).length, 2)
+  const edit = { ...draft, contents: { ...draft.contents, freeText: { mode: 'free-text' as const, text: 'Cópia alterada' } } }
+  await saveEditableDraft(edit, draft.updatedAt)
+  assert.deepEqual(await getEditableDraft(source.id), source)
+})
+
+test('recupera texto livre sem modelo com ID independente e sem alterar espaços', async () => {
+  const source = await saveEditableDraft(createEditableDraft({ id: 'antigo:texto', templateId: null, activeMode: 'free-text', contents: { visual: null, freeText: { mode: 'free-text', text: '  Ação 🕊️\r\n  ' } } }))
+  const { sessionId, draft } = await recoverEditableDraft(source.id, source.updatedAt)
+  assert.equal(draft.id, `${sessionId}:free-text`)
+  assert.equal(draft.templateId, null)
+  assert.deepEqual(draft.contents, source.contents)
+  assert.deepEqual(await getEditableDraft(source.id), source)
+})
+
+test('recupera snapshot personalizado mesmo após alteração e exclusão do modelo', async () => {
+  const definition = { ...createEmptyTemplate('custom-recovery'), name: 'Modelo de recuperação', blocks: [createBlock('text', 'campo')] }
+  const original = makeCustomTemplateRecord(definition)
+  await saveManagedCustomTemplate(original, null)
+  const snapshot = captureTemplateSnapshot(definition)
+  const source = await saveEditableDraft(createEditableDraft({ templateId: snapshot.id, contents: { visual: { mode: 'visual', templateId: snapshot.id, values: {}, removedBlockIds: [], freeTextBlocks: ['trecho'], templateSnapshot: snapshot }, freeText: null } }))
+  const changed = makeCustomTemplateRecord({ ...definition, name: 'Nome atualizado' }, original, original.updatedAt)
+  await saveManagedCustomTemplate(changed, original.updatedAt)
+  await deleteManagedCustomTemplate(changed.id, changed.updatedAt)
+  const { draft } = await recoverEditableDraft(source.id, source.updatedAt)
+  assert.deepEqual(draft.contents, source.contents)
+  assert.equal(draft.contents.visual?.templateSnapshot?.name, snapshot.name)
+  assert.equal(await getCustomTemplate(snapshot.id), undefined)
+})
+
+test('rejeita revisão obsoleta e origem removida sem criar cópia', async () => {
+  const source = await saveEditableDraft(createEditableDraft())
+  const updated = await saveEditableDraft({ ...source, date: '2026-11-21' }, source.updatedAt)
+  const check = (error: unknown) => error instanceof StorageError && error.code === 'DRAFT_CONFLICT'
+  await assert.rejects(recoverEditableDraft(source.id, source.updatedAt), check)
+  assert.deepEqual(await getEditableDrafts(), [updated])
+  await deleteEditableDraft(source.id)
+  await assert.rejects(recoverEditableDraft(source.id, updated.updatedAt), check)
+  assert.deepEqual(await getEditableDrafts(), [])
+})
+
+test('recuperações concorrentes geram cópias distintas sem modificar a origem', async () => {
+  const source = await saveEditableDraft(createEditableDraft())
+  const results = await Promise.all([recoverEditableDraft(source.id, source.updatedAt), recoverEditableDraft(source.id, source.updatedAt)])
+  assert.notEqual(results[0].draft.id, results[1].draft.id)
+  assert.equal((await getEditableDrafts()).length, 3)
+  assert.deepEqual(await getEditableDraft(source.id), source)
+  assert.ok(results.every(result => JSON.stringify(result.draft.contents) === JSON.stringify(source.contents)))
+})
+
+test('falha ao adicionar cópia aborta recuperação e mantém rascunho original', async () => {
+  const source = await saveEditableDraft(createEditableDraft())
+  const add = IDBObjectStore.prototype.add
+  IDBObjectStore.prototype.add = function (...args: Parameters<IDBObjectStore['add']>) {
+    if (this.name === 'drafts') throw new DOMException('Falha simulada na recuperação', 'QuotaExceededError')
+    return add.apply(this, args)
+  }
+  try { await assert.rejects(recoverEditableDraft(source.id, source.updatedAt), /Falha simulada/) }
+  finally { IDBObjectStore.prototype.add = add }
+  assert.deepEqual(await getEditableDrafts(), [source])
+})
+
+test('rascunho legado personalizado não resolvido é preservado e não reinterpretado', async () => {
+  const source = createEditableDraft({ templateId: 'custom-legacy', contents: { visual: { mode: 'visual', templateId: 'custom-legacy', values: { campo: 'Valor antigo' }, removedBlockIds: [], freeTextBlocks: ['Literal'], templateSnapshot: null }, freeText: { mode: 'free-text', text: 'Texto preservado' } } })
+  const db = await openAppDatabase()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('drafts', 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+    tx.objectStore('drafts').add(source)
+  })
+  assert.match(draftRecoveryIssue(source) ?? '', /não resolvido/)
+  await assert.rejects(recoverEditableDraft(source.id, source.updatedAt), /não resolvido/)
+  assert.deepEqual(await getEditableDrafts(), [source])
+})
+
+test('recuperação explícita após purga não recria origem nem ocupa vaga até salvar versão', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  const source = await saveEditableDraft(createEditableDraft())
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  await deleteScheduleAndVersions('schedule-1')
+  const { draft } = await recoverEditableDraft(source.id, source.updatedAt)
+  assert.equal((await getSchedules({ includeDeleted: true })).length, 0)
+  assert.deepEqual(draft.contents, source.contents)
+  assert.equal(await getSchedule('schedule-1'), undefined)
+  assert.deepEqual(await getEditableDraft(source.id), source)
+  await assert.rejects(saveDraft(createSchedule({ id: 'blocked' }), createVersion({ id: 'blocked-v', scheduleId: 'blocked' }), { newScheduleOnly: true, source: { scheduleId: 'schedule-1', versionId: 'version-1' } }), (error: unknown) => error instanceof StorageError && error.code === 'SOURCE_UNAVAILABLE')
+  await saveDraft(createSchedule({ id: 'independent' }), createVersion({ id: 'independent-v', scheduleId: 'independent', content: draft.contents.visual! }), { newScheduleOnly: true })
+  assert.equal((await getSchedules()).length, 1)
+  assert.equal(await getSchedule('schedule-1'), undefined)
 })

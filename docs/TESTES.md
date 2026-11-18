@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.22, aprovada na 023.
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 197 testes definidos nas oito suítes configuradas. Na 022-rev3, 197 aprovados e 0 falhas; build e lint aprovados. MAN-20-A a M aprovados pelo usuário (A–I na rev2, J–M na rev3), sem observações pendentes. Isso não valida, por si só, todos os fluxos integrados.
+- **Cobertura automatizada atual:** 206 testes definidos nas oito suítes configuradas. Na 024-B, 206 aprovados e 0 falhas; build e lint aprovados. MAN-21-A a I aprovados pelo usuário sem observações. Etapa 04 validada no escopo: 39 cenários MAN-18/19/20/21 aprovados. Não equivale a validação integral do produto.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -39,9 +39,9 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-07  | Editor de texto livre           | Preservação literal de espaços, links, símbolos, ordem e quebras de linha.                                                                   | Parcial (MAN-08 e MAN-12) |
 | T-08  | Conversão                       | Reconhecimento completo, parcial e nulo; revisão e preservação do original e de trechos não reconhecidos.                                    | Aprovado nos cenários MAN-16-V/W/X e MAN-17-D |
 | T-09  | Modelos personalizados          | Criar, duplicar, reordenar e editar blocos; preservar cronogramas existentes.                                                                | Aprovado nos cenários MAN-15 e MAN-17-C/H |
-| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Parcial (MAN-08/12/17/18; recuperação de sessões pendente) |
-| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Parcial (MAN-08/12/17/18/19/20; regressões integradas pendentes) |
-| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Aprovado nos cenários MAN-19/20; regressões integradas pendentes |
+| T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Aprovado nos cenários MAN-18/21; recuperação limitada a dados persistidos |
+| T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Aprovado nos cenários MAN-18/19/20/21; regressões futuras necessárias |
+| T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Aprovado nos cenários MAN-19/20/21 |
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Não testado                                      |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
 | T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
@@ -60,10 +60,10 @@ Os estados acima descrevem a cobertura conhecida, não uma aprovação integral 
 | `tests/formatter/whatsappFormatter.test.ts` | 29 | Datas, formatação, valores protegidos, hinos, mensagens musicais, anúncios, modelos genéricos, saídas oficiais integrais vazias/preenchidas, regras declarativas, dependências, isolamento de IDs e ausência de mutação. |
 | `tests/templates/officialTemplates.test.ts` | 18 | Modelos oficiais, ordem, unicidade, limites, valores protegidos, contrato compartilhado, isolamento de cópia, cabeçalhos, regras especiais e dependências declaradas. |
 | `tests/validation/videoUrl.test.ts` | 4 | URLs HTTP(S), campos vazios, endereços incompletos e protocolos não permitidos. |
-| `tests/storage/database.test.ts` | 80 | Persistência, lixeira seletiva, atomicidade, concorrência, atividade recente, limites, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação, pesquisa, filtros e ordenação. |
+| `tests/storage/database.test.ts` | 89 | Persistência, recuperação independente, lixeira seletiva, atomicidade, concorrência, atividade recente, limites, migrações v2/v4/v5 → v6, snapshots, fragmentos, imutabilidade, origem ativa, revisão de rascunho, duplicação, pesquisa, filtros e ordenação. |
 | `tests/conversion/textConversion.test.ts` | 12 | Reconhecimento, ambiguidades, listas, conflitos, texto literal e saídas oficiais. |
 | `tests/validation/scheduleReview.test.ts` | 4 | Obrigatoriedade, omissões, limites e URLs; avisos e bloqueios. |
-| **Total definido** | **197** | Oito arquivos de teste incluídos no comando `npm test`. |
+| **Total definido** | **206** | Oito arquivos de teste incluídos no comando `npm test`. |
 
 Os testes unitários não substituem testes integrados da interface, de acessibilidade, importação real ou compatibilidade entre navegadores.
 ## Execução registrada — suíte automatizada
@@ -202,7 +202,7 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 | MAN-08 | Editar uma versão histórica específica sem alterar a original. | Aprovado em 2026-11-13 nos cenários MAN-08-A/B; casos adicionais pendentes |
 | MAN-09 | Conferir Home: contador de cronogramas e no máximo três cronogramas distintos recentes. | Aprovado em 2026-10-28 |
 | MAN-10 | Verificar diálogos personalizados e resolução de conflitos sem sobrescrita silenciosa. | Não testado |
-| MAN-11 | Investigar caracteres corrompidos no navegador e testar regressão de codificação. | Não testado |
+| MAN-11 | Investigar caracteres corrompidos no navegador e testar regressão de codificação. | Aprovado no escopo MAN-21-G; compatibilidade ampla pendente |
 
 ### Observações da validação manual da interface — 2026-11-02
 
@@ -526,3 +526,32 @@ Ambiente planejado: Vite `127.0.0.1:5194`, Edge com perfis isolados e dados fict
 | MAN-20-M | Confirmação obsoleta, operação inteira bloqueada, Escape e responsividade | Aprovado |
 
 Total: 13/13 cenários aprovados. Observação A–I: usuário solicitou ampliação para exclusão definitiva individual e quatro modos; não era falha da opção A inicialmente aprovada. Rev3 J–M sem observações. E09/E10/E11 corrigidas nos fluxos previstos; E12 parcial (recuperação de sessões anteriores). T-10/T-11/T-18 permanecem parciais no conjunto; acessibilidade/compatibilidade abrangentes e diálogos externos ao histórico/lixeira pendentes. 04.06–04.08 validadas no escopo. Consolidação 023 autorizada para 13 arquivos, v1.22. Sem validação de dados reais, segurança do backup, PWA, benchmark ou deploy.
+
+## Validação final de armazenamento e histórico — 024-B / MAN-21
+
+Base `6a8fc3e` (023 confirmada). 024-A: diagnóstico em leitura de E12, E15 e E16; opção A de recuperação independente autorizada. 024-B: cinco arquivos existentes e um novo, 26 operações; backups `.backup-solicitacao024B-20261117-235415-018`. Evidência: logs PowerShell de 17/11/2026 e relato do usuário; ambiente manual isolado planejado em `127.0.0.1:5195`, perfil Edge separado e dados fictícios.
+
+| Verificação | Resultado relatado |
+| --- | --- |
+| Preflight | Cinco originais e novo componente conferidos |
+| `npm run build` | Aprovado; 34 módulos, 965 ms |
+| `npm test` | 206/206; 12752,6109 ms; 0 falhas/cancelados/ignorados |
+| `npm run lint` | Aprovado |
+| `git diff --check` | Sem erros reportados; avisos LF/CRLF |
+| Artefatos Vite | JS 375,18 kB/gzip 106,49 kB; CSS 33,10 kB/gzip 7,56 kB |
+
+Nove novos testes de banco: listagem de todos os rascunhos; cópia dos dois modos com snapshot, fragmentos e omissões; texto livre literal; modelo personalizado alterado/excluído; revisão obsoleta e origem removida; recuperações concorrentes independentes; rollback em falha de inclusão; legado não resolvido preservado; recuperação após purga sem recriação da origem nem vaga antes do salvamento explícito.
+
+| Cenário | Verificação | Resultado |
+| --- | --- | --- |
+| MAN-21-A | Recuperação após fechar e reabrir navegador | Aprovado |
+| MAN-21-B | Dois modos, data, omissões e fragmentos | Aprovado |
+| MAN-21-C | Snapshot de modelo alterado e excluído | Aprovado |
+| MAN-21-D | Origem purgada, cópia e nova versão independente | Aprovado |
+| MAN-21-E | Revisão obsoleta, atualização e independência das cópias | Aprovado |
+| MAN-21-F | Confirmação de remoção de trecho, foco, Escape e preservação histórica | Aprovado |
+| MAN-21-G | Acentuação, símbolos e quebras de linha | Aprovado |
+| MAN-21-H | Histórico, pesquisa, filtros, duplicação, restauração e lixeira seletiva | Aprovado |
+| MAN-21-I | Limites 10/10, Home, autosave, recuperação sem consumir vaga | Aprovado |
+
+Total 9/9, sem observações. Etapa 04: 39/39 cenários MAN-18 (8), MAN-19 (9), MAN-20 (13 em duas revisões) e MAN-21 (9); 154 → 206 testes (+52). E12/E15/E16 corrigidas no escopo. Recuperação depende da persistência efetiva; legados não resolvidos ficam preservados, sem recuperação visual; não garante recuperação após encerramento abrupto. A revisão dos textos não comprova renderização em todos os navegadores. Testes não são certificação de segurança, desempenho, dados reais, backup integrado ou PWA. 025 autorizada para 12 arquivos, DEC-047 e v1.22 mantida. T-18 permanece parcial no conjunto do produto; etapa 05 exige planejamento e autorização próprios.

@@ -10,9 +10,9 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 - **Stack:** React, Vite e TypeScript.
 - **Editor e modelos (etapa 03):** modelos oficiais e personalizados, formatação, texto livre, conversão revisável, snapshots históricos e revisão de versões implementados e validados nos cenários registrados.
 - **Persistência local:** IndexedDB v6 para cronogramas, versões, rascunhos, modelos e lixeira; schema de backup 4, legados 1/2/3 aceitos no validador.
-- **Cobertura automatizada atual:** 197 testes em oito suítes. **Última execução relatada:** 2026-11-17 (022-rev3), 197 aprovados, build e lint aprovados.
-- **Teste manual recente:** MAN-20-A a M, 13 cenários aprovados nas revisões 022, sem observações pendentes; ver `docs/TESTES.md`.
-- **Próxima etapa:** concluir 04 — regressões integradas (04.09) e consolidação final (04.10); 04.01–04.08 validadas no escopo, incluindo lixeira seletiva, diálogos no histórico/lixeira e Home. Recuperação de sessões anteriores, backup integrado, PWA, compatibilidade, segurança e desempenho continuam pendentes.
+- **Cobertura automatizada atual:** 206 testes em oito suítes. **Última execução relatada:** 2026-11-17 (024-B), 206 aprovados, build e lint aprovados.
+- **Teste manual recente:** MAN-21-A a I, nove cenários aprovados sem observações; etapa 04 com 39 cenários MAN-18 a MAN-21 aprovados; ver `docs/TESTES.md`.
+- **Armazenamento e histórico (etapa 04):** validada no escopo, consolidação final 025 autorizada; inclui lixeira seletiva, recuperação independente, limites, Home e regressões. **Próxima etapa:** 05 — planejar e integrar backup, importação e criptografia. PWA, compatibilidade, segurança e desempenho continuam pendentes.
 - **Backup criptografado:** módulo criptográfico inicial implementado; integração completa e validação de segurança continuam pendentes.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
@@ -65,7 +65,7 @@ Os comandos devem ser executados após mudanças relevantes. Corrija falhas ante
 
 ## Situação atual e próximos passos
 
-A etapa 03 foi validada no escopo de editores e modelos; novos oficiais utilizam dez anúncios no sábado, separador de hinos com um espaço de cada lado e links musicais sem `Link:`. Snapshots existentes mantêm suas regras. A etapa 04 tem 04.01–04.08 validadas no escopo, incluindo exclusão definitiva individual e quatro modalidades de esvaziamento (DEC-046); regressões integradas ainda pendentes. Os testes existentes não substituem a validação integral de persistência, backup, acessibilidade, desempenho e compatibilidade.
+A etapa 03 foi validada no escopo de editores e modelos; novos oficiais utilizam dez anúncios no sábado, separador de hinos com um espaço de cada lado e links musicais sem `Link:`. Snapshots existentes mantêm suas regras. A etapa 04 foi validada no escopo, incluindo exclusão definitiva individual e quatro modalidades de esvaziamento (DEC-046), recuperação independente de rascunhos (DEC-047) e regressões MAN-21; consolidação 025 autorizada. A recuperação depende do armazenamento local e não substitui backup. Os testes existentes não substituem a validação integral de persistência, backup, acessibilidade, desempenho e compatibilidade.
 
 A implementação deve continuar em etapas pequenas, seguindo a ordem definida na especificação e preservando o trabalho local. Antes de preparar um commit, revisar os arquivos alterados, o diff e os resultados de validação.
 
