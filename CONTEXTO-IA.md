@@ -2,7 +2,7 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação: 18/11/2026 — schema 5, DEC-048, v1.23 e planejamento de automação (026-B/rev2 e 027-A).
+> Consolidação remota: 18/11/2026 — schema 5, DEC-048, v1.23 (027-A). 027-B/rev2 validada; registro de consolidação autorizado (confirmar push pelo log e ponta remota).
 
 ## 1. Identificação
 
@@ -10,7 +10,7 @@
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
 - Base da etapa 04.09–04.10: `6a8fc3e16a6fdd704ab67b733d1b2aa67491abcf` (023 confirmada no GitHub; 13 arquivos, 17/11/2026 às 23:42 em Belém). Marcos anteriores: `bc1f068`, `ed89a29`, `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. 025 confirmada no GitHub: `7ca425e5653884cba8eede811495c92591494f04` (2026-11-18T03:14:01Z, 00:14 em Belém, 12 arquivos, +455/-60). Base da 026-B/rev2 e 027-A; confirmar a ponta após a consolidação.
-- Especificação funcional aprovada: **v1.23**, autorizada na 027-A; DEC-048 inclui rascunhos no backup. Etapa 04 encerrada na 025 confirmada; 05.01–05.02 validadas no escopo (026-A/B/rev2). Próximo bloco transversal 027-B a F: automação de navegador; depois retomar 05.03. Cada alteração exige autorização específica.
+- Especificação funcional aprovada: **v1.23**, autorizada na 027-A; DEC-048 inclui rascunhos no backup. Etapa 04 encerrada na 025 confirmada; 05.01–05.02 validadas no escopo (026-A/B/rev2). Bloco transversal: 027-B/rev2 validada localmente, 027-C–F pendentes; depois retomar 05.03. Cada alteração exige autorização específica.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v6** no código; schema de backup **5** (legados 1, 2, 3 e 4 aceitos); formato e envelope 1.
 - A consolidação 017 abrange dois arquivos de implementação, seis de testes e seis documentos; corrige espaçamento de hinos e links musicais nos oficiais atuais, mantém dez anúncios e preserva snapshots anteriores. IndexedDB v6, schema 4, envelope e dependências inalterados.
 
@@ -211,7 +211,7 @@ Não tratar os riscos estáticos como falhas reproduzidas. A auditoria não foi 
 - Branch de trabalho confirmada no GitHub em 12/11/2026: `feature/backup-criptografado`; commit-base `a829714`, mensagem: refactor: conclui desacoplamento do formatador, texto livre e atualiza testes com 100% de aprovação.
 - O commit-base alterou `src/App.tsx`, `src/formatter/whatsappFormatter.ts`, `src/storage/database.ts`, `src/storage/useDraftAutosave.ts`, `tests/formatter/whatsappFormatter.test.ts` e `tests/storage/database.test.ts`.
 - Especificação v1.23 autorizada na 027-A (DEC-048); v1.22 da 023 e v1.21 da 017 são marcos históricos. IndexedDB v6 mantido, schema 5 no código; não confundir versão funcional, banco, schema do payload e envelope criptográfico.
-- Total de **222 testes definidos** nos oito arquivos configurados em `package.json`: criptografia 14, validador de backup 50, modelos 18, formatador 29, URLs de vídeo 4, banco/histórico 91, conversão 12 e revisão 4.
+- Total de **222 testes Node definidos** nos oito arquivos configurados em `package.json`, mais três smoke tests E2E em suíte separada: criptografia 14, validador de backup 50, modelos 18, formatador 29, URLs de vídeo 4, banco/histórico 91, conversão 12 e revisão 4.
 - Resultado histórico relatado em 04/11: 100 testes aprovados após a etapa de editor/formatador. O registro anterior deste documento comprovava 99 testes, build e lint aprovados, e `git diff --check` sem erros de whitespace (avisos LF/CRLF). Registros históricos de 99 e 86 testes não são o estado atual.
 - A auditoria de 12/11 não executou testes. Em 13/11, a solicitação 002 aprovou 100 testes, build, lint e 15 verificações manuais; a 004 aprovou novamente 100 testes, build, lint e cinco cenários manuais; a 006 aprovou 104 testes, build e lint; a 008 aprovou 114 testes, build e lint e quatro cenários manuais em 14/11; a 010 aprovou 123 testes, build, lint e três cenários manuais de migração em 14/11; a 012-rev2 aprovou 128 testes, build, lint e cinco cenários manuais; a 014-rev2 aprovou 145 testes, build, lint e seis cenários manuais; a 016-B aprovou 154 testes, build, lint e oito cenários manuais; a 018-B aprovou 165 testes, build, lint e oito cenários MAN-18; a 020/rev2 aprovou 175 testes, build, lint e nove cenários MAN-19; a 022/rev2 aprovou 187 testes e MAN-20-A a I; a 022-rev3 aprovou 197 testes, build, lint e MAN-20-J a M; a 024-B aprovou 206 testes, build, lint e MAN-21-A a I; a 026-B/rev2 aprovou 222 testes, build e lint. Revalidar após novas alterações.
 - Estado local relatado após a 026-B/rev2: cinco arquivos alterados sobre `7ca425e`, sem commit/push até a 027-A; conferência exata dos cinco arquivos prevista no script de consolidação. Existem backups, LEIA-ME.txt e assets não rastreados a preservar. Consultar o estado atual antes de novas alterações.
@@ -276,13 +276,13 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 
 | Solicitação | Objetivo | Estado |
 | --- | --- | --- |
-| 027-B | Infraestrutura Playwright e comando unificado `npm run validate` | Planejada |
+| 027-B | Infraestrutura Playwright e comando unificado `npm run validate` | Validada localmente; consolidação autorizada (confirmar ponta remota) |
 | 027-C | Automatizar cenários MAN prioritários, inclusive concorrência e persistência | Planejada |
 | 027-D | Capturas de tela, verificações de layout e regressões visuais | Planejada |
 | 027-E | GitHub Actions e relatórios/artefatos | Planejada |
 | 027-F | Consolidar infraestrutura, cobertura e evidências | Planejada |
 
-Objetivo aprovado: reduzir verificações manuais repetitivas e permitir ao assistente analisar capturas reais da interface. Playwright em navegador isolado, dados fictícios, porta dedicada, nenhum acesso ao perfil real. Adotar testes E2E complementares aos 222 atuais; verificar desktop 1440×900, tablet 768×1024 e celular 390×844 nas seis páginas principais, incluindo diálogos e estados relevantes. Acessibilidade automatizada (axe-core) e múltiplos motores são metas a planejar; estética final e aprovação das referências visuais continuam humanas. GitHub Actions sem deploy, com artefatos de testes fictícios e permissões mínimas, sujeitos a autorização específica e disponibilidade. Comando, dependências e workflows ainda não existem; não prometer cobertura percentual medida nem acesso direto ao Windows. Após confirmar a 027-A, propor escopo de 027-B antes de escrever. Retomar 05.03 depois de 027-F. Preservar dados, backups, main e decisões existentes.
+Objetivo aprovado: reduzir verificações manuais repetitivas e permitir ao assistente analisar capturas reais da interface. Playwright em navegador isolado, dados fictícios, porta dedicada, nenhum acesso ao perfil real. Adotar testes E2E complementares aos 222 atuais; verificar desktop 1440×900, tablet 768×1024 e celular 390×844 nas seis páginas principais, incluindo diálogos e estados relevantes. Acessibilidade automatizada (axe-core) e múltiplos motores são metas a planejar; estética final e aprovação das referências visuais continuam humanas. GitHub Actions sem deploy, com artefatos de testes fictícios e permissões mínimas, sujeitos a autorização específica e disponibilidade. Infraestrutura inicial e comando unificado validados localmente na 027-B/rev2; workflows ainda não existem. Não prometer cobertura percentual medida nem acesso direto ao Windows. Conferir a confirmação remota da consolidação 027-B antes de planejar 027-C. Retomar 05.03 depois de 027-F. Preservar dados, backups, main e decisões existentes.
 
 ### Etapas posteriores
 
@@ -307,3 +307,27 @@ Não generalizar ou modificar `src/storage/database.ts`, `src/storage/useDraftAu
 - Escopo: conciliar estado observado com contexto anterior, registrar auditoria E01–E04, regras de autorização e plano 03.01–03.10.
 - Sem alteração de código, dependências, infraestrutura ou requisitos funcionais; sem execução de novos testes.
 - Próxima ação: 03.03, inicialmente em leitura e validação, sem autorização automática para escrita.
+
+## 11. Solicitação 027-B — infraestrutura E2E local
+
+- Base `4592e6a5740bd53796e0fc9caac33be21e6060f7` (027-A confirmada); autorização local da 027-B em 18/11/2026, sem commit/push.
+- Auditoria AUT-01–06: executor E2E ausente; isolamento de origem/contexto; tipagem do config; exclusão de artefatos; fontes externas; validação unificada. São lacunas de infraestrutura, não falhas funcionais reproduzidas.
+- `@playwright/test` 1.65.1 exato (devDependency); Chromium instalado pelo CLI local; contexto descartável, origem `http://127.0.0.1:5196`, servidor Vite com porta estrita e sem reutilização; 1440×900, pt-BR, America/Belem, um worker, zero retries, headless, service workers bloqueados. Fixture restringe requisições HTTP(S) à origem local, inclusive Google Fonts; não é teste de produção/offline ou barreira de segurança de rede completa.
+- `npm test` mantém as oito suítes; `npm run validate` encadeia build, testes Node, lint e E2E com interrupção por falha. Config e testes E2E incluídos no TypeScript real; relatório HTML local, trace e screenshot em falhas, sem vídeo.
+- E2E-001 inicialização/Home e ausência de exceções de página durante o cenário; E2E-002 navegação pelas seis páginas; E2E-003 marcadores fictícios em IndexedDB de teste, localStorage e sessionStorage isolados entre contextos. Não comprova persistência completa do banco da aplicação, concorrência, segurança ou regressão visual.
+- Alterados: package.json, package-lock.json, .gitignore, eslint.config.js, tsconfig.node.json; criados: playwright.config.ts, tests/e2e/fixtures.ts, tests/e2e/smoke.spec.ts. Documentos: CONTEXTO-IA.md, docs/DECISOES.md, docs/TESTES.md, docs/ARQUITETURA-TECNICA.md, README.md. Sem mudança de src/, v1.23, IndexedDB v6, schema 5, formato/envelope 1, dependências de produção ou CI/deploy.
+- Documentar decisões, motivos, alterações, correções, resultados efetivos, limites e próximos passos em cada solicitação, não somente na 027-F. Preservar histórico e distinguir planejado de executado; registrar falhas e revisões quando ocorrerem. Nenhuma autorização automática de escrita ou versionamento.
+- Primeira execução 027-B em 18/11/2026: CheckOnly aprovado; 274 arquivos não rastreados preservados, porta 5196 livre; três pacotes instalados em 22 s, lockfile conferido sem mudanças de dependências anteriores. Chrome for Testing e Headless Shell 159.0.8154.6 (Chromium v1255), FFmpeg v1013 instalados. Build Vite 8.3.4 aprovado em 1,23 s (34 módulos; JS 375,18 kB/gzip 106,49 kB; CSS 33,10 kB/gzip 7,56 kB). Node 222/222, zero falhas/cancelados/ignorados/todo, 19563,4966 ms.
+- Falha original: ESLint 50 erros de parsing, 0 avisos; raiz TypeScript ambígua entre a raiz do projeto e o backup 027-B contendo eslint.config.js/tsconfig.node.json. ESLint também analisou TS/TSX em backups antigos apesar do .gitignore. E2E não executado por encadeamento fail-fast; documentação não gravada. Não são 50 defeitos funcionais distintos. Avisos LF/CRLF e mojibake na saída do terminal não comprovam corrupção do código. Backups/log originais: backups/solicitacao027B-20261118-161156-432/.
+- 027-B-rev2 autorizada: corrigir somente eslint.config.js, adicionar backups/ a globalIgnores e fixar parserOptions.tsconfigRootDir em import.meta.dirname. Preservar regras de lint do código/testes e arquivos históricos; sem reinstalação, exclusão, alteração de src/, commit ou push. Reexecutar validate integralmente antes de atualizar os cinco documentos. A revisão não altera os três E2E ou demais configurações aprovadas.
+- Evidência local 027-B-rev2 registrada em 2026-11-18 16:22:17 -03:00; Node v24.18.0, npm 11.16.0, Windows build 26200.
+- Comando npm run validate: código 0; build aprovado (803ms), 222/222 Node (19865.6898 ms; zero falhas/cancelados/ignorados/todo), lint aprovado e 3/3 E2E (29.7s). Relatório playwright-report/index.html gerado. Sem nova bateria manual; ambiente Vite de teste, não artefato de produção.
+- Backups da revisão (eslint.config.js e cinco documentos) e log: backups/solicitacao027B-rev2-20261118-162031-480/. Backup/log original preservado. Oito arquivos de infraestrutura conferidos; apenas eslint.config.js corrigido nesta revisão. Nenhum dado real utilizado. Sem reinstalação, commit ou push.
+- Próximo passo: revisão e autorização específica para versionar os 13 arquivos; depois 027-C. Nenhum commit/push realizado pelo script.
+
+## 12. Solicitação 027-B-consolidação
+
+- 027-B-consolidação: autorização específica para revisar e versionar exclusivamente os 13 arquivos da 027-B/rev2, na branch feature/backup-criptografado; main, backups, demais arquivos e dados preservados.
+- CheckOnly inicial da consolidação interrompido por `git rev-parse refs/heads/main`: referência local inexistente. Nenhuma escrita, commit ou push ocorreu nessa tentativa. Rev2 do script de consolidação aceita a ausência da referência e verifica a preservação de main local, origin/main local e main remota (presença/ausência e SHA), sem criar branches. A correção é do procedimento de versionamento, não da aplicação ou dos testes.
+- Revisão antes do commit: oito arquivos de infraestrutura conferidos contra a implementação autorizada e cinco documentos reconstruídos e comparados com os backups e evidências da rev2. Base 4592e6a; 222/222 Node, 3/3 E2E, build/lint aprovados na rev2. Nenhuma nova execução de testes nesta consolidação; relatório local preservado. Não confundir com validação de produção, concorrência integral, backup integrado, regressão visual ou acessibilidade.
+- Este registro destina-se ao commit de consolidação; push e SHA remoto devem ser confirmados pelo log posterior, não presumidos antes de executar. Sem CI, deploy, alteração de src/, requisitos v1.23 ou início da 027-C. Após confirmação remota, próximo passo: planejamento somente leitura da 027-C, com autorização específica para sua implementação.

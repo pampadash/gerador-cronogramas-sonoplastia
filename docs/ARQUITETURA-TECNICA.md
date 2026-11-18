@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.23, autorizada na 027-A.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-18 (solicitação 027-A).
+- **Data desta revisão documental:** 2026-11-18 (027-A; atualização local 027-B, ver seção 13).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -25,7 +25,7 @@ Este documento distingue a implementação existente das decisões arquiteturais
 - Histórico com pesquisa brasileira/ISO, normalização de acentos, filtro por última versão ativa, ordenação pela data da programação, atualização manual e duplicação de versão selecionada ou histórico ativo completo; edição/restauração histórica como novo rascunho. MAN-19-A a I aprovados.
 - Lixeira com restauração, exclusão definitiva individual/coletiva e quatro modalidades de seleção; diálogos próprios no histórico/lixeira; Home com até três cronogramas distintos e atividade por atualização. MAN-20-A a M aprovados.
 - Recuperação explícita de rascunhos persistidos como cópias independentes (DEC-047), sem reconstruir vínculos históricos; diálogo de remoção de trecho e revisão de acentuação. MAN-21-A a I aprovados.
-- A suíte atual contém 222 testes definidos. Em 2026-11-18 (026-B/rev2), execução local relatada aprovou 222 testes, build e lint. Etapa 03 consolidada na 017; etapa 04 encerrada na 025 confirmada (39 cenários MAN-18 a MAN-21 aprovados). Schema 5 validado no contrato; integração de backup pendente.
+- A suíte Node contém 222 testes definidos; três smoke tests E2E foram acrescentados na 027-B. Em 2026-11-18 (026-B/rev2), execução local relatada aprovou 222 testes, build e lint. Etapa 03 consolidada na 017; etapa 04 encerrada na 025 confirmada (39 cenários MAN-18 a MAN-21 aprovados). Schema 5 validado no contrato; integração de backup pendente.
 
 ### 1.2 Corrigido e validado manualmente em 2026-10-28
 
@@ -228,7 +228,7 @@ Não considerar o backup criptografado pronto para uso em produção até a conc
 
 ## 7. Estratégia de testes e validação
 
-Planejamento aprovado em 18/11/2026: acrescentar Playwright e verificações de acessibilidade (axe-core), preservando suíte Node e fake-indexeddb. Testes E2E com contextos descartáveis e porta isolada, sem dados reais. `npm run validate` planejado com build nos tsconfig reais, unitários, lint e navegador. Capturas em desktop/tablet/celular, comparação visual controlada, relatórios HTML e traces para análise. GitHub Actions planejado com permissões mínimas, sem deploy, artefatos fictícios; instalação, custo/permissões e configuração sujeitos a autorização específica. As referências estéticas serão aprovadas na etapa de design; nenhuma infraestrutura nova ainda foi instalada.
+Planejamento aprovado em 18/11/2026: acrescentar Playwright e verificações de acessibilidade (axe-core), preservando suíte Node e fake-indexeddb. Testes E2E com contextos descartáveis e porta isolada, sem dados reais. `npm run validate` planejado com build nos tsconfig reais, unitários, lint e navegador. Capturas em desktop/tablet/celular, comparação visual controlada, relatórios HTML e traces para análise. GitHub Actions planejado com permissões mínimas, sem deploy, artefatos fictícios; instalação, custo/permissões e configuração sujeitos a autorização específica. As referências estéticas serão aprovadas na etapa de design; na data do planejamento, nenhuma infraestrutura nova havia sido instalada; ver execução local 027-B na seção 13.
 
 O script de testes configurado utiliza os seguintes arquivos:
 
@@ -324,3 +324,27 @@ Antes de considerar uma etapa concluída:
 6. Obter aprovação antes de commits, mudanças de infraestrutura, transmissão de dados ou publicação, quando aplicável.
 
 **Estado final desta revisão:** documentação alinhada à estrutura de código observada; funcionalidades ainda planejadas continuam explicitamente identificadas como pendentes.
+
+## 13. Infraestrutura de testes de navegador — 027-B
+
+- Base `4592e6a5740bd53796e0fc9caac33be21e6060f7` (027-A confirmada); autorização local da 027-B em 18/11/2026, sem commit/push.
+- Auditoria AUT-01–06: executor E2E ausente; isolamento de origem/contexto; tipagem do config; exclusão de artefatos; fontes externas; validação unificada. São lacunas de infraestrutura, não falhas funcionais reproduzidas.
+- `@playwright/test` 1.65.1 exato (devDependency); Chromium instalado pelo CLI local; contexto descartável, origem `http://127.0.0.1:5196`, servidor Vite com porta estrita e sem reutilização; 1440×900, pt-BR, America/Belem, um worker, zero retries, headless, service workers bloqueados. Fixture restringe requisições HTTP(S) à origem local, inclusive Google Fonts; não é teste de produção/offline ou barreira de segurança de rede completa.
+- `npm test` mantém as oito suítes; `npm run validate` encadeia build, testes Node, lint e E2E com interrupção por falha. Config e testes E2E incluídos no TypeScript real; relatório HTML local, trace e screenshot em falhas, sem vídeo.
+- E2E-001 inicialização/Home e ausência de exceções de página durante o cenário; E2E-002 navegação pelas seis páginas; E2E-003 marcadores fictícios em IndexedDB de teste, localStorage e sessionStorage isolados entre contextos. Não comprova persistência completa do banco da aplicação, concorrência, segurança ou regressão visual.
+- Alterados: package.json, package-lock.json, .gitignore, eslint.config.js, tsconfig.node.json; criados: playwright.config.ts, tests/e2e/fixtures.ts, tests/e2e/smoke.spec.ts. Documentos: CONTEXTO-IA.md, docs/DECISOES.md, docs/TESTES.md, docs/ARQUITETURA-TECNICA.md, README.md. Sem mudança de src/, v1.23, IndexedDB v6, schema 5, formato/envelope 1, dependências de produção ou CI/deploy.
+- Documentar decisões, motivos, alterações, correções, resultados efetivos, limites e próximos passos em cada solicitação, não somente na 027-F. Preservar histórico e distinguir planejado de executado; registrar falhas e revisões quando ocorrerem. Nenhuma autorização automática de escrita ou versionamento.
+- Primeira execução 027-B em 18/11/2026: CheckOnly aprovado; 274 arquivos não rastreados preservados, porta 5196 livre; três pacotes instalados em 22 s, lockfile conferido sem mudanças de dependências anteriores. Chrome for Testing e Headless Shell 159.0.8154.6 (Chromium v1255), FFmpeg v1013 instalados. Build Vite 8.3.4 aprovado em 1,23 s (34 módulos; JS 375,18 kB/gzip 106,49 kB; CSS 33,10 kB/gzip 7,56 kB). Node 222/222, zero falhas/cancelados/ignorados/todo, 19563,4966 ms.
+- Falha original: ESLint 50 erros de parsing, 0 avisos; raiz TypeScript ambígua entre a raiz do projeto e o backup 027-B contendo eslint.config.js/tsconfig.node.json. ESLint também analisou TS/TSX em backups antigos apesar do .gitignore. E2E não executado por encadeamento fail-fast; documentação não gravada. Não são 50 defeitos funcionais distintos. Avisos LF/CRLF e mojibake na saída do terminal não comprovam corrupção do código. Backups/log originais: backups/solicitacao027B-20261118-161156-432/.
+- 027-B-rev2 autorizada: corrigir somente eslint.config.js, adicionar backups/ a globalIgnores e fixar parserOptions.tsconfigRootDir em import.meta.dirname. Preservar regras de lint do código/testes e arquivos históricos; sem reinstalação, exclusão, alteração de src/, commit ou push. Reexecutar validate integralmente antes de atualizar os cinco documentos. A revisão não altera os três E2E ou demais configurações aprovadas.
+- Evidência local 027-B-rev2 registrada em 2026-11-18 16:22:17 -03:00; Node v24.18.0, npm 11.16.0, Windows build 26200.
+- Comando npm run validate: código 0; build aprovado (803ms), 222/222 Node (19865.6898 ms; zero falhas/cancelados/ignorados/todo), lint aprovado e 3/3 E2E (29.7s). Relatório playwright-report/index.html gerado. Sem nova bateria manual; ambiente Vite de teste, não artefato de produção.
+- Backups da revisão (eslint.config.js e cinco documentos) e log: backups/solicitacao027B-rev2-20261118-162031-480/. Backup/log original preservado. Oito arquivos de infraestrutura conferidos; apenas eslint.config.js corrigido nesta revisão. Nenhum dado real utilizado. Sem reinstalação, commit ou push.
+- Relatórios em playwright-report/ e test-results/, ignorados pelo Git e ESLint; backups/ também ignorado pelo ESLint, com tsconfigRootDir fixado na raiz; novas execuções podem substituir relatórios gerados. Não enviar artefatos a terceiros automaticamente. Fontes locais/controladas e referências visuais determinísticas serão decididas na 027-D. Nenhuma alteração no produto.
+
+## Consolidação 027-B
+
+- 027-B-consolidação: autorização específica para revisar e versionar exclusivamente os 13 arquivos da 027-B/rev2, na branch feature/backup-criptografado; main, backups, demais arquivos e dados preservados.
+- CheckOnly inicial da consolidação interrompido por `git rev-parse refs/heads/main`: referência local inexistente. Nenhuma escrita, commit ou push ocorreu nessa tentativa. Rev2 do script de consolidação aceita a ausência da referência e verifica a preservação de main local, origin/main local e main remota (presença/ausência e SHA), sem criar branches. A correção é do procedimento de versionamento, não da aplicação ou dos testes.
+- Revisão antes do commit: oito arquivos de infraestrutura conferidos contra a implementação autorizada e cinco documentos reconstruídos e comparados com os backups e evidências da rev2. Base 4592e6a; 222/222 Node, 3/3 E2E, build/lint aprovados na rev2. Nenhuma nova execução de testes nesta consolidação; relatório local preservado. Não confundir com validação de produção, concorrência integral, backup integrado, regressão visual ou acessibilidade.
+- Este registro destina-se ao commit de consolidação; push e SHA remoto devem ser confirmados pelo log posterior, não presumidos antes de executar. Sem CI, deploy, alteração de src/, requisitos v1.23 ou início da 027-C. Após confirmação remota, próximo passo: planejamento somente leitura da 027-C, com autorização específica para sua implementação.

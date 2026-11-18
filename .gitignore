@@ -25,3 +25,7 @@ dist-ssr
 
 # Local backups and recovery copies
 backups/
+
+# Playwright local artifacts
+/playwright-report/
+/test-results/
