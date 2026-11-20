@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.23, autorizada na 027-A (DEC-048).
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 222 testes definidos nas oito suítes configuradas. Na 026-B/rev2, 222 aprovados e 0 falhas; build e lint aprovados. Etapa 04 encerrada na 025 (39 cenários MAN-18/19/20/21 aprovados). Schema 5 validado no contrato; integração do backup pendente. Infraestrutura E2E consolidada na 027-B (58a1fc1); C1 consolidada em 6e2efe1; C2 consolidada em 2fd8b99; C3 consolidada em 290cd4c; C4 consolidada em 917a704; D1 consolidada em 8516f0d; D2A validada localmente com 69/69 E2E e 222/222 Node; consolidação D2A, demais estados dinâmicos, acessibilidade, multimotor e regressão por imagens pendentes.
+- **Cobertura automatizada atual:** 222 testes definidos nas oito suítes configuradas. Na 026-B/rev2, 222 aprovados e 0 falhas; build e lint aprovados. Etapa 04 encerrada na 025 (39 cenários MAN-18/19/20/21 aprovados). Schema 5 validado no contrato; integração do backup pendente. Infraestrutura E2E consolidada na 027-B (58a1fc1); C1 consolidada em 6e2efe1; C2 consolidada em 2fd8b99; C3 consolidada em 290cd4c; C4 consolidada em 917a704; D1 consolidada em 8516f0d; D2A consolidada em 07084d9; D2B validada localmente com 78/78 E2E e 222/222 Node; consolidação D2B, demais estados dinâmicos, acessibilidade, multimotor e regressão por imagens pendentes.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -843,3 +843,56 @@ E2E ainda não substitui MAN-18–21; ampliação 027-C, visual 027-D, CI 027-E,
 
 - Prévia de texto livre: desktop 576/576 px internos visível/conteúdo, tablet 618/662, mobile 618/1094; rolagem vertical intencional, sem overflow horizontal do documento. Mensagem URL inválida legível visualmente, duas linhas mobile; contraste efetivo ainda não auditado. Não encerrar VIS ou DYN automaticamente.
 - Registro anterior ao commit: confirmar SHA e ponta remota pelo log posterior. Após confirmação, D2A consolidada no escopo; D2B somente mediante autorização específica. D2C/D2D, D3–D5, 027-E/F, integração 05.03+, PWA, segurança, desempenho, multimotor e acessibilidade integral pendentes.
+
+## Solicitação 027-D2B — Conversão, revisão e modelos
+
+- Solicitação 027-D2B autorizada para acrescer exclusivamente tests/e2e/dynamic-review.spec.ts; atualizar estes cinco documentos somente após validacao integral. Base 07084d9e67ed5d83e395a04b121f1b7e3636535f, branch feature/backup-criptografado. Sem staging, commit, push, merge, alteracao src/, configuracao, fontes, dependencia, helpers existentes ou baselines definitivas. Main 14c64b474c6c02b1a83f3926dfcfb634c3a1be95 preservada.
+- Confirmação retrospectiva D2A: commit 07084d9e67ed5d83e395a04b121f1b7e3636535f, pai 8516f0d5014fe8a03bc316896436686f200048c0, arvore 8516787b686bb75b3dceb5720a366d3ab01fbc65, em 2026-11-19 17:22:46 Belem; sete arquivos +500/-8, test: automatizar estados dinamicos da home e dos editores. Log backups/solicitacao027D2A-consolidacao-20261119-171930-673/execucao.log; D2A: 291/291 anteriormente aprovados, 127 hashes ZIP D2A, 109 hashes ZIP D1, 14 achados VIS/DYN abertos; nenhum baseline definitivo.
+- D2B historico: a tentativa inicial parou apos backup por expectativa incorreta de untracked (spec ainda nao criado); rev2 criou o spec e interrompeu antes do lint por TS2339 em definition.blocks.map, pois o schema tipa definition como unknown. Rev3 corrigiu por readCustomTemplateDefinition, aprovou TypeScript/lint e E2E-070 isolado; direcionados 070-075 passaram, 076-078 falharam no checkpoint model-form-filled por getByLabel('Descrição') com correspondencia exata apos preencher textarea. Rev4 preserva spec e evidencias das tres tentativas, substitui somente o localizador de medicao por getByRole('textbox',{name:'Descrição',exact:true}); nenhuma assercao funcional, timeout, helper, producao ou auditoria alterados. Isolado rev4 E2E-076 com trace; nove direcionados e validate integral ainda pendentes de execucao.
+- D2B: E2E-070 a E2E-078, tres viewports 1440x900/768x1024/390x844, 3 checkpoints por cenario, 54 PNG originais e 9 JSON por bateria. Grupos: conversao (conflito sem escolha, escolha explicita, original historico preservado e editor atualizado); revisao (avisos nao bloqueantes, cancelamento, texto livre sem pendencias, versao historica independente); modelos personalizados (formulario com blocos texto/hino, catalogo, edicao de mesmo ID, confirmacao inline, cancelamento e exclusao segura). Dados sintéticos em contextos descartaveis; real time, origem 127.0.0.1:5196, fixture com rede externa bloqueada, um worker, zero retries. Reutilizados sete helpers; sem mutacao direta do IndexedDB para preparar dados. Foco observado sem simulacao. Nao e certificacao WCAG, de compatibilidade multimotor, da fonte efetiva ou de dispositivos fisicos.
+- Evidencias de captura: viewport CSS e regiao apos reveal/scroll do alvo, sem cortar ou retocar imagens; geometria document/main/breakpoint, reachability, hit-test central, estados disabled, tamanho de rotulos e regiao, pageErrors e snapshots de contagem IndexedDB. Capturas candidatas para auditoria humana, sem baselines visuais definitivas. Manter VIS-001 a VIS-008 e DYN-001 a DYN-006 abertos (14 achados); encaminhar dialogos e suas mensagens para D3 e D5, data/localizacao DYN-004 para D4; sem correcoes de producao.
+- Preservacao: 222 testes Node, 69 E2E anteriores (3 smoke, 39 MAN, 18 D1, 9 D2A), sete helpers, correcao de foco C3, 35 eventos diagnosticos, 274 arquivos nao rastreados, backups, logs, traces, capturas, JSONs, relatorios, schema backup 5, IndexedDB v6, especificacao v1.23. CheckOnly somente leitura; executar TypeScript, lint, isolado E2E-076 com trace, 9 direcionados e validate integral com interrupcao na primeira falha. Os cinco documentos somente apos aprovar integralmente. D2C nao iniciada.
+
+| Grupo D2B | Desktop | Tablet | Mobile |
+| --- | --- | --- | --- |
+| Conversao e conflitos | E2E-070 | E2E-071 | E2E-072 |
+| Revisao de versoes | E2E-073 | E2E-074 | E2E-075 |
+| Modelos personalizados | E2E-076 | E2E-077 | E2E-078 |
+
+- Execucao local em 2026-11-19 19:22:03 -03:00: TypeScript e lint aprovados; E2E-076 isolado 1/1 (1.1m); 9/9 direcionados (3.5m); validate codigo 0, build 1.09s, Node 222/222 (28421.4948 ms), lint, E2E 78/78 (29.4m); total 300/300. Log C:\Projetos\gerador-cronogramas-sonoplastia\backups\solicitacao027D2B-20261119-184153-753\execucao.log. E2E-028: foco nativo nao observado; fallback sintetico de listener. E2E-034 restringe-se a encerramento normal, nao abrupto. Nao foi realizada verificacao estetica humana.
+- Evidencias D2B: isolado 6 PNG/1 JSON/3 checkpoints; direcionado 54 PNG/9 JSON/27 checkpoints/102 observacoes, overflow 0 CSS px; integral 54 PNG/9 JSON/27 checkpoints/102 observacoes, overflow 0 CSS px. Os PNG integrais D2B totalizam 3402755 bytes. Relatorios completos e hashes individuais registrados em D2B-ARTIFACTS no log; copias anterior/isolado/direcionado/validado no backup C:\Projetos\gerador-cronogramas-sonoplastia\backups\solicitacao027D2B-20261119-184153-753. Nao criar baselines nem classificar as capturas como aprovacao estetica final.
+
+- Auditoria humana concluida em 19/11/2026; consolidacao D2B autorizada. Consultar o log para SHA do commit e confirmacao da ponta remota. D2C/D2D, D3–D5, 027-E/F e 05.03+ pendentes.
+
+## Consolidação 027-D2B — Auditoria visual, rastreabilidade e pendências
+
+- Auditoria visual D2B realizada em 19/11/2026, ZIP `cronossom-027D2B-capturas.zip` SHA-256 `7623f0e57828d5d898161b0fa067208749f4378dd031c1cc83bafafafba36e8c`, 127 arquivos com hashes SHA-256 individuais, 54 PNG originais e nove relatórios JSON originais, 63 anexos com conteúdo idêntico e `.last-run.json` em `passed`; 27 checkpoints, 102 observações de controles, 99/99 hit-tests positivos dos controles habilitados, três controles intencionalmente desabilitados, zero erros geométricos, zero pageErrors e overflow horizontal máximo 0 px. Os 54 PNG originais totalizam 3.402.755 bytes; nove pares são idênticos entre checkpoints, resultando em 45 imagens distintas. Manifesto e log arquivados no backup da consolidação. Nenhuma baseline definitiva criada.
+- Histórico D2B: rev1 interrompida por expectativa de untracked antes de criar o spec; rev2 parou em TS2339 pelo campo `definition` do tipo `unknown`; rev3 passou TypeScript/lint e E2E-070 isolado e aprovou 6/9 direcionados, com três falhas na medição do textarea Descrição; rev4 usou `getByRole('textbox',{name:'Descrição',exact:true})` apenas no seletor geométrico; a rev4 executou **E2E-076 isolado com trace** (corrige menção indevida de E2E-070 no texto dinâmico de validação), aprovou nove direcionados e validate integral com 222 testes Node e 78 E2E, total **300/300**. Não reexecutar testes nesta consolidação.
+- Conversão E2E-070–072: conflito sem escolha com confirmação desabilitada; escolha explícita e aplicação preservando o original. Revisão E2E-073–075: advertências, estado pronto e versão salva. Modelos E2E-076–078: formulário, catálogo, edição e confirmação de exclusão inline; três viewports 1440×900, 768×1024, 390×844. Auditoria humana não identificou defeito estrutural bloqueante nas capturas; não equivale a conformidade WCAG, aprovação estética final ou teste multimotor.
+
+| Achado D2B | Evidência | Encaminhamento |
+| --- | --- | --- |
+| DYN-007 | Conflitos mostram valores JSON bruto (Atual / Reconhecido). | Média: humanizar apresentação preservando semântica; não alterar conversor fora de autorização. |
+| DYN-008 | Listas longas de advertências e rótulo repetido na revisão móvel. | Média: linguagem, agrupamento e contraste, revisar em D3. |
+| DYN-009 | Botões de ordem ↑/↓ em linhas largas e formulário mobile com aproximadamente 2.601 px. | Baixa/média: compactação e descrição acessível, revisão UX. |
+| DYN-010 | Alguns checkpoints após diálogos mostram foco BODY. | Investigar gerenciamento de foco por teclado real na D3; medição não comprova falha por si só. |
+
+| Achado anterior | Estado depois da D2B |
+| --- | --- |
+| VIS-001 | Aberto: contraste de textos auxiliares; investigar na D3. |
+| VIS-002 | Aberto: grade dos indicadores da Home; não encerrado pela D2B. |
+| VIS-003 | Aberto: hierarquia/extensão do editor; DYN-001 permanece. |
+| VIS-004 | Aberto: cartões de modelos, evidências adicionais em D2B. |
+| VIS-005 | Aberto: dimensões/alvos interativos exigem auditoria de acessibilidade D3. |
+| VIS-006 | Aberto: aviso de perda de dados não reavaliado diretamente. |
+| VIS-007 | Aberto: região e barra fixa, política futura na D5. |
+| VIS-008 | Aberto: nenhum FontFace registrado nos checkpoints; fonte efetiva não comprovada. |
+| DYN-001 | Aberto: formulário visual extenso, alta prioridade de usabilidade. |
+| DYN-002 | Aberto: mensagens de omissão discretas, D3. |
+| DYN-003 | Aberto: acabamento do textarea, refinamento estético. |
+| DYN-004 | Aberto e reforçado: data ISO no diálogo de revisão; investigar formato nativo/locale na D4. |
+| DYN-005 | Aberto: feedback de salvamento distante na página. |
+| DYN-006 | Aberto e reforçado: nove pares de PNG idênticos e regiões incompletas; melhorar política na D5. |
+
+- Escopo de consolidação autorizado: seis arquivos (tests/e2e/dynamic-review.spec.ts e cinco documentos), branch feature/backup-criptografado, commit-pai 07084d9e67ed5d83e395a04b121f1b7e3636535f; main 14c64b474c6c02b1a83f3926dfcfb634c3a1be95 intocada. Sete helpers, 39 MAN, 274 untracked históricos e todos os backups, traces, PNGs, JSONs e logs preservados. Não há alteração de produção, src/, CSS, configuração, dependências, fontes, baseline, CI ou testes. Verificar SHA final da consolidação no log e no GitHub após o push restrito.
+- Roteiro restante: 027-D2C (histórico/duplicação/lixeira), D2D (purga/recuperação/fragmentos), D3 (acessibilidade), D4 (Firefox/WebKit), D5 (regressão visual), **027-E (GitHub Actions / CI, workflows ainda pendentes)**, 027-F (auditoria transversal), depois 05.03+ (integração de backup criptografado), Cloudflare Pages, PWA/offline, desempenho e segurança final. Nenhuma etapa subsequente foi iniciada por esta consolidação.
