@@ -1,0 +1,71 @@
+name: CRONOSSOM CI
+
+on:
+  push:
+    branches:
+      - feature/backup-criptografado
+  pull_request:
+    branches:
+      - feature/backup-criptografado
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cronossom-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Build, unit tests, lint and Chromium smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+
+      - name: TypeScript and production build
+        run: npm run build
+
+      - name: Unit and integration tests (Node)
+        run: npm test
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E Chromium - mobile reachability and local fonts (9 cases)
+        run: >-
+          npx playwright test
+          tests/e2e/d5-scroll-fonts.spec.ts
+          tests/e2e/d5-local-fonts.spec.ts
+          --grep "D5C scroll|D5D fontes locais"
+          --reporter=line
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cronossom-playwright-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

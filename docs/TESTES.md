@@ -992,3 +992,12 @@ E2E ainda não substitui MAN-18–21; ampliação 027-C, visual 027-D, CI 027-E,
 - 18 capturas D5 antigas copiadas antes da alteracao para backups/solicitacao027D5D-*/baselines-anteriores com hashes SHA256; 18 PNG atualizadas intencionalmente com fontes locais e depois comparadas sem update, 18/18 aprovadas. Seis testes mobile de rolagem D5C reexecutados apos trocar fontes, 6/6 aprovados; build e lint aprovados.
 - Evidencias, execucoes, antigo/novo manifesto SHA-256 e backup dos arquivos editados em backups/solicitacao027D5D-*/ (caminho exato na saida). Imagens ainda sao de Chromium Windows, estados iniciais/vazios, nao homologam toda a interface, WebKit/Firefox, WCAG ou estetica definitivamente. Textos como cronograma(s) permanecem pendentes de revisao separada.
 - Nenhuma atualizacao em logica de produto, configuracao Playwright, fixtures, dados reais, stage, commit, push, merge, deploy, limpeza de historicos ou main.
+
+## 027-E - CI GitHub Actions (validacao local inicial)
+
+- Preparado localmente em 21/11/2026 na branch `feature/backup-criptografado`, base `802a38aa4736e1ee92f6a4e9af4628fe4c67d4cb`, sem stage, commit, push, merge ou deploy.
+- Novo arquivo `.github/workflows/cronossom-ci.yml`: gatilhos push na feature, pull request para feature/main e execucao manual; permissao minima `contents: read`, concorrencia cancelavel, Ubuntu 24.04, Node 24, `npm ci --ignore-scripts`, build, `npm test`, lint, Chromium Playwright 1.65.1 e 9 cenarios E2E direcionados (6 verificacoes de rolagem mobile e 3 de fontes locais).
+- Diagnosticos Playwright (traces e screenshots em `test-results/`) configurados como artefato de falha com retencao de 7 dias. Nao ha secret, deploy ou acesso a dados de producao. Testes usam fixture de rede restrita a localhost, contextos descartaveis e dados ficticios.
+- Validacao **local**: `npm run build`, `npm test`, `npm run lint` e os 9 casos E2E selecionados passaram; evidencias e backup do documento em `backups/solicitacao027E-*` (caminho exato no console). Dezoito PNG D5 mantidos byte a byte por SHA-256.
+- **Ainda nao executado no GitHub Actions**: o workflow so passara a rodar remotamente quando houver nova autorizacao para commit e push da feature. A execucao local nao prova compatibilidade do runner Linux.
+- Limites: baselines pixel-perfect D5 foram capturadas em Windows/Chromium e nao sao comparadas em Linux; os testes Firefox/WebKit da D4A e a suite E2E completa nao integram este gate inicial. Auditar ampliacao de cobertura em 027-F e apos a primeira execucao real da CI.
