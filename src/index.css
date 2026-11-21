@@ -1,5 +1,5 @@
 :root {
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "Inter Variable", "Segoe UI", Roboto, Arial, sans-serif;
   color: #202b3c;
   background: #f6f8fc;
   font-synthesis: none;
@@ -41,7 +41,7 @@ button,
 input,
 select,
 textarea {
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "Inter Variable", "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 button {

@@ -973,3 +973,22 @@ E2E ainda não substitui MAN-18–21; ampliação 027-C, visual 027-D, CI 027-E,
 - Evidencias: oito arquivos JSON em pasta exclusiva `backups/solicitacao027D4A-correcao-worker-*/reteste-d4a`; caminho completo exibido no console. Build TypeScript/Vite, lint e `git diff --check` verificados na implementacao.
 - Limites: nao constitui homologacao geral de navegadores nem validacao integral WCAG; dois motores, dois viewports e dois tipos de teste por combinacao.
 - Sem stage, commit, push, merge, deploy ou exclusao de backups; branch main preservada.
+
+## 027-D5 - baseline e regressao visual Chromium Windows
+
+- Execucao local em 21/11/2026, branch `feature/backup-criptografado`, base commit `5e214579f4359e3a51b49fe740c59de31e33a5b7`.
+- Criado `tests/e2e/visual-regression-d5.spec.ts`: seis telas (`home`, `create`, `templates`, `schedules`, `trash`, `settings`) x 1440x900, 768x1024 e 390x844 = 18 cenarios.
+- Referencias PNG de pagina inteira no diretorio `tests/e2e/visual-regression-d5.spec.ts-snapshots/`; Windows, Chromium Playwright 1.65.1, locale pt-BR, fuso America/Belem, data fixa e requisicoes externas bloqueadas pelos fixtures existentes.
+- Geracao inicial de 18 snapshots com `--update-snapshots=missing` seguida por **outra execucao independente** sem atualizar baselines; 18/18 comparacoes aprovadas, 18 JSON de evidencias, build e lint aprovados.
+- Comparacao `toHaveScreenshot`: scale css, fullPage, animacoes desabilitadas, caret oculto, threshold 0.18 e maxDiffPixelRatio 0.002. Resultado depende do sistema operacional, fontes disponiveis e versao dos navegadores; baselines de Windows/Chromium nao devem ser reaproveitadas em outros ambientes sem validacao.
+- Evidencias, manifestos SHA-256 e resultados em pasta unica `backups/solicitacao027D5-*`; prefixo exato mostrado no console. Referencias capturadas nao equivalem a aprovacao estetica humana. Os achados VIS/DYN anteriores continuam em acompanhamento; revisao visual humana posterior recomendada.
+- Esta etapa nao executa stage, commit, push, merge nem deploy; preservar main, todos os backups e arquivos nao rastreados alheios. Consolidacao Git e eventual aprovacao visual humana requerem decisao separada.
+
+## 027-D5D - fontes locais e novas baselines
+
+- Executado localmente em 21/11/2026 na branch feature/backup-criptografado, base D4A 5e214579f4359e3a51b49fe740c59de31e33a5b7; sem commit, push, merge ou deploy.
+- Fonte remota Google Fonts de index.html substituida por pacotes locais versionados @fontsource-variable/inter 5.3.0 (familia CSS Inter Variable, pesos 100-900) e @fontsource/anton 5.3.0 (Anton 400); importacao em src/main.tsx. CSS altera somente familia tipografica em src/index.css e src/App.css; demais regras visuais preservadas.
+- Teste tests/e2e/d5-local-fonts.spec.ts: Chromium via CDP confirmou Inter e Anton efetivamente usadas em glifos customizados na pagina inicial em 1440x900, 768x1024 e 390x844; 3/3 aprovados, sem requisicoes externas.
+- 18 capturas D5 antigas copiadas antes da alteracao para backups/solicitacao027D5D-*/baselines-anteriores com hashes SHA256; 18 PNG atualizadas intencionalmente com fontes locais e depois comparadas sem update, 18/18 aprovadas. Seis testes mobile de rolagem D5C reexecutados apos trocar fontes, 6/6 aprovados; build e lint aprovados.
+- Evidencias, execucoes, antigo/novo manifesto SHA-256 e backup dos arquivos editados em backups/solicitacao027D5D-*/ (caminho exato na saida). Imagens ainda sao de Chromium Windows, estados iniciais/vazios, nao homologam toda a interface, WebKit/Firefox, WCAG ou estetica definitivamente. Textos como cronograma(s) permanecem pendentes de revisao separada.
+- Nenhuma atualizacao em logica de produto, configuracao Playwright, fixtures, dados reais, stage, commit, push, merge, deploy, limpeza de historicos ou main.
