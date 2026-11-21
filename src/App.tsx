@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './App.css'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { getOfficialTemplate, type OfficialBlock } from './templates/officialTemplates.ts'
@@ -126,6 +126,13 @@ function App() {
 
 const [page, setPage] = useState<Page>('home')
 const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const focusAfterMenuNavigation = useRef(false)
+
+  useEffect(() => {
+    if (!focusAfterMenuNavigation.current || mobileMenuOpen) return
+    focusAfterMenuNavigation.current = false
+    document.querySelector<HTMLElement>('.page-heading h1')?.focus({ preventScroll: true })
+  }, [page, mobileMenuOpen])
 
 const [sessionId, setSessionId] = useState(() => {
   const storageKey = 'sonoplastia:active-draft-session'
@@ -225,7 +232,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <button className="brand" onClick={() => navigate('home')} aria-label="Ir para o início">
+        <button className="brand" onClick={() => navigate('home')} title="Ir para o início">
           <img className="brand-mark" src="/cronossom-logo.svg" alt="" />
           <span className="brand-copy">
             <strong>CRONOSSOM</strong>
@@ -276,7 +283,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
           <button
             className="mobile-brand"
             onClick={() => navigate('home')}
-            aria-label="Ir para o início"
+            aria-label="CRONOSSOM — Ir para o início"
           >
             <img src="/cronossom-logo.svg" alt="" />
             <span>CRONOSSOM</span>
@@ -295,7 +302,7 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
               <button
                 key={item.id}
                 className={`nav-item ${page === item.id ? 'active' : ''}`}
-                onClick={() => navigate(item.id)}
+                onClick={() => { focusAfterMenuNavigation.current = true; navigate(item.id) }}
               >
                 <Icon name={item.icon} size={19} />
                 <span>{item.label}</span>

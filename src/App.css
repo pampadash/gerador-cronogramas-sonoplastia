@@ -1631,7 +1631,7 @@
 
 .editor-panel-heading p {
   margin: 0;
-  color: #718096;
+  color: #526078;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -2363,3 +2363,54 @@
 .draft-recovery-item > div { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
 .draft-recovery-item h3, .draft-recovery-item p { margin: 0 0 4px; }
 @media (max-width: 600px) { .draft-recovery-button { width: 100%; } }
+
+/* 027-D3B - textos secundarios com contraste AA */
+/* #526078 em superficies claras observadas: >= 5.6:1. Manter cores de banners escuros. */
+.brand-copy > span,
+.sidebar-label,
+.eyebrow,
+.sidebar-footer,
+.breadcrumb,
+.topbar-date,
+.privacy-card > p,
+.page-heading > div > p,
+.app-footer,
+.template-card-body > p,
+.large-empty-state p,
+.schedule-card-updated,
+.history-header > p,
+.history-panel-description,
+.history-version-description,
+.settings-footnote,
+.editor-kind,
+.editor-fixed-value span,
+.schedule-card-template,
+.history-field dt,
+.history-removed-note,
+.subtle-count,
+.schedule-search,
+.stat-label,
+.stat-note,
+.section-heading p,
+.action-card,
+.action-card-copy span,
+.empty-state p,
+.intro-panel p,
+.template-badge,
+.template-meta,
+.implementation-notice p,
+.search-placeholder,
+.settings-card p,
+.setting-status,
+.coming-soon,
+.mobile-bottom-item,
+.editor-block-removed p,
+.editor-disclaimer,
+.history-eyebrow {
+  color: #526078;
+}
+
+/* 027-D3B v3 - etiquetas de backup */
+.feature-tags span {
+  color: #526078;
+}

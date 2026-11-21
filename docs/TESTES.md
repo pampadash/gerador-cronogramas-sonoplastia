@@ -938,3 +938,27 @@ E2E ainda não substitui MAN-18–21; ampliação 027-C, visual 027-D, CI 027-E,
 - Integridade do teste: tests/e2e/dynamic-critical.spec.ts, SHA-256 78818869479E8AA96A7E711EB495DFB1C791E60E448146C61B370B6CEAFE2C9C. Playwright --list confirmou nove testes gerados dinamicamente, E2E-088..096. Permanecia nao rastreado antes desta atualizacao documental.
 - Resultados historicos da execucao D2D: 222/222 testes Node e 96/96 E2E, total de 318/318, alem de build e lint aprovados. Os testes nao foram reexecutados durante a revisao visual e documental.
 - Pendencias: revisar o estado final dos seis arquivos e obter autorizacao especifica antes de stage, commit ou push. Preservar todos os achados VIS/DYN anteriores. Proximos marcos: 027-D3 acessibilidade, D4 Firefox/WebKit/locale, D5 baselines visuais, 027-E CI, 027-F auditoria transversal; depois backup 05.03+, PWA/offline e validacoes finais.
+
+## 027-D3A - inventario automatizado de acessibilidade (preparacao)
+
+- Implementacao autorizada em 2026-11-20, posterior ao commit D2D 80dd4bc. Escopo limitado a dependencias dev, tests/e2e/accessibility.spec.ts e este documento, sem alteracao em src/, testes anteriores ou baselines.
+- Dependencia local: @axe-core/playwright 4.14.0 (devDependency, instalada com --ignore-scripts). Testes com fixtures Playwright existentes, rede restrita a http://127.0.0.1:5196; nao usar CDN externa.
+- D3A inventaria 18 combinacoes de seis telas principais com tres viewports (1440x900, 768x1024 e 390x844), mais tres verificacoes de navegacao por teclado, tres dialogos de purga e tres dialogos de recuperacao (27 casos D3A no total).
+- Os 24 scans axe usam tags wcag2a, wcag2aa, wcag21a, wcag21aa e wcag22aa; geram JSON com ID/impacto/seletores/falhas, e registram inconclusivos. Violacoes axe sao inventariadas sem reprovar automaticamente a D3A ate triagem de baseline D3B. Falhas de infraestrutura, integridade de dados e teclado continuam reprovando os testes.
+- Dados dos fluxos sao ficticios e isolados nos contextos Playwright; os dialogos sao apenas abertos e cancelados. Arquivos resultantes em test-results/ e playwright-report/ sao ignorados pelo Git.
+- D3A nao equivale a certificacao WCAG nem auditoria manual completa. Relacionar achados com DYN-010 (foco), DYN-004 (locale), VIS-008 (fontes) e outros IDs existentes sem fechamentos prematuros. D3B devera triar regras, priorizar bloqueios e decidir politica de gate.
+- A data e os numeros de aprovacoes da D3A so devem ser registrados depois de receber a saida real do PowerShell. D4 Firefox/WebKit/locale, D5 regressao visual, 027-E CI, 027-F auditoria transversal e etapas 05.03+ continuam pendentes.
+
+
+## 027-D3B - fechamento das correcoes de acessibilidade
+
+- Data: 20/11/2026. Branch: feature/backup-criptografado. Base: 80dd4bc6780d37b74ed8dda881d03d498248f3de.
+- Implementada a dependencia de desenvolvimento @axe-core/playwright 4.14.0 e criada a suite tests/e2e/accessibility.spec.ts com 27 testes.
+- D3A: 26/27 na execucao original; o unico timeout inicial passou em reteste isolado. Os 27 cenarios foram cobertos em execucoes separadas.
+- Diagnostico inicial: 18 ocorrencias por regra nas telas principais para color-contrast e label-content-name-mismatch; 285 nos de contraste registrados. Foco movel inicialmente observado em BODY.
+- D3B: ajustes pontuais de nomes acessiveis da marca, cores de textos secundarios e transferencia de foco apos desmontagem do menu movel. Foco do celular confirmado em H1.
+- Validacao D3B: 21/21 casos direcionados aprovados no conjunto de execucoes v2, v3 e v4b, nao em uma unica execucao integral. Nos 18 casos de telas principais, os resultados finais registraram zero violacoes axe; os tres testes de teclado passaram.
+- Ultimo reteste: Criar cronograma nos viewports 1440x900, 768x1024 e 390x844, 3/3 aprovados em 20/11/2026; tres JSON axe com zero violacoes. Evidencias em backups/solicitacao027D3B-v4b-reteste-20261120-214638-395-62d1c432.
+- Build TypeScript/Vite, lint ESLint e git diff --check aprovados durante as correcoes. Permanecem resultados inconclusivos do axe e auditorias complementares; isto nao constitui certificacao WCAG.
+- Preservados: backups, artefatos anteriores, achados VIS/DYN historicos e branch main. Sem staging, commit, push ou deploy nesta etapa.
+- Pendentes: consolidacao Git autorizada separadamente; D4 Firefox/WebKit e locale; D5 regressoes visuais; E CI; F auditoria transversal.
