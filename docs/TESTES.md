@@ -962,3 +962,14 @@ E2E ainda não substitui MAN-18–21; ampliação 027-C, visual 027-D, CI 027-E,
 - Build TypeScript/Vite, lint ESLint e git diff --check aprovados durante as correcoes. Permanecem resultados inconclusivos do axe e auditorias complementares; isto nao constitui certificacao WCAG.
 - Preservados: backups, artefatos anteriores, achados VIS/DYN historicos e branch main. Sem staging, commit, push ou deploy nesta etapa.
 - Pendentes: consolidacao Git autorizada separadamente; D4 Firefox/WebKit e locale; D5 regressoes visuais; E CI; F auditoria transversal.
+
+## 027-D4A - Firefox, WebKit, pt-BR e America/Belem
+
+- Data da execucao: 20/11/2026; branch `feature/backup-criptografado`; base `e2cb72609de16f1646db1abe38a517ff78e8a373`.
+- Instalados Firefox e WebKit do Playwright 1.65.1, sem remover deliberadamente os executaveis antigos de Playwright 1.62.0 usados por Python.
+- Dois testes isolados por motor nos arquivos `tests/e2e/compatibility-d4.spec.ts` (Firefox) e `tests/e2e/compatibility-webkit-d4.spec.ts` (WebKit): 8/8 casos dirigidos aprovados, usando 1440x900 e 390x844 para cada motor.
+- Locale verificado nos navegadores: `navigator.language`, locale `Intl`, fuso IANA `America/Belem`, instante UTC `2026-11-21T03:00:00Z` como meia-noite local, e data formatada `21/11/2026`.
+- Editor verificado com dados ficticios: navegacao desktop/celular, modo Texto livre, data ISO, entrada de texto, autosave e persistencia local.
+- Evidencias: oito arquivos JSON em pasta exclusiva `backups/solicitacao027D4A-correcao-worker-*/reteste-d4a`; caminho completo exibido no console. Build TypeScript/Vite, lint e `git diff --check` verificados na implementacao.
+- Limites: nao constitui homologacao geral de navegadores nem validacao integral WCAG; dois motores, dois viewports e dois tipos de teste por combinacao.
+- Sem stage, commit, push, merge, deploy ou exclusao de backups; branch main preservada.
