@@ -2,7 +2,7 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação remota: 18/11/2026 — 027-B confirmada em 58a1fc1; v1.23 mantida. 027-C1 consolidada em 6e2efe1; 027-C2 consolidada em 2fd8b99; 027-C3 consolidada em 290cd4c; 027-C4 consolidada em 917a704; 027-C encerrada; D1 consolidada em 8516f0d; D2A consolidada em 07084d9; D2B validada localmente, sem commit/push.
+> Consolidação remota mais recente (21/11/2026): D1/D2A-D2D, D3A/D3B e D4A consolidadas; D5/D5C/D5D publicadas em `802a38a`; 027-E publicada em `f117e9b` e CI #44959621355 aprovada. 027-F em andamento; depois 05.03.
 
 ## 1. Identificação
 
@@ -10,7 +10,7 @@
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
 - Base da etapa 04.09–04.10: `6a8fc3e16a6fdd704ab67b733d1b2aa67491abcf` (023 confirmada no GitHub; 13 arquivos, 17/11/2026 às 23:42 em Belém). Marcos anteriores: `bc1f068`, `ed89a29`, `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. 025 confirmada no GitHub: `7ca425e5653884cba8eede811495c92591494f04` (2026-11-18T03:14:01Z, 00:14 em Belém, 12 arquivos, +455/-60). Base da 026-B/rev2 e 027-A; confirmar a ponta após a consolidação.
-- Especificação funcional aprovada: **v1.23**, autorizada na 027-A; DEC-048 inclui rascunhos no backup. Etapa 04 encerrada na 025 confirmada; 05.01–05.02 validadas no escopo (026-A/B/rev2). Bloco transversal: 027-B consolidada em 58a1fc1; C1 consolidada em 6e2efe1; C2 consolidada em 2fd8b99; C3 consolidada em 290cd4c; C4 consolidada em 917a704; D1 consolidada em 8516f0d; D2A consolidada em 07084d9; D2B validada localmente; D2C–D2D, D3–D5 e 027-E–F pendentes; depois retomar 05.03. Cada alteração exige autorização específica.
+- Especificação funcional aprovada: **v1.23**, DEC-048; etapas 03 e 04 consolidadas, 05.01-05.02 validadas no escopo. Bloco 027-B/C e 027-D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D consolidado/publicado na feature; 027-E CI remota aprovada (f117e9b, run 44959621355). **027-F:** reconciliação/inventário feitos em leitura; consolidação documental e validação final em curso. **05.03-05.10 pendentes**. Cada escrita/publicação exige escopo aprovado.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v6** no código; schema de backup **5** (legados 1, 2, 3 e 4 aceitos); formato e envelope 1.
 - A consolidação 017 abrange dois arquivos de implementação, seis de testes e seis documentos; corrige espaçamento de hinos e links musicais nos oficiais atuais, mantém dez anúncios e preserva snapshots anteriores. IndexedDB v6, schema 4, envelope e dependências inalterados.
 
@@ -278,9 +278,9 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | --- | --- | --- |
 | 027-B | Infraestrutura Playwright e comando unificado `npm run validate` | Consolidada e confirmada em 58a1fc1 |
 | 027-C | Automatizar cenários MAN prioritários, inclusive concorrência e persistência | C1 consolidada em 6e2efe1; C2 consolidada em 2fd8b99; C3 consolidada em 290cd4c; C4 consolidada em 917a704; 027-C encerrada (39/39 MAN) |
-| 027-D | Capturas de tela, verificações de layout e regressões visuais | D1 consolidada em 8516f0d; D2A consolidada em 07084d9; D2B validada localmente; D2C–D5 planejadas |
-| 027-E | GitHub Actions e relatórios/artefatos | Planejada |
-| 027-F | Consolidar infraestrutura, cobertura e evidências | Planejada |
+| 027-D | Capturas, estados, acessibilidade, multimotor e baselines | D1, D2A-D2D, D3A/D3B, D4A e D5/D5C/D5D executadas/consolidadas no escopo; 18 PNG Windows e 21 achados históricos para triagem |
+| 027-E | GitHub Actions e relatórios/artefatos | Publicada em f117e9b; run 44959621355 success (222 Node + 9 E2E seletivos no Linux) |
+| 027-F | Consolidar infraestrutura, cobertura e evidências | Em andamento: inventário e reconciliação 21 VIS/DYN em leitura; documentação e validação final pendentes |
 
 Objetivo aprovado: reduzir verificações manuais repetitivas e permitir ao assistente analisar capturas reais da interface. Playwright em navegador isolado, dados fictícios, porta dedicada, nenhum acesso ao perfil real. Adotar testes E2E complementares aos 222 atuais; verificar desktop 1440×900, tablet 768×1024 e celular 390×844 nas seis páginas principais, incluindo diálogos e estados relevantes. Acessibilidade automatizada (axe-core) e múltiplos motores são metas a planejar; estética final e aprovação das referências visuais continuam humanas. GitHub Actions sem deploy, com artefatos de testes fictícios e permissões mínimas, sujeitos a autorização específica e disponibilidade. Infraestrutura inicial e comando unificado validados localmente na 027-B/rev2; workflows ainda não existem. Não prometer cobertura percentual medida nem acesso direto ao Windows. Conferir a confirmação remota da consolidação 027-B antes de planejar 027-C. Retomar 05.03 depois de 027-F. Preservar dados, backups, main e decisões existentes.
 
@@ -663,3 +663,13 @@ Não generalizar ou modificar `src/storage/database.ts`, `src/storage/useDraftAu
 - Integridade do teste: tests/e2e/dynamic-critical.spec.ts, SHA-256 78818869479E8AA96A7E711EB495DFB1C791E60E448146C61B370B6CEAFE2C9C. Playwright --list confirmou nove testes gerados dinamicamente, E2E-088..096. Permanecia nao rastreado antes desta atualizacao documental.
 - Resultados historicos da execucao D2D: 222/222 testes Node e 96/96 E2E, total de 318/318, alem de build e lint aprovados. Os testes nao foram reexecutados durante a revisao visual e documental.
 - Pendencias: revisar o estado final dos seis arquivos e obter autorizacao especifica antes de stage, commit ou push. Preservar todos os achados VIS/DYN anteriores. Proximos marcos: 027-D3 acessibilidade, D4 Firefox/WebKit/locale, D5 baselines visuais, 027-E CI, 027-F auditoria transversal; depois backup 05.03+, PWA/offline e validacoes finais.
+
+## 027-F — Consolidação documental e evidências (21/11/2026)
+
+- Base imutável para esta reconciliação: `f117e9b534f3198beed84775d1fdb832c02e232f` em `feature/backup-criptografado`; `origin/main` permaneceu no SHA `14c64b474c6c02b1a83f3926dfcfb634c3a1be95` no inventário. Não houve PR, merge ou deploy.
+- Ordem documental preservada: 027-B/C/D/E → 027-F (infraestrutura, cobertura e evidências) → 05.03 (exportação JSON consistente), que **permanece pendente**; 05.04-05.10 posteriores. As atividades de inventário, reconciliação, atualização e validação final são organização de execução, **não** IDs oficiais 027-F1 etc.
+- Estado remoto confirmado: 027-E workflow `.github/workflows/cronossom-ci.yml`, execução #44959621355 `completed/success`, 222/222 Node e 9/9 E2E Chromium seletivos no Ubuntu 24.04. Os 16 specs Playwright estimam 161 casos; isso **não** significa 161 aprovados em uma execução nem prova cobertura percentual de código.
+- D3B: 18 telas-base finais com zero violações axe relatadas e testes de teclado direcionados; não certifica WCAG. D4A: 8/8 casos dirigidos Firefox/WebKit/locale. D5: 18/18 baselines Chromium Windows; D5D: Inter/Anton locais 3/3 e seis verificações de rolagem móveis. Não comparar baselines Windows pixel a pixel no Linux; PNG pós-troca de fontes seguem sem homologação estética humana independente.
+- Matriz de triagem de 21 achados históricos preservada em `docs/TESTES.md`: **1 RT** (VIS-008, resolução técnica demonstrada, baixa candidata), **4 MP** (VIS-001, VIS-007, DYN-002 e DYN-010; mitigação parcial) e **16 AP** (acompanhamento pendente). Classificação de evidência, sem baixa definitiva, sem autorização de correção de produto.
+- Limites pendentes: linguagens como `cronograma(s)` no `TrashPage.tsx`, diferenciação das ações destrutivas DYN-011, editor longo DYN-001, aviso VIS-006, fonte de dados/locale DYN-004, foco em diálogos DYN-010, revisão estética e ampliar gate CI somente em escopos futuros. A integração criptografada não está pronta.
+- Fontes: `docs/TESTES.md`, `docs/DECISOES.md`, `docs/ARQUITETURA-TECNICA.md`, especificação v1.23, logs da CI #44959621355 e relatórios de inventário/reconciliação da 027-F. Registros antigos permanecem como histórico, não estado atual.

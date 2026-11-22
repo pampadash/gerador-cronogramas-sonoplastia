@@ -1,10 +1,10 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
-- **Estado:** implementação inicial em andamento.
+- **Estado:** aplicação e infraestrutura de testes em evolução; CI 027-E operacional na branch feature, sem publicação do produto ou backup integrado.
 - **Especificação funcional de referência:** v1.23, autorizada na 027-A.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-18 (027-A; 027-B e C1–C4 consolidadas; D1 consolidada em 8516f0d; D2A consolidada em 07084d9; atualização local 027-D2B).
+- **Data desta revisão documental:** 2026-11-21 (027-F reconciliação; D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D e E publicados na feature até `f117e9b`; 05.03-05.10 pendentes).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -680,3 +680,12 @@ Antes de considerar uma etapa concluída:
 - Integridade do teste: tests/e2e/dynamic-critical.spec.ts, SHA-256 78818869479E8AA96A7E711EB495DFB1C791E60E448146C61B370B6CEAFE2C9C. Playwright --list confirmou nove testes gerados dinamicamente, E2E-088..096. Permanecia nao rastreado antes desta atualizacao documental.
 - Resultados historicos da execucao D2D: 222/222 testes Node e 96/96 E2E, total de 318/318, alem de build e lint aprovados. Os testes nao foram reexecutados durante a revisao visual e documental.
 - Pendencias: revisar o estado final dos seis arquivos e obter autorizacao especifica antes de stage, commit ou push. Preservar todos os achados VIS/DYN anteriores. Proximos marcos: 027-D3 acessibilidade, D4 Firefox/WebKit/locale, D5 baselines visuais, 027-E CI, 027-F auditoria transversal; depois backup 05.03+, PWA/offline e validacoes finais.
+
+## Reconciliação de arquitetura e automação — 027-F (21/11/2026)
+
+- Stack de produção: React + Vite + TypeScript, IndexedDB v6, contrato de backup schema 5; crypto/validador isolados têm testes, mas **exportação/importação integradas, conflitos, atomicidade e homologação criptográfica permanecem pendentes (05.03-05.10)**.
+- Testes: oito suítes Node (222 casos); 16 arquivos Playwright `.spec.ts`, aproximadamente 161 casos estimados pela composição dos specs, sem execução integral única nesta etapa. Configuração E2E local `127.0.0.1:5196`, Playwright 1.65.1, contextos descartáveis e bloqueio de requisições externas pela fixture.
+- D3A/D3B: axe-core e navegação por teclado com escopo dirigido (18 telas-base finais sem violações axe relatadas; isso não é certificação WCAG). D4A: Firefox e WebKit em oito cenários dirigidos, desktop e mobile; locale `pt-BR` / `America/Belem`; não é matriz completa de compatibilidade.
+- D5/D5C/D5D: 18 referências visuais Chromium **Windows** geradas/comparadas, seis testes de alcance após rolagem móvel, fontes Inter Variable e Anton servidas localmente, três testes de glifos/fontes CDP. As PNG pós-fontes ainda não foram homologadas esteticamente por revisão humana independente.
+- 027-E CI: `.github/workflows/cronossom-ci.yml` com `push` feature, PR e despacho manual; Ubuntu 24.04, Node 24, `npm ci --ignore-scripts`, build, 222 Node, lint, Chromium e **9 E2E selecionados**; execução [#44959621355](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/44959621355) `success`. Não executa a suíte Playwright completa, Firefox/WebKit ou comparações de PNG Windows no Linux. Sem deploy, integração com Cloudflare, secrets ou backend.
+- 027-F: inventário e triagem de 21 achados registrados em `docs/TESTES.md`; decisões e especificação v1.23 preservadas. Etapa seguinte funcional, após encerramento da consolidação: **05.03 exportação JSON consistente**.

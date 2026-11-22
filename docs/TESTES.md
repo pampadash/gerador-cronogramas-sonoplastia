@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.23, autorizada na 027-A (DEC-048).
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual:** 222 testes definidos nas oito suítes configuradas. Na 026-B/rev2, 222 aprovados e 0 falhas; build e lint aprovados. Etapa 04 encerrada na 025 (39 cenários MAN-18/19/20/21 aprovados). Schema 5 validado no contrato; integração do backup pendente. Infraestrutura E2E consolidada na 027-B (58a1fc1); C1 consolidada em 6e2efe1; C2 consolidada em 2fd8b99; C3 consolidada em 290cd4c; C4 consolidada em 917a704; D1 consolidada em 8516f0d; D2A consolidada em 07084d9; D2B validada localmente com 78/78 E2E e 222/222 Node; consolidação D2B, demais estados dinâmicos, acessibilidade, multimotor e regressão por imagens pendentes.
+- **Cobertura automatizada atual (21/11/2026):** 222 casos Node (8 suítes) e 16 arquivos Playwright `.spec.ts` (aprox. 161 cenários pela composição documental; a contagem não substitui `playwright --list`). CI Ubuntu 24.04 run #44959621355 aprovada: 222/222 Node, build, lint e 9/9 E2E Chromium selecionados. D3B: 18 telas-base finais com zero violações axe nos relatórios; D4A: 8/8 Firefox/WebKit direcionados; D5D: 18/18 snapshots Windows pós-fontes e 3/3 glifos locais; D5C: 6/6 rolagens móveis. Não é suite E2E integral, certificação WCAG ou validação de backup integrado.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -14,7 +14,7 @@
 - **Modelos personalizados e integração:** cinco cenários MAN-15-O a MAN-15-S (28 verificações previstas) aprovados em 2026-11-14 (012/rev2).
 - **Migração v5/v6, conversão e revisão:** seis cenários MAN-16-T a MAN-16-Y (37 verificações previstas) aprovados em 2026-11-14 (014/rev2), em ambiente isolado com dados fictícios.
 - **Regressões finais do editor:** MAN-17-A a H, oito cenários aprovados em 2026-11-14 (016-B), dados fictícios e ambiente isolado.
-- **Limitação geral:** os testes unitários existentes não comprovam a conclusão integral da especificação v1.22, a integração de todas as funcionalidades, a segurança integral do backup criptografado nem a compatibilidade em todos os navegadores.
+- **Limitação geral:** aprovações restritas aos testes executados não comprovam implementação total da especificação v1.23, segurança do backup criptografado, todas as interações, navegadores/dispositivos ou cobertura percentual do código.
 
 ## Estados permitidos
 
@@ -45,8 +45,8 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Parcial: schema/validador 5; exportação e importação pendentes |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
 | T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
-| T-16  | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual.                                                          | Não testado                                      |
-| T-17  | Compatibilidade                 | Navegadores e versões definidos para suporte.                                                                                                | Não testado                                      |
+| T-16  | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual. | **Parcial:** 027-D1/D2/D3B/D5C com evidências específicas; sem certificação WCAG ou dispositivos físicos. |
+| T-17  | Compatibilidade | Navegadores e versões definidos para suporte. | **Parcial:** D4A 8/8 cenários Firefox/WebKit dirigidos em desktop/mobile; não matriz completa. |
 | T-18  | Regressão                       | Reexecutar os testes afetados e confirmar a manutenção dos critérios anteriormente aprovados.                                                | Parcial                                          |
 
 Os estados acima descrevem a cobertura conhecida, não uma aprovação integral de cada área. Os resultados devem ser atualizados após novas execuções.
@@ -1001,3 +1001,39 @@ E2E ainda não substitui MAN-18–21; ampliação 027-C, visual 027-D, CI 027-E,
 - Validacao **local**: `npm run build`, `npm test`, `npm run lint` e os 9 casos E2E selecionados passaram; evidencias e backup do documento em `backups/solicitacao027E-*` (caminho exato no console). Dezoito PNG D5 mantidos byte a byte por SHA-256.
 - **Ainda nao executado no GitHub Actions**: o workflow so passara a rodar remotamente quando houver nova autorizacao para commit e push da feature. A execucao local nao prova compatibilidade do runner Linux.
 - Limites: baselines pixel-perfect D5 foram capturadas em Windows/Chromium e nao sao comparadas em Linux; os testes Firefox/WebKit da D4A e a suite E2E completa nao integram este gate inicial. Auditar ampliacao de cobertura em 027-F e apos a primeira execucao real da CI.
+
+## 027-F — reconciliação de evidências e achados (21/11/2026)
+
+**Base:** `feature/backup-criptografado`, commit `f117e9b534f3198beed84775d1fdb832c02e232f`, `main` inalterada. **027-E publicada e remota aprovada**: [run #44959621355](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/44959621355), trigger `push`, Ubuntu 24.04, 222/222 testes Node, build, ESLint, **9/9 E2E Chromium** (seis D5C scroll mobile + três D5D fontes locais). A informação anterior da seção 027-E de que a CI ainda não rodara registra a situação **antes** da publicação; foi superada por esta confirmação posterior, sem apagar o histórico.
+
+Cobertura E2E: 16 arquivos `.spec.ts`; 96 casos acumulados até D2D, 27 D3, 8 D4, 18 D5, 9 D5C e 3 D5D = **161 casos estimados**. Não houve nova execução integral de 161 casos nesta 027-F, nem medição percentual de cobertura. D3B reportou 18 telas-base finais sem violações axe e teclado dirigido aprovado em execuções distintas; não equivale à conformidade WCAG. D4A 8/8 cenários Firefox/WebKit dirigidos; D5 18 referências PNG Chromium/Windows após fontes locais, 18/18 comparações; nova revisão estética humana das PNG D5D não foi realizada. Baselines Windows não compõem o gate Linux.
+
+### Matriz de triagem VIS/DYN — sem baixas automáticas
+
+Categorias: **RT** = resolução técnica demonstrada no escopo, **candidata a baixa**; **MP** = mitigação parcial com limitações; **AP** = acompanhamento pendente ou evidência insuficiente. Esta é uma **triagem de evidências**; registros de origem permanecem históricos e a matriz **não é autorização** para corrigir interface ou declarar homologação estética/WCAG.
+
+| ID | Triagem | Evidência recente / limite | Encaminhamento |
+| --- | --- | --- | --- |
+| VIS-001 | MP | D3B ajustou contraste; 18 telas-base sem violações axe; textos pequenos ainda existem | Revisão de legibilidade/tamanho em estados adicionais |
+| VIS-002 | AP | `.stats-grid` com 3 colunas enquanto Home tem 2 indicadores | Revisão UX sem inventar novos indicadores |
+| VIS-003 | AP | Editor extenso reforçado por DYN-001 | Revisar hierarquia/densidade |
+| VIS-004 | AP | Espaçamento dos cartões de modelos sem reestilização dirigida posterior | Revisão de consistência |
+| VIS-005 | AP | D5C provou alguns controles alcançáveis; alvo mínimo real não auditado integralmente | Medir alvo/label/teclado |
+| VIS-006 | AP | Aviso de perda de dados em Settings ainda discreto no CSS | Prioridade UX/risco de perda de dados |
+| VIS-007 | MP | Barra móvel ainda fixa; D5C 6/6 sem controles bloqueados | Registrar alcance testado e limitação fullPage |
+| VIS-008 | RT | Inter/Anton self-hosted, CDP 3/3, CI 3/3, sem requisições externas | **Baixa técnica candidata**, não aprovação estética final |
+| DYN-001 | AP | Editor preenchido muito longo | Revisar navegação por seções |
+| DYN-002 | MP | Cores secundárias alteradas em D3B; sem medida específica da mensagem omitida | Reler em estado preenchido |
+| DYN-003 | AP | Textarea visual diferente de inputs | Refinamento futuro autorizado |
+| DYN-004 | AP | D4A mediu locale/Intl, não apresentação nativa do `type=date` Chromium | Reproduzir UI real e separar valor de exibição |
+| DYN-005 | AP | `role=status` ajuda anúncio, não proximidade visual da confirmação | Revisar feedback em mobile |
+| DYN-006 | AP | Capturas históricas duplicadas; D5 só cobre estados-base | Melhorar diversidade de checkpoints |
+| DYN-007 | AP | Conflitos mostram JSON bruto | Melhorar apresentação sem alterar semântica |
+| DYN-008 | AP | Avisos extensos no diálogo de revisão | Revisar agrupamento mobile |
+| DYN-009 | AP | Setas de ordenação e formulário longo | Revisar alvos, nomes, densidade |
+| DYN-010 | MP | D3B corrigiu foco do menu móvel; transições de purga/recuperação não retestadas integralmente | Retestar foco nativo após diálogos |
+| DYN-011 | AP | Botões de restaurar e excluir no cartão usam classe semelhante; diálogo destrutivo já é vermelho | Distinguir ação irreversível no cartão |
+| DYN-012 | AP | Duas duplicações podem compartilhar título `(Cópia)` | Rever identificação sem alterar identidade/DEC-014 |
+| DYN-013 | AP | Painel de purga antecede cartões em mobile | Revisar hierarquia sem reduzir segurança |
+
+**Total auditado: 21 IDs (1 RT, 4 MP, 16 AP).** Achado linguístico adicional sem ID independente: `cronograma(s)`, `versão(ões)`, `individual(is)` persistem em mensagens da lixeira; corrigir apenas em escopo de produto autorizado. Não houve novos testes nesta conciliação. Próxima sequência: revisar o diff documental, validar escopo e evidências, consolidar somente mediante consentimento expresso de commit/push; em seguida planejar a 05.03. Nenhuma mudança na especificação v1.23, decisões DEC, src/, CI ou backups decorre desta atualização.

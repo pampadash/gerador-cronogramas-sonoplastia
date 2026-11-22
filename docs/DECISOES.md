@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.23, autorizada na 027-A; etapas 03 e 04 consolidadas, 05.01–05.02 validadas no escopo; integração de backup e ampliação da automação ainda pendentes; infraestrutura inicial 027-B consolidada em 58a1fc1; C1 consolidada em 6e2efe1; C2 consolidada em 2fd8b99; C3 consolidada em 290cd4c; C4 consolidada em 917a704; D1 consolidada em 8516f0d; D2A consolidada em 07084d9; D2B validada localmente; consolidação D2B e demais etapas pendentes.
+- **Especificação funcional base:** v1.23 (027-A/DEC-048); etapas 03 e 04 consolidadas no escopo, 05.01-05.02 validadas. Infraestrutura 027-B/C/D e 027-E CI consolidada na feature até `f117e9b`; CI remota #44959621355 aprovada. **027-F em andamento**; após ela, 05.03 exportação JSON consistente ainda pendente. Nenhuma decisão funcional/DEC é alterada por esta reconciliação.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
@@ -585,3 +585,7 @@ Não apagar o histórico de decisões anteriores.
 - Integridade do teste: tests/e2e/dynamic-critical.spec.ts, SHA-256 78818869479E8AA96A7E711EB495DFB1C791E60E448146C61B370B6CEAFE2C9C. Playwright --list confirmou nove testes gerados dinamicamente, E2E-088..096. Permanecia nao rastreado antes desta atualizacao documental.
 - Resultados historicos da execucao D2D: 222/222 testes Node e 96/96 E2E, total de 318/318, alem de build e lint aprovados. Os testes nao foram reexecutados durante a revisao visual e documental.
 - Pendencias: revisar o estado final dos seis arquivos e obter autorizacao especifica antes de stage, commit ou push. Preservar todos os achados VIS/DYN anteriores. Proximos marcos: 027-D3 acessibilidade, D4 Firefox/WebKit/locale, D5 baselines visuais, 027-E CI, 027-F auditoria transversal; depois backup 05.03+, PWA/offline e validacoes finais.
+
+## Registro de progresso documental — 027-F (21/11/2026)
+
+**Sem nova DEC e sem alteração do teor das decisões vigentes.** Evidência de andamento: bloco 027-B/C/D/E publicado na feature até `f117e9b`; CI remota [#44959621355](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/44959621355) aprovada no Linux para 222 testes Node e nove E2E selecionados. A 027-F reconcilia cobertura, limitações e 21 registros VIS/DYN (1 resolução técnica candidata a baixa, 4 mitigados parcialmente, 16 ainda em acompanhamento); a matriz de evidências fica em `docs/TESTES.md`. VIS-008 tem resolução técnica demonstrada por fontes locais; nenhuma baixa formal é inferida automaticamente. DEC-014 e demais decisões de produto mantêm-se inalteradas. Backup integrado (05.03-05.10), segurança final, hospedagem e PWA não foram concluídos por esta atualização.
