@@ -48,6 +48,7 @@ import type { EditableDraftRecord } from '../../src/backup/backupSchema.ts'
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_SCHEMA_VERSION } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
 import { createBackupDocument } from '../../src/backup/exportBackup.ts'
+import { analyzeBackupDocument, analyzeBackupJson } from '../../src/backup/analyzeBackup.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
 import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
@@ -1826,4 +1827,91 @@ test('05.03: aborta exportacao invalida sem modificar os registros', async () =>
     request.onerror = () => reject(request.error)
   })
   assert.deepEqual(saved, invalid)
+})
+test('05.04: backup vazio validado produz contagens zeradas sem alterar o banco', async () => {
+  const backup = await createBackupDocument()
+  const preview = await analyzeBackupJson(JSON.stringify(backup))
+  assert.equal(preview.sourceSchemaVersion, 5)
+  assert.deepEqual(preview.items, [])
+  assert.deepEqual(preview.conflicts, [])
+  for (const name of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(preview.counts[name], { total: 0, new: 0, identical: 0, conflict: 0 })
+  }
+  assert.deepEqual((await createBackupDocument()).schedules, [])
+})
+
+test('05.04: identifica as quatro colecoes como identicas, incluindo itens da lixeira', async () => {
+  const schedule = createSchedule()
+  await saveDraft(schedule, createVersion())
+  await markVersionDeleted('version-1', '2026-10-23T00:00:00.000Z')
+  await markScheduleDeleted(schedule.id, '2026-10-23T01:00:00.000Z')
+  const definition = { ...createEmptyTemplate('custom-0504'), name: 'Modelo fictício', blocks: [createBlock('text', 'campo')] }
+  await saveManagedCustomTemplate(makeCustomTemplateRecord(definition), null)
+  await saveEditableDraft(createEditableDraft({ id: 'backup-draft-0504' }))
+  const backup = await createBackupDocument()
+  const preview = await analyzeBackupDocument(structuredClone(backup))
+  for (const name of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(preview.counts[name], { total: 1, new: 0, identical: 1, conflict: 0 })
+  }
+  assert.deepEqual(preview.conflicts, [])
+  const after = await createBackupDocument()
+  assert.deepEqual(after.schedules, backup.schedules)
+  assert.deepEqual(after.versions, backup.versions)
+  assert.deepEqual(after.customTemplates, backup.customTemplates)
+  assert.deepEqual(after.drafts, backup.drafts)
+})
+
+test('05.04: classifica novos e conflitos por ID sem substituir originais', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: '  Original\r\n' } }))
+  const saved = await createBackupDocument()
+  const incoming = structuredClone(saved)
+  incoming.schedules[0].name = 'Nome do arquivo'
+  incoming.versions[0].content = { mode: 'free-text', text: '  Texto alterado\r\n' }
+  incoming.schedules.push(createSchedule({ id: 'schedule-new', name: 'Novo programa' }))
+  incoming.versions.push(createVersion({ id: 'version-new', scheduleId: 'schedule-new', content: { mode: 'free-text', text: 'Novo texto' } }))
+  const preview = await analyzeBackupDocument(incoming)
+  assert.deepEqual(preview.counts.schedules, { total: 2, new: 1, identical: 0, conflict: 1 })
+  assert.deepEqual(preview.counts.versions, { total: 2, new: 1, identical: 0, conflict: 1 })
+  assert.deepEqual(preview.conflicts.map(item => `${item.collection}:${item.id}`), [
+    'schedules:schedule-1', 'versions:version-1',
+  ])
+  const after = await createBackupDocument()
+  assert.deepEqual(after.schedules, saved.schedules)
+  assert.deepEqual(after.versions, saved.versions)
+})
+
+test('05.04: ignora ordem de chaves no conteudo e respeita texto literal', async () => {
+  const draft = createEditableDraft({ id: 'draft-order-0504' })
+  draft.contents.visual!.values = { z: 'Z', a: 'A' }
+  await saveEditableDraft(draft)
+  const backup = await createBackupDocument()
+  const reordered = structuredClone(backup)
+  reordered.drafts[0].contents.visual!.values = { a: 'A', z: 'Z' }
+  assert.equal((await analyzeBackupDocument(reordered)).counts.drafts.identical, 1)
+  reordered.drafts[0].contents.visual!.freeTextBlocks = ['  conteúdo literal\r\n  ']
+  assert.equal((await analyzeBackupDocument(reordered)).counts.drafts.conflict, 1)
+  assert.deepEqual((await createBackupDocument()).drafts, backup.drafts)
+})
+
+test('05.04: schema legado sem drafts nao apaga rascunho local', async () => {
+  const draft = await saveEditableDraft(createEditableDraft({ id: 'local-only-0504' }))
+  const empty = await createBackupDocument()
+  const { drafts: _unused, ...legacy } = empty
+  assert.deepEqual(_unused, [draft])
+  const preview = await analyzeBackupDocument({ ...legacy, schemaVersion: 4 })
+  assert.equal(preview.sourceSchemaVersion, 4)
+  assert.deepEqual(preview.counts.drafts, { total: 0, new: 0, identical: 0, conflict: 0 })
+  assert.deepEqual(await getEditableDrafts(), [draft])
+})
+
+test('05.04: arquivo malformado, versao incompativel e referencia ausente sao rejeitados', async () => {
+  await assert.rejects(analyzeBackupJson(' { "format": '), /JSON inválido/)
+  await assert.rejects(analyzeBackupJson(' \uFEFF '), /vazio/)
+  const backup = await createBackupDocument()
+  await assert.rejects(analyzeBackupDocument({ ...backup, schemaVersion: 999 }),
+    (error: unknown) => error instanceof Error && error.name === 'BackupValidationError')
+  await assert.rejects(analyzeBackupDocument({ ...backup, versions: [createVersion()] }),
+    (error: unknown) => error instanceof Error && error.name === 'BackupValidationError')
+  assert.deepEqual((await createBackupDocument()).schedules, [])
+  assert.deepEqual((await createBackupDocument()).versions, [])
 })

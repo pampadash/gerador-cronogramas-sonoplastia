@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './App.css'
 import { createBackupDocument } from './backup/exportBackup.ts'
+import { BackupAnalysisPanel } from './BackupAnalysisPanel.tsx'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { getOfficialTemplate, type OfficialBlock } from './templates/officialTemplates.ts'
 import { expandRemovedBlockIds, type TemplateDefinition } from './templates/templateDefinition.ts'
@@ -1463,6 +1464,7 @@ function SettingsPage() {
           </button>
           {exportSuccess && <p role="status" className="editor-feedback">{exportSuccess}</p>}
           {exportError && <p role="alert" className="editor-error">{exportError}</p>}
+          <BackupAnalysisPanel />
         </div>
       </section>
 
