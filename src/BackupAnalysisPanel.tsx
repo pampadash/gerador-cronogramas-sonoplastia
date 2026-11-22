@@ -12,6 +12,8 @@ import {
   type BackupConflictChoices,
 } from './backup/resolveBackupConflicts.ts'
 import { importBackupJson, MAX_BACKUP_JSON_BYTES, BackupImportError } from './backup/importBackup.ts'
+import { analyzeEncryptedBackupText } from './backup/importEncryptedBackup.ts'
+import { encryptedBackupLimits } from './backup/crypto.ts'
 
 const collectionLabels: Record<BackupCollection, string> = {
   schedules: 'Cronogramas',
@@ -24,6 +26,9 @@ const collectionLabels: Record<BackupCollection, string> = {
 export function BackupAnalysisPanel() {
   const [analysis, setAnalysis] = useState<BackupAnalysis | null>(null)
   const [fileText, setFileText] = useState<string | null>(null)
+  const [importKind, setImportKind] = useState<'json' | 'encrypted'>('json')
+  const [encryptedFile, setEncryptedFile] = useState<File | null>(null)
+  const [importPassword, setImportPassword] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
@@ -43,6 +48,9 @@ export function BackupAnalysisPanel() {
     if (!file || inProgress.current) return
     inProgress.current = true
     setAnalyzing(true)
+    setImportKind('json')
+    setEncryptedFile(null)
+    setImportPassword('')
     setAnalysis(null)
     setFileText(null)
     setChoices({})
@@ -72,6 +80,59 @@ export function BackupAnalysisPanel() {
     }
   }
 
+
+  function chooseEncryptedFile(file: File | undefined) {
+    if (inProgress.current) return
+    setAnalysis(null)
+    setFileText(null)
+    setChoices({})
+    setConfirmed(false)
+    setAcknowledged(false)
+    setError('')
+    setSuccess('')
+    setImportPassword('')
+    setImportKind('encrypted')
+    if (file && file.size > encryptedBackupLimits.maximumEnvelopeBytes) {
+      setEncryptedFile(null)
+      setError('O envelope criptografado excede o limite de 24 MiB. Nenhum dado local foi alterado.')
+      return
+    }
+    setEncryptedFile(file ?? null)
+  }
+
+  async function handleAnalyzeEncrypted() {
+    if (!encryptedFile || inProgress.current || importPassword.length < 12 || importPassword.length > 1024) return
+    inProgress.current = true
+    setAnalyzing(true)
+    setAnalysis(null)
+    setFileText(null)
+    setChoices({})
+    setConfirmed(false)
+    setAcknowledged(false)
+    setError('')
+    setSuccess('')
+    // A senha é apagada imediatamente do estado React; não é armazenada em disco.
+    const password = importPassword
+    setImportPassword('')
+    try {
+      if (encryptedFile.size > encryptedBackupLimits.maximumEnvelopeBytes) {
+        throw new Error('O envelope criptografado excede 24 MiB.')
+      }
+      const { json, analysis: preview } = await analyzeEncryptedBackupText(await encryptedFile.text(), password)
+      setFileText(json)
+      setAnalysis(preview)
+      setImportKind('encrypted')
+      setEncryptedFile(null)
+    } catch (cause) {
+      setError(cause instanceof Error
+        ? `Não foi possível descriptografar e analisar o backup: ${cause.message}`
+        : 'Não foi possível abrir o backup protegido. Nenhum dado local foi alterado.')
+    } finally {
+      inProgress.current = false
+      setAnalyzing(false)
+    }
+  }
+
   const resolution = analysis ? prepareBackupResolution(analysis, choices) : null
 
   async function handleImport() {
@@ -83,6 +144,8 @@ export function BackupAnalysisPanel() {
     try {
       const result = await importBackupJson(fileText, analysis, choices, true)
       setSuccess(`Importação confirmada: ${result.added} novos, ${result.replaced} substituídos por escolha explícita, ${result.keptLocal} locais preservados e ${result.identical} idênticos. Todas as alterações foram concluídas na mesma transação.`)
+      setEncryptedFile(null)
+      setImportPassword('')
       setAnalysis(null)
       setFileText(null)
       setChoices({})
@@ -93,6 +156,8 @@ export function BackupAnalysisPanel() {
         ? `Importação cancelada sem alterações parciais: ${cause.message}`
         : 'Não foi possível importar. Nenhuma alteração parcial foi aplicada.')
       if (cause instanceof BackupImportError && cause.code === 'STALE') {
+        setEncryptedFile(null)
+        setImportPassword('')
         setAnalysis(null)
         setFileText(null)
         setChoices({})
@@ -107,7 +172,7 @@ export function BackupAnalysisPanel() {
 
   return (
     <div className="backup-analysis-panel">
-      <h3>Analisar e importar backup JSON</h3>
+      <h3>Analisar e importar backups</h3>
       <p>Selecione um backup JSON para conferir itens novos, idênticos e conflitantes. A análise é local; a importação só acontece depois de revisar escolhas e confirmar explicitamente.</p>
       <label htmlFor="backup-analysis-file">Arquivo de backup JSON</label>
       <input
@@ -121,14 +186,50 @@ export function BackupAnalysisPanel() {
           void analyzeSelectedFile(file)
         }}
       />
-      <p>Limite de arquivo: 16 MiB. Arquivos criptografados ainda não são aceitos.</p>
+      <p>Limite de backup JSON comum: 16 MiB. A análise não grava registros.</p>
+      <fieldset className="backup-conflict-review">
+        <legend>Importação de backup criptografado (05.08)</legend>
+        <p>Selecione o arquivo protegido exportado pelo CRONOSSOM e informe a senha. A descriptografia ocorre apenas neste dispositivo. Sem a senha original, o conteúdo não pode ser recuperado.</p>
+        <label htmlFor="backup-encrypted-import-file">Arquivo de backup criptografado</label>
+        <input
+          id="backup-encrypted-import-file"
+          type="file"
+          accept=".json,application/json"
+          disabled={analyzing || importing}
+          onChange={event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            chooseEncryptedFile(file)
+          }}
+        />
+        <label htmlFor="backup-encrypted-import-password">Senha para importar backup criptografado</label>
+        <input
+          id="backup-encrypted-import-password"
+          type="password"
+          autoComplete="off"
+          minLength={12}
+          maxLength={1024}
+          value={importPassword}
+          disabled={analyzing || importing || !encryptedFile}
+          onChange={event => setImportPassword(event.currentTarget.value)}
+        />
+        <button
+          type="button"
+          className="button button-primary"
+          disabled={!encryptedFile || analyzing || importing || importPassword.length < 12 || importPassword.length > 1024}
+          onClick={() => void handleAnalyzeEncrypted()}
+        >
+          {analyzing ? 'Analisando…' : 'Descriptografar e analisar backup'}
+        </button>
+        <p>Envelope protegido: até 24 MiB; conteúdo JSON recuperado: até 16 MiB. Senha apagada do campo após cada tentativa. O conteúdo descriptografado permanece apenas na memória enquanto a prévia estiver aberta; recarregar a página descarta a prévia.</p>
+      </fieldset>
       {analyzing && <p role="status">Analisando arquivo e dados locais…</p>}
       {importing && <p role="status">Validando novamente e aplicando a transação atômica…</p>}
       {error && <p role="alert" className="editor-error">{error}</p>}
       {success && <p role="status" className="editor-feedback">{success}</p>}
       {analysis && (
         <div className="backup-analysis-results">
-          <p role="status">Análise concluída. Schema original {analysis.sourceSchemaVersion}, normalizado para 5. Nenhum dado local foi alterado.</p>
+          <p role="status">Análise {importKind === 'encrypted' ? 'criptografada' : 'JSON'} concluída. Schema original {analysis.sourceSchemaVersion}, normalizado para 5. Nenhum dado local foi alterado.</p>
           <ul aria-label="Resumo da análise do backup">
             {BACKUP_COLLECTIONS.map(collection => {
               const count = analysis.counts[collection]
@@ -185,10 +286,10 @@ export function BackupAnalysisPanel() {
               <p><strong>Atenção:</strong> novos registros serão adicionados e registros com escolha “Usar backup” serão substituídos. Não será criada uma cópia de segurança automática.</p>
               <label>
                 <input type="checkbox" checked={acknowledged} disabled={importing} onChange={event => setAcknowledged(event.target.checked)} />
-                Confirmo que revisei as decisões e autorizo a importação deste arquivo JSON.
+                Confirmo que revisei as decisões e autorizo a importação deste arquivo {importKind === 'encrypted' ? 'criptografado' : 'JSON'}.
               </label>
               <button type="button" className="button button-primary" disabled={!acknowledged || importing} onClick={() => void handleImport()}>
-                {importing ? 'Importando…' : 'Confirmar importação JSON'}
+                {importing ? 'Importando…' : importKind === 'encrypted' ? 'Confirmar importação criptografada' : 'Confirmar importação JSON'}
               </button>
             </div>
           )}

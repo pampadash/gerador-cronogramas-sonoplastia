@@ -1502,7 +1502,7 @@ function SettingsPage() {
         <div className="settings-card-content">
           <h2>Exportação e backup</h2>
           <p>Exporte cronogramas ativos e excluídos, versões, modelos personalizados e rascunhos em um arquivo JSON completo.</p>
-          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A importação JSON exige revisão de conflitos e confirmação explícita no painel abaixo. Backups criptografados ainda não podem ser importados.</p>
+          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A importação JSON exige revisão de conflitos e confirmação explícita no painel abaixo. Backups criptografados podem ser analisados e importados com senha pelo painel abaixo; a segurança ampla permanece em revisão.</p>
           <button type="button" className="button button-primary" disabled={exporting || encrypting} onClick={() => void handleExportBackup()}>
             {exporting ? 'Preparando backup…' : 'Exportar backup JSON'}
           </button>
@@ -1516,8 +1516,8 @@ function SettingsPage() {
         <div className="settings-card-icon"><Icon name="lock" size={21} /></div>
         <div className="settings-card-content">
           <h2>Proteção dos backups</h2>
-          <p>Exportação criptografada disponível para testes locais. O arquivo protegido exige esta senha para recuperação; se esquecê-la, não há como restaurá-la. A importação de arquivos criptografados permanece indisponível (05.08).</p>
-          <div className="setting-status"><span className="status-dot status-dot-muted" /> Exportação protegida em testes; importação criptografada pendente</div>
+          <p>Exportação criptografada disponível para testes locais. O arquivo protegido exige esta senha para recuperação; se esquecê-la, não há como restaurá-la. A importação de arquivos criptografados está disponível em validação local (05.08), pelo painel de análise.</p>
+          <div className="setting-status"><span className="status-dot status-dot-muted" /> Exportação e importação protegidas em testes; revisão de segurança pendente</div>
           <label htmlFor="backup-encrypted-password">Senha do backup criptografado</label>
           <input id="backup-encrypted-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} value={encryptedPassword} disabled={encrypting || exporting} onChange={event => setEncryptedPassword(event.target.value)} />
           <label htmlFor="backup-encrypted-confirm">Confirmar senha do backup criptografado</label>

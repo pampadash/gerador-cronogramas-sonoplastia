@@ -2255,3 +2255,74 @@ test('05.07: senhas fora do intervalo são rejeitadas sem exportação', async (
   await assert.rejects(createEncryptedBackupDownload('x'.repeat(1025)), { code: 'INVALID_PASSWORD' })
   assert.deepEqual((await createBackupDocument()).schedules, [])
 })
+// 05.08: valida a junção entre envelope e importador atômico com fake-indexeddb descartável.
+test('05.08: restaura envelope com quatro coleções somente após confirmação', async () => {
+  const { analyzeEncryptedBackupText } = await import('../../src/backup/importEncryptedBackup.ts')
+  const password = 'senha-para-restauracao-0508'
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'Ação e fé\r\n  0508' } }))
+  const template = makeCustomTemplateRecord({ ...createEmptyTemplate('custom-encrypted-0508'), name: 'Teste', blocks: [createBlock('text', 'campo')] })
+  await saveManagedCustomTemplate(template, null)
+  await saveEditableDraft(createEditableDraft({ id: 'draft-0508' }))
+  const original = await createBackupDocument()
+  const exported = await createEncryptedBackupDownload(password)
+  await closeAppDatabase()
+  await deleteDatabase()
+  const { json, analysis } = await analyzeEncryptedBackupText(exported.contents, password)
+  assert.equal(analysis.conflicts.length, 0)
+  assert.deepEqual((await createBackupDocument()).schedules, [])
+  await assert.rejects(importBackupJson(json, analysis, {}, false), { code: 'NOT_CONFIRMED' })
+  assert.deepEqual(await importBackupJson(json, analysis, {}, true), { added: 4, replaced: 0, keptLocal: 0, identical: 0 })
+  const restored = await createBackupDocument()
+  for (const collection of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(restored[collection], original[collection])
+  }
+})
+
+test('05.08: senha errada e envelope adulterado não alteram nenhum registro local', async () => {
+  const { analyzeEncryptedBackupText } = await import('../../src/backup/importEncryptedBackup.ts')
+  await saveDraft(createSchedule(), createVersion())
+  const before = await createBackupDocument()
+  const password = 'senha-para-restauracao-0508'
+  const encrypted = await createEncryptedBackupDownload(password)
+  await assert.rejects(analyzeEncryptedBackupText(encrypted.contents, 'senha-errada-0508'), { code: 'DECRYPTION_FAILED' })
+  const envelope = JSON.parse(encrypted.contents)
+  envelope.ciphertext = (envelope.ciphertext[0] === 'A' ? 'B' : 'A') + envelope.ciphertext.slice(1)
+  await assert.rejects(analyzeEncryptedBackupText(JSON.stringify(envelope), password), { code: 'DECRYPTION_FAILED' })
+  const after = await createBackupDocument()
+  for (const collection of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(after[collection], before[collection])
+  }
+})
+
+test('05.08: conflitos e concorrência continuam protegidos pelo importador da 05.06', async () => {
+  const { analyzeEncryptedBackupText } = await import('../../src/backup/importEncryptedBackup.ts')
+  const { encryptBackup, serializeEncryptedBackup } = await import('../../src/backup/crypto.ts')
+  const password = 'senha-para-restauracao-0508'
+  await saveDraft(createSchedule(), createVersion())
+  const before = await createBackupDocument()
+  const incoming = structuredClone(before)
+  incoming.schedules[0].name = 'Nome vindo do backup protegido'
+  const encrypted = serializeEncryptedBackup(await encryptBackup(incoming, password))
+  const { json, analysis } = await analyzeEncryptedBackupText(encrypted, password)
+  assert.equal(analysis.conflicts.length, 1)
+  await assert.rejects(importBackupJson(json, analysis, {}, true), { code: 'UNRESOLVED' })
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  const changed = await createBackupDocument()
+  await assert.rejects(importBackupJson(json, analysis, { [backupConflictKey(analysis.conflicts[0])]: 'backup' }, true), { code: 'STALE' })
+  const after = await createBackupDocument()
+  for (const collection of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(after[collection], changed[collection])
+  }
+})
+
+test('05.08: recusa arquivo inválido, excedente e payload incompatível antes da gravação', async () => {
+  const { analyzeEncryptedBackupText } = await import('../../src/backup/importEncryptedBackup.ts')
+  const { encryptBackup, serializeEncryptedBackup } = await import('../../src/backup/crypto.ts')
+  const password = 'senha-para-restauracao-0508'
+  const before = await createBackupDocument()
+  await assert.rejects(analyzeEncryptedBackupText('{inválido', password), { code: 'INVALID_ENVELOPE' })
+  await assert.rejects(analyzeEncryptedBackupText('x'.repeat(24 * 1024 * 1024 + 1), password), { code: 'ENVELOPE_TOO_LARGE' })
+  const incompatible = serializeEncryptedBackup(await encryptBackup({ ...before, schemaVersion: 999 }, password))
+  await assert.rejects(analyzeEncryptedBackupText(incompatible, password))
+  assert.deepEqual((await createBackupDocument()).schedules, before.schedules)
+})
