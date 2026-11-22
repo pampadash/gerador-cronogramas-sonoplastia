@@ -49,6 +49,7 @@ import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_SCHEMA_VERSION } from '../
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
 import { createBackupDocument } from '../../src/backup/exportBackup.ts'
 import { analyzeBackupDocument, analyzeBackupJson } from '../../src/backup/analyzeBackup.ts'
+import { backupConflictKey, prepareBackupResolution, describeBackupDifference } from '../../src/backup/resolveBackupConflicts.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
 import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
@@ -1914,4 +1915,107 @@ test('05.04: arquivo malformado, versao incompativel e referencia ausente sao re
     (error: unknown) => error instanceof Error && error.name === 'BackupValidationError')
   assert.deepEqual((await createBackupDocument()).schedules, [])
   assert.deepEqual((await createBackupDocument()).versions, [])
+})
+
+test('05.05: sem decisão explícita mantém conflitos pendentes, com proteção local', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'Original local' } }))
+  const before = await createBackupDocument()
+  const incoming = structuredClone(before)
+  incoming.schedules[0].name = 'Nome do backup'
+  incoming.versions[0].content = { mode: 'free-text', text: 'Texto do backup' }
+  const analysis = await analyzeBackupDocument(incoming)
+  const preview = prepareBackupResolution(analysis, {})
+  assert.equal(preview.total, 2)
+  assert.equal(preview.reviewed, 0)
+  assert.equal(preview.unresolved, 2)
+  assert.equal(preview.ready, false)
+  assert.deepEqual(preview.decisions, [])
+  assert.deepEqual((await createBackupDocument()).versions, before.versions)
+})
+
+test('05.05: exige escolha por conflito antes de concluir a prévia', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'Original' } }))
+  const existing = await createBackupDocument()
+  const incoming = structuredClone(existing)
+  incoming.schedules[0].name = 'Novo nome'
+  incoming.versions[0].content = { mode: 'free-text', text: 'Alterado' }
+  const analysis = await analyzeBackupDocument(incoming)
+  const first = backupConflictKey(analysis.conflicts[0])
+  const second = backupConflictKey(analysis.conflicts[1])
+  const partial = prepareBackupResolution(analysis, { [first]: 'local' })
+  assert.equal(partial.ready, false)
+  assert.equal(partial.unresolved, 1)
+  assert.equal(partial.keepLocal, 1)
+  const complete = prepareBackupResolution(analysis, { [first]: 'local', [second]: 'backup' })
+  assert.equal(complete.ready, true)
+  assert.equal(complete.reviewed, 2)
+  assert.equal(complete.keepLocal, 1)
+  assert.equal(complete.useBackup, 1)
+  assert.deepEqual((await createBackupDocument()).schedules, existing.schedules)
+})
+
+test('05.05: IDs iguais em coleções diferentes têm decisões independentes', () => {
+  const analysis = { conflicts: [
+    { collection: 'schedules' as const, id: 'same-id', status: 'conflict' as const },
+    { collection: 'drafts' as const, id: 'same-id', status: 'conflict' as const },
+  ] }
+  const a = backupConflictKey(analysis.conflicts[0])
+  const b = backupConflictKey(analysis.conflicts[1])
+  assert.notEqual(a, b)
+  assert.equal(prepareBackupResolution(analysis, { [a]: 'local' }).unresolved, 1)
+  assert.equal(prepareBackupResolution(analysis, { [a]: 'local', [b]: 'backup' }).ready, true)
+})
+
+test('05.05: escolha inválida não autoriza resolução', () => {
+  const analysis = { conflicts: [{ collection: 'versions' as const, id: 'v', status: 'conflict' as const }] }
+  const key = backupConflictKey(analysis.conflicts[0])
+  const result = prepareBackupResolution(analysis, { [key]: 'overwrite' as never })
+  assert.equal(result.ready, false)
+  assert.equal(result.unresolved, 1)
+})
+
+test('05.05: compara campos e valores sem confundir ordem de propriedades', () => {
+  const local = { name: 'Original', content: { b: 2, a: 1 }, deletedAt: null }
+  const imported = { deletedAt: '2026-11-20T12:00:00.000Z', content: { a: 1, b: 2 }, name: 'Alterado' }
+  const result = describeBackupDifference(local, imported)
+  assert.equal(result.total, 2)
+  assert.deepEqual(result.visible.map(item => item.field), ['deletedAt', 'name'])
+  assert.ok(result.visible[1].local.includes('Original'))
+  assert.ok(result.visible[1].backup.includes('Alterado'))
+})
+
+test('05.05: limita trechos de diferença e mantém números de campos reais', () => {
+  const original = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`f${i}`, 'x'.repeat(500)]))
+  const changed = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`f${i}`, 'y'.repeat(500)]))
+  const result = describeBackupDifference(original, changed)
+  assert.equal(result.total, 15)
+  assert.equal(result.visible.length, 12)
+  assert.ok(result.visible.every(item => item.local.length <= 181 && item.backup.length <= 181))
+})
+
+test('05.05: conflitos exibem campos alterados, sem armazenar ou sobrescrever registros', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: '  Ação\r\n' } }))
+  const local = await createBackupDocument()
+  const incoming = structuredClone(local)
+  incoming.versions[0].content = { mode: 'free-text', text: '  Outra ação\r\n' }
+  const preview = await analyzeBackupDocument(incoming)
+  assert.equal(preview.conflicts.length, 1)
+  assert.equal(preview.conflicts[0].differenceCount, 1)
+  assert.equal(preview.conflicts[0].differences?.[0].field, 'content')
+  assert.ok(preview.conflicts[0].differences?.[0].local.includes('Ação'))
+  assert.ok(preview.conflicts[0].differences?.[0].backup.includes('Outra ação'))
+  assert.deepEqual((await createBackupDocument()).versions, local.versions)
+})
+test('05.05: prévia longa alcança a primeira diferença fora do prefixo inicial', () => {
+  const prefix = 'A'.repeat(320)
+  const result = describeBackupDifference(
+    { content: { mode: 'free-text', text: `${prefix}LOCAL` } },
+    { content: { mode: 'free-text', text: `${prefix}BACKUP` } },
+  )
+  assert.equal(result.total, 1)
+  assert.equal(result.visible[0].field, 'content')
+  assert.ok(result.visible[0].local.includes('LOCAL'))
+  assert.ok(result.visible[0].backup.includes('BACKUP'))
+  assert.ok(result.visible[0].local.length <= 180)
+  assert.ok(result.visible[0].backup.length <= 180)
 })

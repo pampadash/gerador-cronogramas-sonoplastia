@@ -264,8 +264,8 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | 05.01 | Auditoria e decisões de escopo | Concluída (026-A, opção B) |
 | 05.02 | Schema e validação de dados | Validada (026-B/rev2, 222 testes); consolidação 027-A autorizada |
 | 05.03 | Exportação consistente em JSON | Consolidada no commit `9270e42`; CI #44971104032 aprovada; revisão visual D5 pendente |
-| 05.04 | Análise de arquivos e conflitos | Implementada e testada localmente; revisão de diff/visual e consolidação Git pendentes |
-| 05.05 | Resolução manual de conflitos | Pendente |
+| 05.04 | Análise de arquivos e conflitos | Consolidada em `be0d9a0`; CI #44972984925 aprovada; revisão visual D5 pendente |
+| 05.05 | Resolução manual de conflitos | Implementada e validada localmente; revisão do diff e Git pendentes |
 | 05.06 | Importação atômica e limites | Pendente |
 | 05.07 | Exportação criptografada | Pendente |
 | 05.08 | Importação criptografada | Pendente |
@@ -690,3 +690,11 @@ Não generalizar ou modificar `src/storage/database.ts`, `src/storage/useDraftAu
 - Testes previstos e executados pelo instalador local, mediante resultado de sucesso no log: `npm run build`, `npm test` (6 novos casos: vazio, quatro colecoes identicas incluindo lixeira, novos/conflitos, ordem de chaves e texto literal, legado sem rascunhos locais afetados, invalidos), `npm run lint` e `playwright test tests/e2e/backup-analysis-0504.spec.ts` (2 cenarios Chromium desktop/mobile). Contagem total esperada apos aprovacao: 231 Node (8 suites), 18 specs Playwright; cobertura E2E dirigida, nao integral.
 - Integridade: confrontar ID dentro de cada colecao, nao presumir identidade por nome/data; schema legado sem drafts nunca apaga rascunhos locais. Sem novas regras definitivas de limite de tamanho; limites, resolucao manual, confirmacao, deteccao de mudancas concorrentes e gravacao atomica serao revalidados/implementados nas fases 05.05–05.06.
 - Pendente: revisao do diff completo e revisao visual da pagina Configuracoes; nenhum commit, push, merge, deploy, importacao ou alteracao das 18 baselines D5 foi efetuado nesta atividade. Commit-base remoto `9270e429bececfafc6df851997325d186ce1e7f6`, 05.03 com CI #44971104032 aprovada. Preservar a especificacao v1.23, DEC-048, IndexedDB v6, schema 5, formato de backup 1, `main`, backups locais e arquivos historicos nao rastreados.
+
+## 05.05 — Resolução manual de conflitos (validação LOCAL)
+
+- **Escopo:** escolhas individuais explícitas por conflito, entre manter registro local e usar o registro do backup. Sem escolha, o dado local permanece protegido e não há conclusão da prévia; nenhuma gravação, importação ou substituição ocorre nesta etapa.
+- **Comparação:** `src/backup/resolveBackupConflicts.ts` fornece modelo puro de decisões; `src/backup/analyzeBackup.ts` expõe campos divergentes com trechos limitados e comparação canônica sem confundir ordem de chaves. A interface em `src/BackupAnalysisPanel.tsx` permite revisar diferenças sob demanda e concluir somente quando TODOS os conflitos tenham escolha explícita. As decisões ficam apenas em memória e são zeradas ao selecionar outro arquivo.
+- **Evidências locais (PowerShell):** build TypeScript/Vite, 239 testes Node (8 novos da 05.05), ESLint e 2 E2E Chromium da 05.05 executados e aprovados antes deste registro. E2E usa apenas perfis descartáveis com dados fictícios (desktop/mobile); não é a suíte integral.
+- **Limites:** concluir a prévia não confirma importação nem grava decisões para uso futuro. A 05.06 deve reler e validar arquivo e banco, revalidar alterações concorrentes/limites, colher confirmação explícita e aplicar atomicamente. Sem limites definitivos de arquivo/memória, criptografia integrada, benchmark, certificação WCAG ou rebaseline D5 nesta etapa.
+- **Integridade:** base `be0d9a0e9281f19cb22dd4c54168a825e8dd4af7`, branch `feature/backup-criptografado`; 274 históricos não rastreados preservados, backups locais íntegros; commit/push/merge/deploy **não executados**. Revisão de diff e revisão visual pós-alteração de Configurações pendentes; preservadas especificação v1.23, DEC-048, IndexedDB v6 e schema 5.

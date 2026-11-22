@@ -1,6 +1,7 @@
 import type { BackupDocument } from './backupSchema.ts'
 import { validateBackupDocument } from './backupValidator.ts'
 import { createBackupDocument } from './exportBackup.ts'
+import { describeBackupDifference, type BackupFieldDifference } from './resolveBackupConflicts.ts'
 
 export const BACKUP_COLLECTIONS = ['schedules', 'versions', 'customTemplates', 'drafts'] as const
 export type BackupCollection = (typeof BACKUP_COLLECTIONS)[number]
@@ -10,6 +11,8 @@ export interface BackupComparisonItem {
   collection: BackupCollection
   id: string
   status: BackupItemStatus
+  differenceCount?: number
+  differences?: BackupFieldDifference[]
 }
 
 export interface BackupCollectionCounts {
@@ -40,13 +43,12 @@ function canonicalJSON(value: unknown): string | undefined {
 }
 
 /**
- * 05.04: valida primeiro o arquivo completo, depois captura o estado persistido
- * local numa transacao readonly. Apenas produz uma previa; nunca escreve no banco.
- * A futura importacao (05.06) deve revalidar o estado e os limites no commit atomico.
+ * 05.04/05.05: valida primeiro o arquivo completo e captura o estado persistido
+ * numa transacao readonly; dados diferentes geram apenas uma previa resumida.
+ * A futura importacao 05.06 deve revalidar tudo na transacao atomica.
  */
 export async function analyzeBackupDocument(value: unknown): Promise<BackupAnalysis> {
   const imported: BackupDocument = validateBackupDocument(value)
-  // O validador garante a presenca e o tipo da versao de origem.
   const sourceSchemaVersion = (value as { schemaVersion: number }).schemaVersion
   const local = await createBackupDocument()
   const counts = {} as Record<BackupCollection, BackupCollectionCounts>
@@ -68,7 +70,13 @@ export async function analyzeBackupDocument(value: unknown): Promise<BackupAnaly
           ? 'identical'
           : 'conflict'
       count[status] += 1
-      items.push({ collection, id: record.id, status })
+      const item: BackupComparisonItem = { collection, id: record.id, status }
+      if (status === 'conflict') {
+        const diff = describeBackupDifference(localRecord, record)
+        item.differenceCount = diff.total
+        item.differences = diff.visible
+      }
+      items.push(item)
     }
     counts[collection] = count
   }
@@ -91,7 +99,6 @@ export async function analyzeBackupJson(text: string): Promise<BackupAnalysis> {
   try {
     value = JSON.parse(text.replace(/^\uFEFF/, '')) as unknown
   } catch {
-    // Nao mostrar no erro fragmentos de um arquivo com dados pessoais.
     throw new Error('JSON inválido. Verifique se selecionou um arquivo de backup legível.')
   }
   return analyzeBackupDocument(value)
