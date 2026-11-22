@@ -11,6 +11,7 @@ import {
   type BackupConflictChoice,
   type BackupConflictChoices,
 } from './backup/resolveBackupConflicts.ts'
+import { importBackupJson, MAX_BACKUP_JSON_BYTES, BackupImportError } from './backup/importBackup.ts'
 
 const collectionLabels: Record<BackupCollection, string> = {
   schedules: 'Cronogramas',
@@ -19,18 +20,23 @@ const collectionLabels: Record<BackupCollection, string> = {
   drafts: 'Rascunhos editáveis',
 }
 
-/** Análise e decisões 05.05: nenhuma operação de importação ou gravação. */
+/** 05.06: importar exige revisão, escolhas individuais e confirmação independente. */
 export function BackupAnalysisPanel() {
   const [analysis, setAnalysis] = useState<BackupAnalysis | null>(null)
+  const [fileText, setFileText] = useState<string | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [choices, setChoices] = useState<BackupConflictChoices>({})
   const [confirmed, setConfirmed] = useState(false)
+  const [acknowledged, setAcknowledged] = useState(false)
   const inProgress = useRef(false)
 
   function choose(key: string, choice: BackupConflictChoice) {
     setChoices(previous => ({ ...previous, [key]: choice }))
     setConfirmed(false)
+    setAcknowledged(false)
   }
 
   async function analyzeSelectedFile(file: File | undefined) {
@@ -38,11 +44,23 @@ export function BackupAnalysisPanel() {
     inProgress.current = true
     setAnalyzing(true)
     setAnalysis(null)
+    setFileText(null)
     setChoices({})
     setConfirmed(false)
+    setAcknowledged(false)
     setError('')
+    setSuccess('')
     try {
-      const result = await analyzeBackupJson(await file.text())
+      if (file.size > MAX_BACKUP_JSON_BYTES) {
+        throw new BackupImportError('FILE_TOO_LARGE', 'O arquivo excede o limite de 16 MiB para backup JSON.')
+      }
+      const text = await file.text()
+      // Confere o tamanho real também para codificações e conteúdo não ASCII.
+      if (new TextEncoder().encode(text).byteLength > MAX_BACKUP_JSON_BYTES) {
+        throw new BackupImportError('FILE_TOO_LARGE', 'O arquivo excede o limite de 16 MiB para backup JSON.')
+      }
+      const result = await analyzeBackupJson(text)
+      setFileText(text)
       setAnalysis(result)
     } catch (cause) {
       setError(cause instanceof Error
@@ -56,24 +74,58 @@ export function BackupAnalysisPanel() {
 
   const resolution = analysis ? prepareBackupResolution(analysis, choices) : null
 
+  async function handleImport() {
+    if (!analysis || fileText === null || !resolution?.ready || !confirmed || !acknowledged || inProgress.current) return
+    inProgress.current = true
+    setImporting(true)
+    setError('')
+    setSuccess('')
+    try {
+      const result = await importBackupJson(fileText, analysis, choices, true)
+      setSuccess(`Importação confirmada: ${result.added} novos, ${result.replaced} substituídos por escolha explícita, ${result.keptLocal} locais preservados e ${result.identical} idênticos. Todas as alterações foram concluídas na mesma transação.`)
+      setAnalysis(null)
+      setFileText(null)
+      setChoices({})
+      setConfirmed(false)
+      setAcknowledged(false)
+    } catch (cause) {
+      setError(cause instanceof Error
+        ? `Importação cancelada sem alterações parciais: ${cause.message}`
+        : 'Não foi possível importar. Nenhuma alteração parcial foi aplicada.')
+      if (cause instanceof BackupImportError && cause.code === 'STALE') {
+        setAnalysis(null)
+        setFileText(null)
+        setChoices({})
+        setConfirmed(false)
+        setAcknowledged(false)
+      }
+    } finally {
+      inProgress.current = false
+      setImporting(false)
+    }
+  }
+
   return (
     <div className="backup-analysis-panel">
-      <h3>Analisar backup JSON</h3>
-      <p>Selecione um arquivo para conferir itens novos, idênticos e conflitantes. A análise é local e somente de leitura: nada será importado, substituído ou enviado à internet.</p>
+      <h3>Analisar e importar backup JSON</h3>
+      <p>Selecione um backup JSON para conferir itens novos, idênticos e conflitantes. A análise é local; a importação só acontece depois de revisar escolhas e confirmar explicitamente.</p>
       <label htmlFor="backup-analysis-file">Arquivo de backup JSON</label>
       <input
         id="backup-analysis-file"
         type="file"
         accept=".json,application/json"
-        disabled={analyzing}
+        disabled={analyzing || importing}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0]
           event.currentTarget.value = ''
           void analyzeSelectedFile(file)
         }}
       />
+      <p>Limite de arquivo: 16 MiB. Arquivos criptografados ainda não são aceitos.</p>
       {analyzing && <p role="status">Analisando arquivo e dados locais…</p>}
+      {importing && <p role="status">Validando novamente e aplicando a transação atômica…</p>}
       {error && <p role="alert" className="editor-error">{error}</p>}
+      {success && <p role="status" className="editor-feedback">{success}</p>}
       {analysis && (
         <div className="backup-analysis-results">
           <p role="status">Análise concluída. Schema original {analysis.sourceSchemaVersion}, normalizado para 5. Nenhum dado local foi alterado.</p>
@@ -90,7 +142,7 @@ export function BackupAnalysisPanel() {
           {analysis.conflicts.length > 0 ? (
             <section aria-label="Resolução manual de conflitos">
               <h4>Revisão manual de conflitos</h4>
-              <p>Sem uma escolha explícita, o registro local continua protegido. Revise cada conflito para preparar uma decisão; a importação ainda não está disponível.</p>
+              <p>Sem uma escolha explícita, o registro local continua protegido. Revise cada conflito antes de preparar a importação.</p>
               <p role="status">Decisões explícitas: {resolution?.reviewed ?? 0} de {resolution?.total ?? 0}; pendentes: {resolution?.unresolved ?? 0}.</p>
               {analysis.conflicts.map((item, index) => {
                 const key = backupConflictKey(item)
@@ -122,17 +174,25 @@ export function BackupAnalysisPanel() {
                   </fieldset>
                 )
               })}
-              <button type="button" className="button button-primary" disabled={!resolution?.ready} onClick={() => setConfirmed(true)}>
-                Conferir decisões da prévia
-              </button>
-              {confirmed && resolution?.ready && (
-                <p role="status">Prévia de decisões concluída: manter local {resolution.keepLocal}; usar backup {resolution.useBackup}. Nenhum dado foi alterado ou importado. Uma futura importação exigirá nova validação e confirmação.</p>
-              )}
             </section>
-          ) : (
-            <p>Nenhum conflito identificado. Nenhuma importação foi preparada.</p>
+          ) : <p>Nenhum conflito identificado. Registros novos ainda exigem confirmação para importar.</p>}
+          <button type="button" className="button button-primary" disabled={!resolution?.ready || importing} onClick={() => { setConfirmed(true); setAcknowledged(false) }}>
+            Conferir decisões da prévia
+          </button>
+          {confirmed && resolution?.ready && (
+            <div className="backup-import-confirmation">
+              <p role="status">Prévia de decisões concluída: manter local {resolution.keepLocal}; usar backup {resolution.useBackup}. Nenhum dado foi alterado nesta revisão.</p>
+              <p><strong>Atenção:</strong> novos registros serão adicionados e registros com escolha “Usar backup” serão substituídos. Não será criada uma cópia de segurança automática.</p>
+              <label>
+                <input type="checkbox" checked={acknowledged} disabled={importing} onChange={event => setAcknowledged(event.target.checked)} />
+                Confirmo que revisei as decisões e autorizo a importação deste arquivo JSON.
+              </label>
+              <button type="button" className="button button-primary" disabled={!acknowledged || importing} onClick={() => void handleImport()}>
+                {importing ? 'Importando…' : 'Confirmar importação JSON'}
+              </button>
+            </div>
           )}
-          <p>Esta prévia não reserva os dados. Antes de qualquer importação futura será necessária nova validação, resolução manual e confirmação explícita.</p>
+          <p>O estado local pode mudar após a prévia. Antes de gravar, o aplicativo revalida arquivo e dados na mesma transação; qualquer conflito de concorrência interrompe integralmente a operação.</p>
         </div>
       )}
     </div>

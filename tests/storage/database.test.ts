@@ -48,6 +48,8 @@ import type { EditableDraftRecord } from '../../src/backup/backupSchema.ts'
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_SCHEMA_VERSION } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
 import { createBackupDocument } from '../../src/backup/exportBackup.ts'
+import { importBackupJson, MAX_BACKUP_JSON_BYTES, BackupImportError } from '../../src/backup/importBackup.ts'
+import type { BackupConflictChoices } from '../../src/backup/resolveBackupConflicts.ts'
 import { analyzeBackupDocument, analyzeBackupJson } from '../../src/backup/analyzeBackup.ts'
 import { backupConflictKey, prepareBackupResolution, describeBackupDifference } from '../../src/backup/resolveBackupConflicts.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
@@ -2018,4 +2020,177 @@ test('05.05: prévia longa alcança a primeira diferença fora do prefixo inicia
   assert.ok(result.visible[0].backup.includes('BACKUP'))
   assert.ok(result.visible[0].local.length <= 180)
   assert.ok(result.visible[0].backup.length <= 180)
+})
+// 05.06: importação real é exercitada exclusivamente com fake-indexeddb descartável.
+async function insertSyntheticRecords(storeName: 'schedules' | 'versions', records: unknown[]): Promise<void> {
+  const db = await openAppDatabase()
+  const tx = db.transaction(storeName, 'readwrite')
+  const completed = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+    tx.onerror = () => reject(tx.error)
+  })
+  for (const record of records) tx.objectStore(storeName).add(record)
+  await completed
+}
+
+test('05.06: exige autorização explícita inclusive sem conflitos', async () => {
+  const json = JSON.stringify(await createBackupDocument())
+  const analysis = await analyzeBackupJson(json)
+  await assert.rejects(importBackupJson(json, analysis, {}, false),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'NOT_CONFIRMED')
+  assert.deepEqual(await createBackupDocument().then(result => result.schedules), [])
+  assert.deepEqual(await importBackupJson(json, analysis, {}, true), { added: 0, replaced: 0, keptLocal: 0, identical: 0 })
+})
+
+test('05.06: restaura as quatro coleções em uma transação, preservando snapshots e lixeira', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: '  Original\r\n  ' } }))
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  const template = makeCustomTemplateRecord({ ...createEmptyTemplate('custom-import-0506'), name: 'Teste', blocks: [createBlock('text', 'campo')] })
+  await saveManagedCustomTemplate(template, null)
+  await saveEditableDraft(createEditableDraft({ id: 'draft-import-0506' }))
+  const original = await createBackupDocument()
+  await closeAppDatabase()
+  await deleteDatabase()
+  const json = JSON.stringify(original)
+  const analysis = await analyzeBackupJson(json)
+  assert.equal(analysis.conflicts.length, 0)
+  const result = await importBackupJson(json, analysis, {}, true)
+  assert.deepEqual(result, { added: 4, replaced: 0, keptLocal: 0, identical: 0 })
+  const restored = await createBackupDocument()
+  for (const name of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(restored[name], original[name])
+  }
+  const repeat = await analyzeBackupJson(json)
+  assert.deepEqual(await importBackupJson(json, repeat, {}, true), { added: 0, replaced: 0, keptLocal: 0, identical: 4 })
+})
+
+test('05.06: mescla novos, mantém local escolhido e aplica somente backup autorizado', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'Texto local' } }))
+  const original = await createBackupDocument()
+  const incoming = structuredClone(original)
+  incoming.schedules[0].name = 'Nome do backup'
+  incoming.versions[0].content = { mode: 'free-text', text: 'Texto do backup' }
+  incoming.schedules.push(createSchedule({ id: 'schedule-new-0506', name: 'Novo registro' }))
+  const json = JSON.stringify(incoming)
+  const analysis = await analyzeBackupJson(json)
+  const choices = Object.fromEntries(analysis.conflicts.map(item => [
+    backupConflictKey(item), item.collection === 'schedules' ? 'local' : 'backup',
+  ])) as BackupConflictChoices
+  const result = await importBackupJson(json, analysis, choices, true)
+  assert.deepEqual(result, { added: 1, replaced: 1, keptLocal: 1, identical: 0 })
+  const after = await createBackupDocument()
+  assert.equal(after.schedules.find(item => item.id === 'schedule-1')?.name, original.schedules[0].name)
+  assert.equal(after.schedules.find(item => item.id === 'schedule-new-0506')?.name, 'Novo registro')
+  assert.deepEqual(after.versions[0].content, { mode: 'free-text', text: 'Texto do backup' })
+})
+
+test('05.06: decisão ausente ou escolha inválida não inicia gravação', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  const original = await createBackupDocument()
+  const incoming = structuredClone(original)
+  incoming.schedules[0].name = 'Outro nome'
+  const json = JSON.stringify(incoming)
+  const analysis = await analyzeBackupJson(json)
+  await assert.rejects(importBackupJson(json, analysis, {}, true),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'UNRESOLVED')
+  assert.deepEqual((await createBackupDocument()).schedules, original.schedules)
+})
+
+test('05.06: detecta edição local concorrente depois da prévia e não importa parcialmente', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  const original = await createBackupDocument()
+  const incoming = structuredClone(original)
+  incoming.schedules[0].name = 'Nome de backup'
+  const json = JSON.stringify(incoming)
+  const analysis = await analyzeBackupJson(json)
+  await markScheduleDeleted('schedule-1', '2026-10-23T00:00:00.000Z')
+  const changed = await createBackupDocument()
+  const key = backupConflictKey(analysis.conflicts[0])
+  await assert.rejects(importBackupJson(json, analysis, { [key]: 'backup' }, true),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'STALE')
+  assert.deepEqual((await createBackupDocument()).schedules, changed.schedules)
+})
+
+test('05.06: rejeita arquivo alterado depois da análise', async () => {
+  const original = await createBackupDocument()
+  const json = JSON.stringify(original)
+  const preview = await analyzeBackupJson(json)
+  const edited = JSON.stringify({ ...original, exportedAt: '2026-11-21T12:00:00.000Z' })
+  await assert.rejects(importBackupJson(edited, preview, {}, true),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'STALE')
+  assert.deepEqual((await createBackupDocument()).schedules, [])
+})
+
+test('05.06: limite de dez cronogramas ativos impede mesclagem integralmente', async () => {
+  await insertSyntheticRecords('schedules', Array.from({ length: 10 }, (_, i) => createSchedule({ id: `existing-${i}` })))
+  const before = await createBackupDocument()
+  const incoming = { ...before, schedules: [createSchedule({ id: 'overflow-0506' })], versions: [] }
+  const json = JSON.stringify(incoming)
+  const preview = await analyzeBackupJson(json)
+  await assert.rejects(importBackupJson(json, preview, {}, true),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'LIMIT')
+  assert.deepEqual((await createBackupDocument()).schedules, before.schedules)
+})
+
+test('05.06: limite de dez versões ativas impede a décima primeira', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  await insertSyntheticRecords('versions', Array.from({ length: 9 }, (_, i) => createVersion({ id: `extra-${i}` })))
+  const before = await createBackupDocument()
+  const incoming = { ...before, versions: [createVersion({ id: 'overflow-version-0506' })] }
+  const json = JSON.stringify(incoming)
+  const preview = await analyzeBackupJson(json)
+  await assert.rejects(importBackupJson(json, preview, {}, true),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'LIMIT')
+  assert.deepEqual((await createBackupDocument()).versions, before.versions)
+})
+
+test('05.06: falha de escrita na segunda coleção reverte a primeira na mesma transação', async () => {
+  await saveDraft(createSchedule(), createVersion())
+  const before = await createBackupDocument()
+  const incoming = structuredClone(before)
+  incoming.schedules[0].name = 'Tentativa de sobrescrita'
+  incoming.versions[0].content = { mode: 'free-text', text: 'Alteração na segunda store' }
+  const json = JSON.stringify(incoming)
+  const preview = await analyzeBackupJson(json)
+  const choices = Object.fromEntries(preview.conflicts.map(item => [backupConflictKey(item), 'backup'])) as BackupConflictChoices
+  const originalPut = IDBObjectStore.prototype.put
+  let injected = false
+  IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown) {
+    const request = originalPut.call(this, value)
+    if (this.name === 'versions' && !injected) {
+      injected = true
+      this.transaction.abort()
+    }
+    return request
+  }
+  try {
+    await assert.rejects(importBackupJson(json, preview, choices, true))
+  } finally {
+    IDBObjectStore.prototype.put = originalPut
+  }
+  assert.equal(injected, true)
+  const after = await createBackupDocument()
+  assert.deepEqual(after.schedules, before.schedules)
+  assert.deepEqual(after.versions, before.versions)
+})
+
+test('05.06: limita JSON a dezesseis MiB sem tocar nos dados locais', async () => {
+  const json = JSON.stringify(await createBackupDocument())
+  const analysis = await analyzeBackupJson(json)
+  await assert.rejects(importBackupJson(' '.repeat(MAX_BACKUP_JSON_BYTES + 1), analysis, {}, true),
+    (error: unknown) => error instanceof BackupImportError && error.code === 'FILE_TOO_LARGE')
+  assert.deepEqual((await createBackupDocument()).schedules, [])
+})
+
+test('05.06: schema legado sem drafts nunca elimina rascunhos do dispositivo', async () => {
+  const draft = await saveEditableDraft(createEditableDraft({ id: 'keep-local-draft-0506' }))
+  const local = await createBackupDocument()
+  const { drafts: _omitted, ...withoutDrafts } = local
+  assert.deepEqual(_omitted, [draft])
+  const json = JSON.stringify({ ...withoutDrafts, schemaVersion: 4 })
+  const preview = await analyzeBackupJson(json)
+  const result = await importBackupJson(json, preview, {}, true)
+  assert.equal(result.added, 0)
+  assert.deepEqual(await getEditableDrafts(), [draft])
 })

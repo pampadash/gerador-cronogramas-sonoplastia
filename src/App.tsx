@@ -1458,7 +1458,7 @@ function SettingsPage() {
         <div className="settings-card-content">
           <h2>Exportação e backup</h2>
           <p>Exporte cronogramas ativos e excluídos, versões, modelos personalizados e rascunhos em um arquivo JSON completo.</p>
-          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A restauração/importação ainda não está disponível.</p>
+          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A importação JSON exige revisão de conflitos e confirmação explícita no painel abaixo. Backups criptografados ainda não podem ser importados.</p>
           <button type="button" className="button button-primary" disabled={exporting} onClick={() => void handleExportBackup()}>
             {exporting ? 'Preparando backup…' : 'Exportar backup JSON'}
           </button>
@@ -1473,7 +1473,7 @@ function SettingsPage() {
         <div className="settings-card-content">
           <h2>Proteção dos backups</h2>
           <p>O módulo criptográfico está em testes locais. Ainda não está conectado à exportação ou importação da interface.</p>
-          <div className="setting-status"><span className="status-dot status-dot-muted" /> Criptografia e importação pendentes</div>
+          <div className="setting-status"><span className="status-dot status-dot-muted" /> Criptografia de backups pendente</div>
         </div>
         <span className="coming-soon">EM DESENVOLVIMENTO</span>
       </section>

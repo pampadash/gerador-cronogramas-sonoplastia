@@ -25,6 +25,8 @@ export interface BackupCollectionCounts {
 export interface BackupAnalysis {
   sourceSchemaVersion: number
   exportedAt: string
+  baseline: BackupDocument
+  incoming: BackupDocument
   counts: Record<BackupCollection, BackupCollectionCounts>
   items: BackupComparisonItem[]
   conflicts: BackupComparisonItem[]
@@ -84,6 +86,8 @@ export async function analyzeBackupDocument(value: unknown): Promise<BackupAnaly
   return {
     sourceSchemaVersion,
     exportedAt: imported.exportedAt,
+    baseline: local,
+    incoming: imported,
     counts,
     items,
     conflicts: items.filter(item => item.status === 'conflict'),
