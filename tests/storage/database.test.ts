@@ -47,6 +47,7 @@ import type {
 import type { EditableDraftRecord } from '../../src/backup/backupSchema.ts'
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_SCHEMA_VERSION } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
+import { createBackupDocument } from '../../src/backup/exportBackup.ts'
 import { captureTemplateSnapshot, legacyOfficialSnapshot, normalizeVisualSnapshot } from '../../src/templates/templateSnapshot.ts'
 import { createBlock, createEmptyTemplate, makeCustomTemplateRecord } from '../../src/templates/customTemplates.ts'
 import { officialTemplates } from '../../src/templates/officialTemplates.ts'
@@ -1763,4 +1764,66 @@ test('validar backup legado sem rascunhos não altera rascunhos persistidos', as
     exportedAt: draft.updatedAt, schedules: [], versions: [], customTemplates: [] })
   assert.deepEqual(result.drafts, [])
   assert.deepEqual(await getEditableDrafts(), [draft])
+})
+test('05.03: exporta documento JSON schema 5 vazio e validavel', async () => {
+  const backup = await createBackupDocument()
+  assert.equal(backup.format, BACKUP_FORMAT)
+  assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION)
+  assert.equal(backup.schemaVersion, BACKUP_SCHEMA_VERSION)
+  assert.ok(Number.isFinite(Date.parse(backup.exportedAt)))
+  assert.deepEqual(backup.schedules, [])
+  assert.deepEqual(backup.versions, [])
+  assert.deepEqual(backup.customTemplates, [])
+  assert.deepEqual(backup.drafts, [])
+  assert.deepEqual(validateBackupDocument(JSON.parse(JSON.stringify(backup))), backup)
+})
+
+test('05.03: exporta lixeira, versoes, modelo e rascunho sem alterar o IndexedDB', async () => {
+  const schedule = createSchedule({ name: 'Programação 🕊️' })
+  const version = createVersion({ content: { mode: 'free-text', text: '  Ação\r\n  ' } })
+  await saveDraft(schedule, version)
+  await markScheduleDeleted(schedule.id, '2026-10-23T00:00:00.000Z')
+
+  const definition = { ...createEmptyTemplate('custom-backup-0503'), name: 'Modelo exportável', blocks: [createBlock('text', 'campo')] }
+  const custom = makeCustomTemplateRecord(definition)
+  await saveManagedCustomTemplate(custom, null)
+  const draft = await saveEditableDraft(createEditableDraft({ id: 'draft-export-0503', templateId: null, activeMode: 'free-text', contents: { visual: null, freeText: { mode: 'free-text', text: '  Texto com espaço\r\n🕊️  ' } } }))
+  const beforeSchedules = await getSchedules({ includeDeleted: true })
+  const beforeVersions = await getScheduleVersions(schedule.id, { includeDeleted: true })
+  const beforeTemplates = await getCustomTemplates()
+  const beforeDrafts = await getEditableDrafts()
+
+  const backup = await createBackupDocument()
+  const parsed = validateBackupDocument(JSON.parse(JSON.stringify(backup)))
+  assert.deepEqual(parsed.schedules, beforeSchedules)
+  assert.deepEqual(parsed.versions, beforeVersions)
+  assert.deepEqual(parsed.customTemplates, beforeTemplates)
+  assert.deepEqual(parsed.drafts, beforeDrafts)
+  assert.equal(parsed.schedules[0].deletedAt, '2026-10-23T00:00:00.000Z')
+  assert.equal(parsed.versions[0].content.mode, 'free-text')
+  assert.equal(parsed.drafts[0].contents.freeText?.text, '  Texto com espaço\r\n🕊️  ')
+  assert.deepEqual(parsed.drafts[0], draft)
+  assert.deepEqual(await getSchedules({ includeDeleted: true }), beforeSchedules)
+  assert.deepEqual(await getScheduleVersions(schedule.id, { includeDeleted: true }), beforeVersions)
+  assert.deepEqual(await getCustomTemplates(), beforeTemplates)
+  assert.deepEqual(await getEditableDrafts(), beforeDrafts)
+})
+
+test('05.03: aborta exportacao invalida sem modificar os registros', async () => {
+  const db = await openAppDatabase()
+  const invalid = { id: 'invalid-export', name: 'Registro inválido', createdAt: 'incorreto', updatedAt: 'incorreto', deletedAt: null }
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('schedules', 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error ?? new Error('Falha na preparacao do teste'))
+    tx.objectStore('schedules').add(invalid)
+  })
+  await assert.rejects(createBackupDocument(), (error: unknown) => error instanceof Error && error.name === 'BackupValidationError')
+  const tx = db.transaction('schedules', 'readonly')
+  const request = tx.objectStore('schedules').get('invalid-export')
+  const saved = await new Promise<unknown>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  assert.deepEqual(saved, invalid)
 })

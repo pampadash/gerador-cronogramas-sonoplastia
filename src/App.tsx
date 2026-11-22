@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './App.css'
+import { createBackupDocument } from './backup/exportBackup.ts'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { getOfficialTemplate, type OfficialBlock } from './templates/officialTemplates.ts'
 import { expandRemovedBlockIds, type TemplateDefinition } from './templates/templateDefinition.ts'
@@ -1403,14 +1404,51 @@ function TemplateCard({
 
 
 function SettingsPage() {
+  const [exporting, setExporting] = useState(false)
+  const [exportSuccess, setExportSuccess] = useState('')
+  const [exportError, setExportError] = useState('')
+  const exportInProgress = useRef(false)
+
+  async function handleExportBackup() {
+    if (exportInProgress.current) return
+    exportInProgress.current = true
+    setExporting(true)
+    setExportSuccess('')
+    setExportError('')
+    try {
+      const backup = await createBackupDocument()
+      const contents = JSON.stringify(backup, null, 2) + '\n'
+      const blob = new Blob([contents], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `cronossom-backup-${backup.exportedAt.replace(/[:.]/g, '-')}.json`
+      document.body.appendChild(link)
+      try {
+        link.click()
+        setExportSuccess('Download solicitado. Verifique se o arquivo foi salvo e guarde-o em local seguro.')
+      } finally {
+        link.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      }
+    } catch (error) {
+      setExportError(error instanceof Error
+        ? `Não foi possível preparar o backup: ${error.message}`
+        : 'Não foi possível preparar o backup. Seus dados locais foram preservados.')
+    } finally {
+      exportInProgress.current = false
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="page-stack">
       <section className="settings-card">
         <div className="settings-card-icon"><Icon name="shield" size={21} /></div>
         <div className="settings-card-content">
           <h2>Privacidade e armazenamento</h2>
-          <p>O projeto está planejado para armazenar cronogramas no próprio navegador, sem exigir uma conta.</p>
-          <div className="setting-status"><span className="status-dot" /> Planejamento local-first</div>
+          <p>Os cronogramas ficam armazenados no próprio navegador, sem exigir uma conta.</p>
+          <div className="setting-status"><span className="status-dot" /> Armazenamento local</div>
         </div>
       </section>
 
@@ -1418,19 +1456,24 @@ function SettingsPage() {
         <div className="settings-card-icon"><Icon name="download" size={21} /></div>
         <div className="settings-card-content">
           <h2>Exportação e backup</h2>
-          <p>Estão previstos backup em JSON e uma opção de backup criptografado com senha. Nenhuma operação de backup está ativa nesta versão da interface.</p>
-          <div className="feature-tags"><span>Backup JSON</span><span>Backup criptografado</span></div>
+          <p>Exporte cronogramas ativos e excluídos, versões, modelos personalizados e rascunhos em um arquivo JSON completo.</p>
+          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A restauração/importação ainda não está disponível.</p>
+          <button type="button" className="button button-primary" disabled={exporting} onClick={() => void handleExportBackup()}>
+            {exporting ? 'Preparando backup…' : 'Exportar backup JSON'}
+          </button>
+          {exportSuccess && <p role="status" className="editor-feedback">{exportSuccess}</p>}
+          {exportError && <p role="alert" className="editor-error">{exportError}</p>}
         </div>
-        <span className="coming-soon">EM DESENVOLVIMENTO</span>
       </section>
 
       <section className="settings-card">
         <div className="settings-card-icon"><Icon name="lock" size={21} /></div>
         <div className="settings-card-content">
           <h2>Proteção dos backups</h2>
-          <p>O módulo criptográfico está em testes locais. Ele ainda não está conectado a um fluxo de exportação ou importação na interface.</p>
-          <div className="setting-status"><span className="status-dot status-dot-muted" /> Integração pendente</div>
+          <p>O módulo criptográfico está em testes locais. Ainda não está conectado à exportação ou importação da interface.</p>
+          <div className="setting-status"><span className="status-dot status-dot-muted" /> Criptografia e importação pendentes</div>
         </div>
+        <span className="coming-soon">EM DESENVOLVIMENTO</span>
       </section>
 
       <div className="settings-footnote">
@@ -1440,5 +1483,4 @@ function SettingsPage() {
     </div>
   )
 }
-
 export default App

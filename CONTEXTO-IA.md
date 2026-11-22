@@ -2,7 +2,7 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação remota mais recente (21/11/2026): D1/D2A-D2D, D3A/D3B e D4A consolidadas; D5/D5C/D5D publicadas em `802a38a`; 027-E publicada em `f117e9b` e CI #44959621355 aprovada. 027-F em andamento; depois 05.03.
+> Consolidação remota mais recente (21/11/2026): D1/D2A-D2D, D3A/D3B e D4A consolidadas; D5/D5C/D5D publicadas em `802a38a`; 027-E publicada em `f117e9b` e CI #44959621355 aprovada. 027-F concluida (adc2cf9; CI #44968217546); 05.03 validada localmente, Git pendente.
 
 ## 1. Identificação
 
@@ -10,7 +10,7 @@
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
 - Base da etapa 04.09–04.10: `6a8fc3e16a6fdd704ab67b733d1b2aa67491abcf` (023 confirmada no GitHub; 13 arquivos, 17/11/2026 às 23:42 em Belém). Marcos anteriores: `bc1f068`, `ed89a29`, `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. 025 confirmada no GitHub: `7ca425e5653884cba8eede811495c92591494f04` (2026-11-18T03:14:01Z, 00:14 em Belém, 12 arquivos, +455/-60). Base da 026-B/rev2 e 027-A; confirmar a ponta após a consolidação.
-- Especificação funcional aprovada: **v1.23**, DEC-048; etapas 03 e 04 consolidadas, 05.01-05.02 validadas no escopo. Bloco 027-B/C e 027-D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D consolidado/publicado na feature; 027-E CI remota aprovada (f117e9b, run 44959621355). **027-F:** reconciliação/inventário feitos em leitura; consolidação documental e validação final em curso. **05.03-05.10 pendentes**. Cada escrita/publicação exige escopo aprovado.
+- Especificação funcional aprovada: **v1.23**, DEC-048; etapas 03 e 04 consolidadas, 05.01-05.02 validadas no escopo. Bloco 027-B/C e 027-D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D consolidado/publicado na feature; 027-E CI remota aprovada (f117e9b, run 44959621355). **027-F:** concluida em adc2cf9, CI #44968217546 success. **05.03:** validada localmente; revisao visual e Git pendentes. **05.04-05.10 pendentes**. Cada escrita/publicação exige escopo aprovado.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v6** no código; schema de backup **5** (legados 1, 2, 3 e 4 aceitos); formato e envelope 1.
 - A consolidação 017 abrange dois arquivos de implementação, seis de testes e seis documentos; corrige espaçamento de hinos e links musicais nos oficiais atuais, mantém dez anúncios e preserva snapshots anteriores. IndexedDB v6, schema 4, envelope e dependências inalterados.
 
@@ -263,7 +263,7 @@ Subdivisão operacional da etapa 03 da seção 14 da especificação v1.20, regi
 | --- | --- | --- |
 | 05.01 | Auditoria e decisões de escopo | Concluída (026-A, opção B) |
 | 05.02 | Schema e validação de dados | Validada (026-B/rev2, 222 testes); consolidação 027-A autorizada |
-| 05.03 | Exportação consistente em JSON | Pendente |
+| 05.03 | Exportação consistente em JSON | Implementada e validada localmente; revisão visual D5 e consolidação Git pendentes |
 | 05.04 | Análise de arquivos e conflitos | Pendente |
 | 05.05 | Resolução manual de conflitos | Pendente |
 | 05.06 | Importação atômica e limites | Pendente |
@@ -673,3 +673,12 @@ Não generalizar ou modificar `src/storage/database.ts`, `src/storage/useDraftAu
 - Matriz de triagem de 21 achados históricos preservada em `docs/TESTES.md`: **1 RT** (VIS-008, resolução técnica demonstrada, baixa candidata), **4 MP** (VIS-001, VIS-007, DYN-002 e DYN-010; mitigação parcial) e **16 AP** (acompanhamento pendente). Classificação de evidência, sem baixa definitiva, sem autorização de correção de produto.
 - Limites pendentes: linguagens como `cronograma(s)` no `TrashPage.tsx`, diferenciação das ações destrutivas DYN-011, editor longo DYN-001, aviso VIS-006, fonte de dados/locale DYN-004, foco em diálogos DYN-010, revisão estética e ampliar gate CI somente em escopos futuros. A integração criptografada não está pronta.
 - Fontes: `docs/TESTES.md`, `docs/DECISOES.md`, `docs/ARQUITETURA-TECNICA.md`, especificação v1.23, logs da CI #44959621355 e relatórios de inventário/reconciliação da 027-F. Registros antigos permanecem como histórico, não estado atual.
+
+## 05.03 — Exportacao consistente em JSON (validacao local)
+
+- **Situação:** implementada e aprovada localmente no escopo testado; revisão de diff, auditoria visual da tela Configurações e eventual commit/push ainda pendentes. Base `adc2cf99b382f6f3ff6ac0c1fb559d8c82a6bbd8` em `feature/backup-criptografado`. Nenhum commit, push, merge ou deploy feito por esta atividade.
+- **Integridade:** `src/backup/exportBackup.ts` obtém `schedules`, `versions`, `customTemplates` e `drafts` numa única transação IndexedDB `readonly`, preservando registros ativos e excluídos, versões, snapshots históricos, conteúdos e rascunhos; valida documento com schema 5 antes do download. Não lê `sessionStorage` nem altera o banco.
+- **Interface:** `src/App.tsx` disponibiliza botão **Exportar backup JSON**, aviso explícito de conteúdo sem criptografia e mensagens de status/erro. A mensagem de sucesso significa download solicitado, não prova que o usuário guardou o arquivo. Importação, conflitos, atomicidade de restauração e criptografia continuam fora desta etapa.
+- **Testes locais (relatos do PowerShell):** `npm run build` aprovado; `npm test` **225/225** (três novos casos Node: vazio, lixeira/versões/modelos/rascunhos sem escrita, rejeição de registro inválido); `npm run lint` aprovado. Primeiro Playwright com timeout padrão de 30s: 1/2, falha ao abrir `page.goto('/')` antes da exportação; reteste com `--timeout=120000`: **2/2** em 52,6s. Timeout de **120s definido apenas em `tests/e2e/backup-export-0503.spec.ts`** e dois testes novamente executados sem override global; resultado efetivo disponível no log local de finalização.
+- **Limites:** E2E executados em Chromium desktop 1440x900 e mobile 390x844, em perfis descartáveis com dados fictícios; não é execução integral da suíte, validação de dados reais, certificação WCAG ou validação do fluxo de importação. A tela Configurações mudou; snapshots D5 em Windows podem precisar de revisão/rebaseline sob autorização separada. Não modificar automaticamente as 18 PNG históricas.
+- **Sequência:** 05.04 análise de arquivos/conflitos, 05.05 resolução manual, 05.06 importação atômica, 05.07–05.08 criptografia, 05.09 regressões/segurança e 05.10 consolidação seguem pendentes. Preservar schema 5, IndexedDB v6, especificação v1.23, DEC-048, `main`, backups e 274 arquivos históricos não rastreados.

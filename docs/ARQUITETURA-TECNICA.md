@@ -4,7 +4,7 @@
 - **Especificação funcional de referência:** v1.23, autorizada na 027-A.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-21 (027-F reconciliação; D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D e E publicados na feature até `f117e9b`; 05.03-05.10 pendentes).
+- **Data desta revisão documental:** 2026-11-21 (027-F reconciliação; D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D e E publicados na feature até `f117e9b`; 05.03 validada localmente; 05.04-05.10 pendentes).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -689,3 +689,12 @@ Antes de considerar uma etapa concluída:
 - D5/D5C/D5D: 18 referências visuais Chromium **Windows** geradas/comparadas, seis testes de alcance após rolagem móvel, fontes Inter Variable e Anton servidas localmente, três testes de glifos/fontes CDP. As PNG pós-fontes ainda não foram homologadas esteticamente por revisão humana independente.
 - 027-E CI: `.github/workflows/cronossom-ci.yml` com `push` feature, PR e despacho manual; Ubuntu 24.04, Node 24, `npm ci --ignore-scripts`, build, 222 Node, lint, Chromium e **9 E2E selecionados**; execução [#44959621355](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/44959621355) `success`. Não executa a suíte Playwright completa, Firefox/WebKit ou comparações de PNG Windows no Linux. Sem deploy, integração com Cloudflare, secrets ou backend.
 - 027-F: inventário e triagem de 21 achados registrados em `docs/TESTES.md`; decisões e especificação v1.23 preservadas. Etapa seguinte funcional, após encerramento da consolidação: **05.03 exportação JSON consistente**.
+
+## 05.03 — Exportacao consistente em JSON (validacao local)
+
+- **Situação:** implementada e aprovada localmente no escopo testado; revisão de diff, auditoria visual da tela Configurações e eventual commit/push ainda pendentes. Base `adc2cf99b382f6f3ff6ac0c1fb559d8c82a6bbd8` em `feature/backup-criptografado`. Nenhum commit, push, merge ou deploy feito por esta atividade.
+- **Integridade:** `src/backup/exportBackup.ts` obtém `schedules`, `versions`, `customTemplates` e `drafts` numa única transação IndexedDB `readonly`, preservando registros ativos e excluídos, versões, snapshots históricos, conteúdos e rascunhos; valida documento com schema 5 antes do download. Não lê `sessionStorage` nem altera o banco.
+- **Interface:** `src/App.tsx` disponibiliza botão **Exportar backup JSON**, aviso explícito de conteúdo sem criptografia e mensagens de status/erro. A mensagem de sucesso significa download solicitado, não prova que o usuário guardou o arquivo. Importação, conflitos, atomicidade de restauração e criptografia continuam fora desta etapa.
+- **Testes locais (relatos do PowerShell):** `npm run build` aprovado; `npm test` **225/225** (três novos casos Node: vazio, lixeira/versões/modelos/rascunhos sem escrita, rejeição de registro inválido); `npm run lint` aprovado. Primeiro Playwright com timeout padrão de 30s: 1/2, falha ao abrir `page.goto('/')` antes da exportação; reteste com `--timeout=120000`: **2/2** em 52,6s. Timeout de **120s definido apenas em `tests/e2e/backup-export-0503.spec.ts`** e dois testes novamente executados sem override global; resultado efetivo disponível no log local de finalização.
+- **Limites:** E2E executados em Chromium desktop 1440x900 e mobile 390x844, em perfis descartáveis com dados fictícios; não é execução integral da suíte, validação de dados reais, certificação WCAG ou validação do fluxo de importação. A tela Configurações mudou; snapshots D5 em Windows podem precisar de revisão/rebaseline sob autorização separada. Não modificar automaticamente as 18 PNG históricas.
+- **Sequência:** 05.04 análise de arquivos/conflitos, 05.05 resolução manual, 05.06 importação atômica, 05.07–05.08 criptografia, 05.09 regressões/segurança e 05.10 consolidação seguem pendentes. Preservar schema 5, IndexedDB v6, especificação v1.23, DEC-048, `main`, backups e 274 arquivos históricos não rastreados.
