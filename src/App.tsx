@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './App.css'
 import { createBackupDocument } from './backup/exportBackup.ts'
+import { createEncryptedBackupDownload } from './backup/exportEncryptedBackup.ts'
 import { BackupAnalysisPanel } from './BackupAnalysisPanel.tsx'
 import { validateVideoUrl } from './validation/videoUrl.ts'
 import { getOfficialTemplate, type OfficialBlock } from './templates/officialTemplates.ts'
@@ -1409,9 +1410,15 @@ function SettingsPage() {
   const [exportSuccess, setExportSuccess] = useState('')
   const [exportError, setExportError] = useState('')
   const exportInProgress = useRef(false)
+  const encryptedInProgress = useRef(false)
+  const [encryptedPassword, setEncryptedPassword] = useState('')
+  const [encryptedConfirmation, setEncryptedConfirmation] = useState('')
+  const [encrypting, setEncrypting] = useState(false)
+  const [encryptedSuccess, setEncryptedSuccess] = useState('')
+  const [encryptedError, setEncryptedError] = useState('')
 
   async function handleExportBackup() {
-    if (exportInProgress.current) return
+    if (exportInProgress.current || encryptedInProgress.current) return
     exportInProgress.current = true
     setExporting(true)
     setExportSuccess('')
@@ -1442,6 +1449,43 @@ function SettingsPage() {
     }
   }
 
+  async function handleEncryptedExport() {
+    if (encryptedInProgress.current || exportInProgress.current) return
+    encryptedInProgress.current = true
+    setEncrypting(true)
+    setEncryptedSuccess('')
+    setEncryptedError('')
+    try {
+      if (encryptedPassword.length < 12 || encryptedPassword.length > 1024 || encryptedPassword !== encryptedConfirmation) {
+        throw new Error('Use uma senha de 12 a 1.024 caracteres e repita-a exatamente.')
+      }
+      const { filename, contents } = await createEncryptedBackupDownload(encryptedPassword)
+      const blob = new Blob([contents], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      try {
+        link.click()
+        setEncryptedSuccess('Download criptografado solicitado. Confira o arquivo e guarde a senha: sem ela, não será possível recuperar os dados.')
+      } finally {
+        link.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      }
+    } catch (cause) {
+      setEncryptedError(cause instanceof Error
+        ? `Não foi possível exportar o backup criptografado: ${cause.message}`
+        : 'Não foi possível exportar o backup criptografado. Os dados locais não foram alterados.')
+    } finally {
+      // O segredo permanece apenas no estado transitório enquanto a ação está em curso.
+      setEncryptedPassword('')
+      setEncryptedConfirmation('')
+      encryptedInProgress.current = false
+      setEncrypting(false)
+    }
+  }
+
   return (
     <div className="page-stack">
       <section className="settings-card">
@@ -1459,7 +1503,7 @@ function SettingsPage() {
           <h2>Exportação e backup</h2>
           <p>Exporte cronogramas ativos e excluídos, versões, modelos personalizados e rascunhos em um arquivo JSON completo.</p>
           <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A importação JSON exige revisão de conflitos e confirmação explícita no painel abaixo. Backups criptografados ainda não podem ser importados.</p>
-          <button type="button" className="button button-primary" disabled={exporting} onClick={() => void handleExportBackup()}>
+          <button type="button" className="button button-primary" disabled={exporting || encrypting} onClick={() => void handleExportBackup()}>
             {exporting ? 'Preparando backup…' : 'Exportar backup JSON'}
           </button>
           {exportSuccess && <p role="status" className="editor-feedback">{exportSuccess}</p>}
@@ -1472,8 +1516,18 @@ function SettingsPage() {
         <div className="settings-card-icon"><Icon name="lock" size={21} /></div>
         <div className="settings-card-content">
           <h2>Proteção dos backups</h2>
-          <p>O módulo criptográfico está em testes locais. Ainda não está conectado à exportação ou importação da interface.</p>
-          <div className="setting-status"><span className="status-dot status-dot-muted" /> Criptografia de backups pendente</div>
+          <p>Exportação criptografada disponível para testes locais. O arquivo protegido exige esta senha para recuperação; se esquecê-la, não há como restaurá-la. A importação de arquivos criptografados permanece indisponível (05.08).</p>
+          <div className="setting-status"><span className="status-dot status-dot-muted" /> Exportação protegida em testes; importação criptografada pendente</div>
+          <label htmlFor="backup-encrypted-password">Senha do backup criptografado</label>
+          <input id="backup-encrypted-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} value={encryptedPassword} disabled={encrypting || exporting} onChange={event => setEncryptedPassword(event.target.value)} />
+          <label htmlFor="backup-encrypted-confirm">Confirmar senha do backup criptografado</label>
+          <input id="backup-encrypted-confirm" type="password" autoComplete="new-password" minLength={12} maxLength={1024} value={encryptedConfirmation} disabled={encrypting || exporting} onChange={event => setEncryptedConfirmation(event.target.value)} />
+          <p>Use de 12 a 1.024 caracteres e repita exatamente a senha. Ela não será guardada pelo aplicativo. Confirme que o download foi salvo em local privado.</p>
+          <button type="button" className="button button-primary" disabled={encrypting || exporting || encryptedPassword.length < 12 || encryptedPassword.length > 1024 || encryptedPassword !== encryptedConfirmation} onClick={() => void handleEncryptedExport()}>
+            {encrypting ? 'Criptografando backup…' : 'Exportar backup criptografado'}
+          </button>
+          {encryptedSuccess && <p role="status" className="editor-feedback">{encryptedSuccess}</p>}
+          {encryptedError && <p role="alert" className="editor-error">{encryptedError}</p>}
         </div>
         <span className="coming-soon">EM DESENVOLVIMENTO</span>
       </section>

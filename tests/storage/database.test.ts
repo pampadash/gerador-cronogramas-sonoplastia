@@ -48,6 +48,8 @@ import type { EditableDraftRecord } from '../../src/backup/backupSchema.ts'
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_SCHEMA_VERSION } from '../../src/backup/backupSchema.ts'
 import { validateBackupDocument } from '../../src/backup/backupValidator.ts'
 import { createBackupDocument } from '../../src/backup/exportBackup.ts'
+import { createEncryptedBackupDownload } from '../../src/backup/exportEncryptedBackup.ts'
+import { decryptBackup } from '../../src/backup/crypto.ts'
 import { importBackupJson, MAX_BACKUP_JSON_BYTES, BackupImportError } from '../../src/backup/importBackup.ts'
 import type { BackupConflictChoices } from '../../src/backup/resolveBackupConflicts.ts'
 import { analyzeBackupDocument, analyzeBackupJson } from '../../src/backup/analyzeBackup.ts'
@@ -2193,4 +2195,63 @@ test('05.06: schema legado sem drafts nunca elimina rascunhos do dispositivo', a
   const result = await importBackupJson(json, preview, {}, true)
   assert.equal(result.added, 0)
   assert.deepEqual(await getEditableDrafts(), [draft])
+})
+test('05.07: exporta quatro coleções criptografadas e recupera o schema 5 sem modificar o banco', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'Texto privado 05.07 — ação' } }))
+  const template = makeCustomTemplateRecord({ ...createEmptyTemplate('custom-encrypted-0507'), name: 'Teste', blocks: [createBlock('text', 'campo')] })
+  await saveManagedCustomTemplate(template, null)
+  await saveEditableDraft(createEditableDraft({ id: 'draft-encrypted-0507' }))
+  const before = await createBackupDocument()
+  const password = 'senha-teste-protegida-0507'
+  const output = await createEncryptedBackupDownload(password)
+  assert.match(output.filename, /^cronossom-backup-protegido-.*\.json$/)
+  const envelope = JSON.parse(output.contents)
+  assert.equal(envelope.type, 'sonoplastia-encrypted-backup')
+  assert.equal(envelope.kdf.iterations, 600_000)
+  assert.equal(envelope.cipher.name, 'AES-GCM')
+  assert.equal(envelope.cipher.keyLength, 256)
+  assert.equal(envelope.cipher.tagLength, 128)
+  assert.equal(output.contents.includes('Texto privado 05.07'), false)
+  const decrypted = validateBackupDocument(await decryptBackup(output.contents, password))
+  assert.equal(decrypted.schemaVersion, 5)
+  for (const name of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual(decrypted[name], before[name])
+    assert.deepEqual((await createBackupDocument())[name], before[name])
+  }
+})
+
+test('05.07: exportações independentes usam salt e IV diferentes sem revelar texto ou senha', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'SEGREDO-FICTICIO-0507' } }))
+  const password = 'senha-teste-aleatoria-0507'
+  const first = await createEncryptedBackupDownload(password)
+  const second = await createEncryptedBackupDownload(password)
+  const a = JSON.parse(first.contents)
+  const b = JSON.parse(second.contents)
+  assert.notEqual(a.kdf.salt, b.kdf.salt)
+  assert.notEqual(a.cipher.iv, b.cipher.iv)
+  for (const encrypted of [first.contents, second.contents]) {
+    assert.equal(encrypted.includes('SEGREDO-FICTICIO-0507'), false)
+    assert.equal(encrypted.includes(password), false)
+    const restored = validateBackupDocument(await decryptBackup(encrypted, password))
+    assert.equal(restored.versions[0].content.mode, 'free-text')
+  }
+})
+
+test('05.07: senha errada ou envelope adulterado não revelam conteúdo nem alteram registros', async () => {
+  await saveDraft(createSchedule(), createVersion({ content: { mode: 'free-text', text: 'Dado local 0507' } }))
+  const before = await createBackupDocument()
+  const exported = await createEncryptedBackupDownload('senha-teste-segura-0507')
+  await assert.rejects(decryptBackup(exported.contents, 'senha-completamente-errada'), { code: 'DECRYPTION_FAILED' })
+  const envelope = JSON.parse(exported.contents)
+  envelope.ciphertext = (envelope.ciphertext[0] === 'A' ? 'B' : 'A') + envelope.ciphertext.slice(1)
+  await assert.rejects(decryptBackup(envelope, 'senha-teste-segura-0507'), { code: 'DECRYPTION_FAILED' })
+  for (const name of ['schedules', 'versions', 'customTemplates', 'drafts'] as const) {
+    assert.deepEqual((await createBackupDocument())[name], before[name])
+  }
+})
+
+test('05.07: senhas fora do intervalo são rejeitadas sem exportação', async () => {
+  await assert.rejects(createEncryptedBackupDownload('curta'), { code: 'INVALID_PASSWORD' })
+  await assert.rejects(createEncryptedBackupDownload('x'.repeat(1025)), { code: 'INVALID_PASSWORD' })
+  assert.deepEqual((await createBackupDocument()).schedules, [])
 })
