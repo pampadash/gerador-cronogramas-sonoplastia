@@ -1,10 +1,10 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
-- **Estado:** aplicação e infraestrutura de testes em evolução; CI 027-E operacional na branch feature, sem publicação do produto ou backup integrado.
+- **Estado (checkpoint 22/11/2026):** site React/Vite/TypeScript, armazenamento local IndexedDB v6 e backup schema 5 implementados. Exportação/importação JSON e backup protegido por senha integrados; branch feature consolidada ate 05.09 (`2a811a7`), CI verde. Sem deploy, sincronização remota, PWA/offline validado ou auditoria formal de segurança.
 - **Especificação funcional de referência:** v1.23, autorizada na 027-A.
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
-- **Data desta revisão documental:** 2026-11-21 (027-F reconciliação; D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D e E publicados na feature até `f117e9b`; 05.03 validada localmente; 05.04-05.10 pendentes).
+- **Data desta revisão documental:** 2026-11-22 (05.10 — reconciliação factual do checkpoint 05.09; nenhuma alteração de arquitetura ou de contrato).
 - **Direção visual:** clean e funcional, com azul como cor principal e densidade equilibrada.
 - **Hospedagem pretendida:** Cloudflare Pages; não configurada nem publicada.
 
@@ -741,3 +741,11 @@ Antes de considerar uma etapa concluída:
 ## 05.08 — RESULTADO LOCAL COMPROVADO (22/11/2026)
 
 Implementacao 05.08 verificada localmente em 22/11/2026: envelope cifrado autenticado pelo modulo existente e submetido ao validador schema 5, previa de conflitos e importacao atomica em IndexedDB v6. Resultados: build, 258 testes Node, lint e 2 E2E especificos aprovados. Nenhuma mudanca nos parametros AES-GCM/PBKDF2 ou no formato do envelope. CI remota e auditoria de seguranca 05.09 pendentes.
+
+## 05.10 - Checkpoint documental apos CI 05.09 (22/11/2026)
+
+**Fluxo existente:** a exportacao JSON produz arquivo portavel; a exportacao cifrada gera envelope de backup protegido por senha a partir da mesma colecao logica de dados. A importacao JSON/cifrada realiza validacao e previa, apresenta conflitos, exige escolhas e confirmacao explicita antes de aplicar alteracoes atomicas ao IndexedDB. Mantidos schema 5, IndexedDB v6, envelope 1 e os parametros de criptografia previamente registrados na 05.07/05.08.
+
+**Interface e regressao:** a 05.09 refinou CSS do painel de configuracoes/backup, eliminou overflow horizontal diagnosticado no mobile, atualizou 3 baselines D5 de settings apos revisao; 18/18 D5 aprovados em Windows. CI seletiva GitHub Actions [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) no commit `2a811a7` `completed/success`.
+
+**Fronteira funcional:** IndexedDB guarda os dados locais mas nao garante que o shell React seja carregado sem rede. A etapa 06 avaliara opcionalmente PWA (manifest, instalabilidade, service worker e cache offline) e riscos de atualizacao/cache; nao alterar implementacao ou decisoes nesta 05.10. Cloudflare Pages e hospedagem pretendida, nao publicada. Nao ha backend ou sincronizacao automatica na primeira versao.

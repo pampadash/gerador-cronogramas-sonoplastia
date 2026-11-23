@@ -10,10 +10,10 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 - **Stack:** React, Vite e TypeScript.
 - **Editor e modelos (etapa 03):** modelos oficiais e personalizados, formatação, texto livre, conversão revisável, snapshots históricos e revisão de versões implementados e validados nos cenários registrados.
 - **Persistência local:** IndexedDB v6 para cronogramas, versões, rascunhos, modelos e lixeira; schema de backup 5 com rascunhos, legados 1–4 aceitos no validador.
-- **Cobertura e testes:** 254 testes Node (8 suites; +4 da 05.07), 21 specs Playwright. Validação local da 05.07: build, 254/254 Node, ESLint e 2/2 E2E Chromium dirigidos; suíte E2E integral não executada. CI remota da 05.06 #44976665408: 250 Node e 9 E2E seletivos aprovados. D5 visual, cross-browser, segurança e benchmark amplos pendentes; veja docs/TESTES.md.
+- **Cobertura e testes (checkpoint 22/11/2026):** 258/258 testes Node na 05.08; build, Node, ESLint e E2E dirigida aprovados localmente na 05.09; 18/18 capturas D5 aprovadas no Windows apos rebaseline restrita a 3 imagens de settings. CI da 05.09 [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) aprovada: build, Node, ESLint e 9 E2E Chromium selecionados. A suite E2E integral apos os reparos e a seguranca em producao nao estao declaradas aprovadas; ver docs/TESTES.md.
 - **Teste manual recente:** MAN-21-A a I, nove cenários aprovados sem observações; etapa 04 com 39 cenários MAN-18 a MAN-21 aprovados; ver `docs/TESTES.md`.
-- **Etapas:** 03 e 04 encerradas no escopo registrado. 05.01–05.06 concluídas/validadas no escopo, com 05.03 em `9270e42`, 05.04 em `be0d9a0`, 05.05 em `8721f5c` e 05.06 em `980a465` (CI #44976665408 verde). **05.07** validada localmente, aguardando revisão do diff e Git; **05.08–05.10** pendentes. Backup criptografado ainda não é importável; PWA, auditoria de segurança e deploy pendentes.
-- **Backup criptografado:** módulo criptográfico inicial implementado; integração completa e validação de segurança continuam pendentes.
+- **Etapas (22/11/2026):** 01-04 e 05.01-05.09 concluídas no escopo validado. 05.09 consolidada na feature pelo commit `2a811a7` e CI verde. 05.10 em consolidação documental local, sem commit/push nesta atividade. 06 PWA/offline mantida como opcional, com decisão pendente; 07 validação final pendente.
+- **Backup criptografado:** exportação e importação protegidas por senha integradas na 05.07/05.08; importação reutiliza análise de conflitos, confirmação independente e transação atômica. Testes dirigidos aprovados; não equivale a certificação independente de segurança ou autorização de produção.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
 Build, lint e testes aprovados não significam que todas as funcionalidades da especificação estejam concluídas nem que o backup criptografado esteja validado para uso em produção.
@@ -491,3 +491,11 @@ A **CI da 05.07 foi confirmada verde**, workflow #45036051124, SHA `5bf742d`. A 
 ## 05.08 — RESULTADO LOCAL COMPROVADO (22/11/2026)
 
 Estado verificado em 22/11/2026: 05.08 implementada localmente, com build, 258/258 testes Node, lint e 2/2 E2E Chromium desktop/mobile aprovados. A importacao criptografada usa a mesma resolucao de conflitos e transacao atomica 05.06. A CI remota da 05.08, os benchmarks e a seguranca ampliada 05.09 continuam gates independentes.
+
+## 05.10 - Checkpoint documental apos CI 05.09 (22/11/2026)
+
+**Resumo de produto:** a exportação JSON e a exportação criptografada são opções independentes; a importação requer prévia/revisão e confirmação explícita. O armazenamento continua local (IndexedDB v6; schema de backup 5). Sem login, sincronização remota ou deploy.
+
+**Evidência:** commit [2a811a7](https://github.com/pampadash/gerador-cronogramas-sonoplastia/commit/2a811a70699507683a04f76884a6c030fff1ebd0); GitHub Actions [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) `completed/success`; D5 local 18/18 (relato PowerShell com auditoria de 3 telas settings). CI remota é seletiva, não cobre automaticamente toda a E2E.
+
+**Próxima decisão:** avaliar PWA e funcionamento offline na etapa 06, com recomendações técnicas e consentimento expresso antes de alterar DEC-001 ou a especificação funcional v1.23. Não há decisão de remover PWA nesta etapa.

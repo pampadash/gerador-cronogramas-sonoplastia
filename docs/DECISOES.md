@@ -4,11 +4,11 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base:** v1.23 (027-A/DEC-048); etapas 03 e 04 consolidadas no escopo, 05.01-05.02 validadas. Infraestrutura 027-B/C/D e 027-E CI consolidada na feature até `f117e9b`; CI remota #44968217546 aprovada. **027-F concluida em adc2cf9, CI #44968217546 aprovada**; após ela, 05.03 exportação JSON consistente ainda pendente. Nenhuma decisão funcional/DEC é alterada por esta reconciliação.
+- **Especificação funcional base (checkpoint 22/11/2026):** v1.23 / DEC-048 preservadas; 03/04 e 05.01-05.09 concluidas no escopo validado; 05.09 no commit `2a811a7`, CI #45093674143 verde. 05.10 apenas reconciliação documental; nao cria ou revisa nenhuma DEC vigente.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
-- **Backup criptografado:** módulo e testes unitários existentes; integração completa e revisão de segurança continuam pendentes.
+- **Backup criptografado:** exportacao e importacao protegidas por senha integradas nas etapas 05.07/05.08; conflitos resolvidos manualmente e importacao aplicada em transacao atomica. 05.09 corrigiu regressao visual, sem alterar algoritmo/parametros; nao houve certificacao independente de seguranca ou aprovacao de producao.
 - **Verificações locais relatadas em 2026-10-28:** build e lint aprovados; 86 testes automatizados aprovados.
 - **Validação manual em 2026-10-28:** separação por modelo, data e nova sessão; autosave sem criação de versão histórica. Não equivale à validação completa do histórico.
 - **Hospedagem:** Cloudflare Pages é a opção pretendida, mas ainda não foi integrada nem publicada.
@@ -638,3 +638,11 @@ A CI do commit 05.07 `5bf742d` foi confirmada pelo GitHub Actions #45036051124 (
 ## 05.08 — RESULTADO LOCAL COMPROVADO (22/11/2026)
 
 Registro de implementacao, sem nova decisao funcional (22/11/2026): 05.08 validada LOCALMENTE, com 258/258 testes Node, build, lint e 2/2 E2E Chromium aprovados. Preservadas DEC-048, schema 5, IndexedDB v6 e criptografia existente. CI remota deste commit e testes amplos de seguranca/benchmark 05.09 sao gates distintos.
+
+## 05.10 - Checkpoint documental apos CI 05.09 (22/11/2026)
+
+**Registro de andamento, sem nova decisão de produto:** 05.09 consolidada na branch `feature/backup-criptografado` pelo [commit 2a811a7](https://github.com/pampadash/gerador-cronogramas-sonoplastia/commit/2a811a70699507683a04f76884a6c030fff1ebd0), com 7 arquivos (4 codigo/testes, 3 PNG D5 settings). CI [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) `completed/success`; D5 local 18/18 reportada. Os resultados limitam-se as verificacoes executadas; nao documentam validacao integral de producao.
+
+**DEC-001 e etapa 06 permanecem inalteradas:** o usuario mencionou em 22/11/2026 que podera retirar PWA e funcionamento offline, mas pediu para analisar opcoes e recomendacoes depois. Portanto, sem decisao final, sem revogacao de DEC-001 e sem mudanca na especificacao funcional v1.23. Eventual mudanca requer revisao deliberada e explicacao do impacto em instalacao, armazenamento e acesso offline.
+
+**Regra Git da continuidade:** novos commits, quando expressamente autorizados, terao assunto e corpo descritivos e conteudo limitado aos arquivos auditados; nenhuma autorizacao implicita para merge/deploy/alteracao de main.

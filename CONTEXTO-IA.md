@@ -2,7 +2,7 @@
 
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
-> Consolidação remota mais recente (21/11/2026): D1/D2A-D2D, D3A/D3B e D4A consolidadas; D5/D5C/D5D publicadas em `802a38a`; 027-E publicada em `f117e9b` e CI #44959621355 aprovada. 027-F concluida (adc2cf9; CI #44968217546); 05.03 validada localmente, Git pendente.
+> Consolidação remota confirmada em 22/11/2026: 05.09 publicada na feature `feature/backup-criptografado` pelo commit `2a811a7` (7 arquivos, 3 capturas D5 de settings), CI #45093674143 `completed/success` (build, Node, ESLint e 9 E2E Chromium). 05.10 em revisão documental; sem deploy ou merge.
 
 ## 1. Identificação
 
@@ -10,13 +10,13 @@
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
 - Base da etapa 04.09–04.10: `6a8fc3e16a6fdd704ab67b733d1b2aa67491abcf` (023 confirmada no GitHub; 13 arquivos, 17/11/2026 às 23:42 em Belém). Marcos anteriores: `bc1f068`, `ed89a29`, `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. 025 confirmada no GitHub: `7ca425e5653884cba8eede811495c92591494f04` (2026-11-18T03:14:01Z, 00:14 em Belém, 12 arquivos, +455/-60). Base da 026-B/rev2 e 027-A; confirmar a ponta após a consolidação.
-- Especificação funcional aprovada: **v1.23**, DEC-048; etapas 03 e 04 consolidadas, 05.01-05.02 validadas no escopo. Bloco 027-B/C e 027-D1/D2A-D2D/D3A-D3B/D4A/D5/D5C/D5D consolidado/publicado na feature; 027-E CI remota aprovada (f117e9b, run 44959621355). **027-F:** concluida em adc2cf9, CI #44968217546 success. **05.03:** validada localmente; revisao visual e Git pendentes. **05.04-05.10 pendentes**. Cada escrita/publicação exige escopo aprovado.
+- Especificação funcional aprovada: **v1.23 / DEC-048**; 01-04 e 05.01-05.09 encerradas no escopo validado. 05.08: 258 Node e 2 E2E dirigidos; 05.09: 18/18 D5 local apos revisão de apenas 3 imagens e CI remota verde no SHA `2a811a7`. 05.10 em consolidação documental; 06 PWA/offline opcional em avaliação; 07 validação final pendente. Nenhuma escrita Git sem autorização específica.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v6** no código; schema de backup **5** (legados 1, 2, 3 e 4 aceitos); formato e envelope 1.
 - A consolidação 017 abrange dois arquivos de implementação, seis de testes e seis documentos; corrige espaçamento de hinos e links musicais nos oficiais atuais, mantém dez anúncios e preserva snapshots anteriores. IndexedDB v6, schema 4, envelope e dependências inalterados.
 
 ## 2. Objetivo do projeto
 
-Aplicação web local-first/offline para criar, editar, reutilizar e organizar cronogramas de sonoplastia da IASD, com formatação pronta para WhatsApp. Sem login obrigatório, backend remoto, sincronização automática, envio automático ao WhatsApp ou geração por IA no escopo inicial. PWA/offline ainda requer implementação e validação.
+Aplicação web local-first para criar, editar, reutilizar e organizar cronogramas de sonoplastia da IASD, com formatação pronta para WhatsApp. Os dados persistem no dispositivo via IndexedDB; **abrir o site offline ainda nao foi implementado ou validado**. PWA/offline permanece opcional, pendente de decisao da etapa 06, sem mudança de requisitos. Sem login obrigatório, backend remoto, sincronização automática, envio automático ao WhatsApp ou geração por IA no escopo inicial.
 
 ## 3. Regras obrigatórias de trabalho
 
@@ -724,3 +724,13 @@ Não generalizar ou modificar `src/storage/database.ts`, `src/storage/useDraftAu
 ## 05.08 — RESULTADO LOCAL COMPROVADO (22/11/2026)
 
 Checkpoint real: 05.08 aplicada e validada LOCALMENTE em 22/11/2026. Build TypeScript/Vite, 258/258 testes Node, ESLint, 2/2 E2E Chromium dirigidos (1440x900 e 390x844) e git diff --check aprovados. Oito backups SHA256, 274 historicos e main preservados. Revisao do diff de 10 arquivos concluida no escopo; CI desta etapa ainda depende do push, e nao substitui auditoria 05.09.
+
+## 05.10 - Checkpoint documental apos CI 05.09 (22/11/2026)
+
+**Continuidade do projeto:** base Git verificada `2a811a70699507683a04f76884a6c030fff1ebd0` na branch `feature/backup-criptografado`; 7 arquivos da 05.09 versionados; CI remota [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) `completed/success`. O log do usuario confirmou 18/18 D5 locais com somente três PNG de settings atualizados; 15 outras baselines D5 preservadas e 274 historicos nao rastreados intactos.
+
+**Regras de continuidade:** ao terminar **cada resposta sobre CRONOSSOM**, mostrar relatório das etapas gerais 01-07 e subetapas 05.01-05.10, distinguindo situação real, gates de testes/CI e proximo marco. Todo commit precisa de **titulo e corpo descritivos**, com escopo, razoes, validacoes e limites. Nunca presumir autorização para merge, deploy, alteração da main ou descarte de backups/dados.
+
+**05.10:** conciliar os resumos correntes dos cinco documentos tecnicos; preservar seus registros historicos, especificacao funcional v1.23, DEC-048, IndexedDB v6 e schema 5; nenhuma modificacao de codigo. Futuro commit e push da 05.10 somente apos revisao do diff e autorização separada.
+
+**06:** PWA e cache offline sao opcionais e serao debatidos posteriormente; nao remover a etapa nem implementar sem decisão explicita. **07:** revisao e homologacao final ainda pendentes, sem publicacao automatica.

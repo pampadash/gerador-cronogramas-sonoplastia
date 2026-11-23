@@ -5,7 +5,7 @@
 - **Especificação funcional:** versão 1.23, autorizada na 027-A (DEC-048).
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
-- **Cobertura automatizada atual (21/11/2026):** 225 casos Node (8 suítes) e 17 arquivos Playwright `.spec.ts` (aprox. 163 cenários pela composição documental; a contagem não substitui `playwright --list`). CI Ubuntu 24.04 run #44968217546 aprovada: 222/222 Node, build, lint e 9/9 E2E Chromium selecionados. D3B: 18 telas-base finais com zero violações axe nos relatórios; D4A: 8/8 Firefox/WebKit direcionados; D5D: 18/18 snapshots Windows pós-fontes e 3/3 glifos locais; D5C: 6/6 rolagens móveis. Não é suite E2E integral, certificação WCAG ou validação de backup integrado.
+- **Cobertura automatizada atual (checkpoint 22/11/2026):** 258 testes Node aprovados na 05.08 e reportados na 05.09; build e ESLint aprovados localmente; E2E dirigidas de backup/interface aprovadas na 05.09. Suite D5 completa 18/18 no Windows apos rebaseline auditada de 3 PNG de settings, preservando as outras 15. CI da 05.09 [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) `completed/success` para build, testes Node, ESLint e 9 E2E Chromium. Os 155 casos E2E inicialmente examinados na 05.09 tiveram 150 aprovados e 5 falhas; reparos dirigidos posteriores passaram, mas a suite integral nao foi novamente certificada como 155/155. Cross-browser, acessibilidade e seguranca completas continuam fora do escopo certificado.
 - **Execução histórica anterior:** em 2026-10-28, `npm test` aprovou 86 testes; `npm run build` e `npm run lint` também foram aprovados.
 - **Validação manual de edição histórica:** 15 verificações aprovadas em 2026-11-13, nos cenários MAN-08-A e MAN-08-B.
 - **Preservação dos modos:** cinco cenários MAN-12-C a MAN-12-G aprovados em 2026-11-13 após correção da E01 (solicitação 004).
@@ -1089,3 +1089,13 @@ Categorias: **RT** = resolução técnica demonstrada no escopo, **candidata a b
 ## 05.08 — RESULTADO LOCAL COMPROVADO (22/11/2026)
 
 EVIDENCIA 05.08, 22/11/2026, ambiente Windows local: npm run build APROVADO (46 modulos); npm test 258/258 (0 falhas, 0 cancelados, 0 skipped); npm run lint APROVADO; Playwright Chromium dirigido 2/2 (1440x900 e 390x844, total 1,2 min); git diff --check sem falhas. Testes incluiram quatro novos casos Node de 05.08. A CI remota sera verificada somente apos commit/push; suite E2E integral, cross-browser, D5 visual e seguranca/benchmark de 05.09 nao foram cobertos por esta bateria.
+
+## 05.10 - Checkpoint documental apos CI 05.09 (22/11/2026)
+
+### Evidencias recentes, sem extrapolacao
+
+- **05.08:** 258/258 Node e 2/2 E2E Chromium dirigidos com dados ficticios, build/ESLint aprovados; importacao criptografada usa revisao e transacao atomica 05.06.
+- **05.09 diagnostico:** 155 E2E executados inicialmente: 150 PASS / 5 FAIL; houve correcao de seletores de testes, reparo visual e retestes dirigidos. O resultado inicial nao deve ser reescrito como aprovacao integral da suite.
+- **05.09 D5:** apos auditoria de capturas desktop/tablet/mobile, foram atualizadas exclusivamente 3 referencias `d5-settings-*-win32.png`; 18/18 D5 aprovados localmente na reexecucao com `--update-snapshots=none`; 15 imagens antigas intocadas.
+- **05.09 CI:** GitHub Actions [run 45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) no SHA `2a811a7`, `completed/success`; build TypeScript/Vite, Node, ESLint, 9 E2E Chromium seletivos aprovados.
+- **Limites:** esses resultados nao equivalem a auditoria criptografica formal, teste integral em todos os navegadores, certificacao WCAG, teste de dados reais, prova de resiliencia offline ou autorizacao para deploy.
