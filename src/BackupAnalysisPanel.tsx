@@ -28,6 +28,7 @@ export function BackupAnalysisPanel() {
   const [fileText, setFileText] = useState<string | null>(null)
   const [importKind, setImportKind] = useState<'json' | 'encrypted'>('json')
   const [encryptedFile, setEncryptedFile] = useState<File | null>(null)
+  const [jsonFileName, setJsonFileName] = useState('')
   const [importPassword, setImportPassword] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -83,6 +84,7 @@ export function BackupAnalysisPanel() {
 
   function chooseEncryptedFile(file: File | undefined) {
     if (inProgress.current) return
+    setJsonFileName('')
     setAnalysis(null)
     setFileText(null)
     setChoices({})
@@ -144,6 +146,7 @@ export function BackupAnalysisPanel() {
     try {
       const result = await importBackupJson(fileText, analysis, choices, true)
       setSuccess(`Importação confirmada: ${result.added} novos, ${result.replaced} substituídos por escolha explícita, ${result.keptLocal} locais preservados e ${result.identical} idênticos. Todas as alterações foram concluídas na mesma transação.`)
+      setJsonFileName('')
       setEncryptedFile(null)
       setImportPassword('')
       setAnalysis(null)
@@ -174,34 +177,51 @@ export function BackupAnalysisPanel() {
     <div className="backup-analysis-panel">
       <h3>Analisar e importar backups</h3>
       <p>Selecione um backup JSON para conferir itens novos, idênticos e conflitantes. A análise é local; a importação só acontece depois de revisar escolhas e confirmar explicitamente.</p>
-      <label htmlFor="backup-analysis-file">Arquivo de backup JSON</label>
-      <input
-        id="backup-analysis-file"
-        type="file"
-        accept=".json,application/json"
-        disabled={analyzing || importing}
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
-          event.currentTarget.value = ''
-          void analyzeSelectedFile(file)
-        }}
-      />
+      <label className="backup-file-picker">
+        <span className="backup-file-picker-label">Arquivo de backup JSON</span>
+        <span className="backup-file-picker-row">
+          <span className="backup-file-picker-button" aria-hidden="true">Selecionar arquivo JSON</span>
+          <span className="backup-file-picker-name" aria-live="polite">{jsonFileName || 'Nenhum arquivo selecionado'}</span>
+        </span>
+        <input
+          id="backup-analysis-file"
+          className="backup-file-picker-input"
+          aria-label="Arquivo de backup JSON"
+          type="file"
+          accept=".json,application/json"
+          disabled={analyzing || importing}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            setJsonFileName(file?.name ?? '')
+            void analyzeSelectedFile(file)
+          }}
+        />
+      </label>
       <p>Limite de backup JSON comum: 16 MiB. A análise não grava registros.</p>
       <fieldset className="backup-conflict-review">
         <legend>Importação de backup criptografado (05.08)</legend>
         <p>Selecione o arquivo protegido exportado pelo CRONOSSOM e informe a senha. A descriptografia ocorre apenas neste dispositivo. Sem a senha original, o conteúdo não pode ser recuperado.</p>
-        <label htmlFor="backup-encrypted-import-file">Arquivo de backup criptografado</label>
-        <input
-          id="backup-encrypted-import-file"
-          type="file"
-          accept=".json,application/json"
-          disabled={analyzing || importing}
-          onChange={event => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ''
-            chooseEncryptedFile(file)
-          }}
-        />
+        <label className="backup-file-picker">
+          <span className="backup-file-picker-label">Arquivo de backup criptografado</span>
+          <span className="backup-file-picker-row">
+            <span className="backup-file-picker-button" aria-hidden="true">Selecionar arquivo protegido</span>
+            <span className="backup-file-picker-name" aria-live="polite">{encryptedFile?.name ?? 'Nenhum arquivo selecionado'}</span>
+          </span>
+          <input
+            id="backup-encrypted-import-file"
+            className="backup-file-picker-input"
+            aria-label="Arquivo de backup criptografado"
+            type="file"
+            accept=".json,application/json"
+            disabled={analyzing || importing}
+            onChange={event => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              chooseEncryptedFile(file)
+            }}
+          />
+        </label>
         <label htmlFor="backup-encrypted-import-password">Senha para importar backup criptografado</label>
         <input
           id="backup-encrypted-import-password"

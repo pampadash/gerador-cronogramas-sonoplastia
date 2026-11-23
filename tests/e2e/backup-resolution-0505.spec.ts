@@ -54,7 +54,7 @@ test('05.05 exige decisão por conflito e não altera banco - desktop', async ({
   await expect(page.getByText('Decisões explícitas: 0 de 2; pendentes: 2.')).toBeVisible()
   const review = page.getByRole('button', { name: 'Conferir decisões da prévia' })
   await expect(review).toBeDisabled()
-  const conflicts = page.locator('fieldset.backup-conflict-review')
+  const conflicts = page.locator('section[aria-label="Resolução manual de conflitos"] fieldset.backup-conflict-review')
   await expect(conflicts).toHaveCount(2)
   await conflicts.nth(0).getByText('Comparar campos diferentes').click()
   await expect(conflicts.nth(0).getByText('Local:')).toBeVisible()

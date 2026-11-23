@@ -2414,3 +2414,255 @@
 .feature-tags span {
   color: #526078;
 }
+/* 05.09: painel de backup sem largura minima intrinseca em telas pequenas. */
+.backup-analysis-panel,
+.backup-analysis-panel fieldset {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.backup-analysis-panel input[type="file"],
+.backup-analysis-panel input[type="password"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.backup-analysis-panel button,
+.backup-analysis-panel legend {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 05.09 acabamento visual exportacao criptografada */
+.settings-card-content > .setting-status {
+  margin-bottom: 12px;
+}
+
+.settings-card-content > label[for^="backup-encrypted-"] {
+  display: block;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.settings-card-content > input[id^="backup-encrypted-"] {
+  display: block;
+  width: min(100%, 34rem);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.settings-card-content > input[id^="backup-encrypted-"] + label[for^="backup-encrypted-"] {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .settings-card-content > input[id^="backup-encrypted-"] {
+    width: 100%;
+  }
+}
+
+/* 05.09 acabamento visual importacao de backups */
+.backup-analysis-panel {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 18px;
+}
+
+.backup-analysis-panel > h3 {
+  margin: 0 0 12px;
+  color: #273851;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.backup-file-picker {
+  display: block;
+  position: relative;
+  width: min(100%, 40rem);
+  max-width: 100%;
+  min-width: 0;
+  margin: 14px 0 10px;
+  cursor: pointer;
+}
+
+.backup-file-picker-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #273851;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.backup-file-picker-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 52px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #d6e0f0;
+  border-radius: 9px;
+  background: #f9fbff;
+}
+
+.backup-file-picker-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid #c5d8f6;
+  border-radius: 7px;
+  background: #eaf2ff;
+  color: #124ba8;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.backup-file-picker-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  color: #667993;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Maior especificidade que o input[type=file] responsivo da 05.09. */
+.backup-analysis-panel input.backup-file-picker-input[type="file"] {
+  position: absolute;
+  width: 1px;
+  max-width: 1px;
+  min-width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.backup-file-picker:focus-within .backup-file-picker-row {
+  outline: 3px solid #80aaff;
+  outline-offset: 3px;
+}
+
+.backup-file-picker:has(.backup-file-picker-input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.backup-analysis-panel > fieldset.backup-conflict-review {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 15px 18px 17px;
+  border: 1px solid #dce6f4;
+  border-radius: 11px;
+  background: #f9fbff;
+}
+
+.backup-analysis-panel > fieldset.backup-conflict-review > legend {
+  padding: 0 7px;
+  max-width: 100%;
+  color: #273851;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.backup-analysis-panel > fieldset.backup-conflict-review > label[for="backup-encrypted-import-password"] {
+  display: block;
+  margin: 14px 0 7px;
+  color: #273851;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.backup-analysis-panel > fieldset.backup-conflict-review > input[type="password"] {
+  display: block;
+  width: min(100%, 34rem);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cad6e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #273851;
+  font-size: 13px;
+}
+
+.backup-analysis-panel > fieldset.backup-conflict-review > input[type="password"]:disabled {
+  background: #eff3f9;
+  color: #79879b;
+}
+
+.backup-analysis-panel > fieldset.backup-conflict-review > .button {
+  max-width: 100%;
+  margin-top: 13px;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .backup-analysis-panel > fieldset.backup-conflict-review {
+    padding: 13px 12px 15px;
+  }
+  .backup-file-picker-row {
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .backup-file-picker-name {
+    flex-basis: 100%;
+  }
+  .backup-analysis-panel > fieldset.backup-conflict-review > input[type="password"] {
+    width: 100%;
+  }
+}
+
+/* 05.09 acabamento final exportacao de backups */
+/* Mantem semantica e logica dos dois inputs; apenas harmoniza a aparencia. */
+.settings-card-content > input#backup-encrypted-password,
+.settings-card-content > input#backup-encrypted-confirm {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cad6e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #273851;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-card-content > input#backup-encrypted-password:focus-visible,
+.settings-card-content > input#backup-encrypted-confirm:focus-visible {
+  border-color: #1759d1;
+}
+
+.settings-card-content > input#backup-encrypted-password:disabled,
+.settings-card-content > input#backup-encrypted-confirm:disabled {
+  background: #eff3f9;
+  color: #79879b;
+}
+
+@media (max-width: 600px) {
+  .settings-card-content > input#backup-encrypted-password,
+  .settings-card-content > input#backup-encrypted-confirm {
+    width: 100%;
+    font-size: 16px;
+  }
+}

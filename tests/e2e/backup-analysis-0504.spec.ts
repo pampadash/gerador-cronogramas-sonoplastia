@@ -22,7 +22,7 @@ test('05.04 analisa JSON valido sem importar - desktop', async ({ page }) => {
   await page.getByLabel('Arquivo de backup JSON', { exact: true }).setInputFiles({
     name: 'backup-ficticio.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)),
   })
-  await expect(page.getByRole('status')).toContainText('Análise concluída')
+  await expect(page.getByRole('status')).toContainText('Análise JSON concluída')
   await expect(page.getByText('Cronogramas — novos: 1; idênticos: 0; conflitos: 0; total: 1.')).toBeVisible()
   expect(await readDatabase(page)).toEqual(before)
 })
