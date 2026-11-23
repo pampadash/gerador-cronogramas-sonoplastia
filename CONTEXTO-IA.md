@@ -10,13 +10,13 @@
 - Diretório local: `C:\Projetos\gerador-cronogramas-sonoplastia`
 - Branch de trabalho: `feature/backup-criptografado`; branch principal: `main`.
 - Base da etapa 04.09–04.10: `6a8fc3e16a6fdd704ab67b733d1b2aa67491abcf` (023 confirmada no GitHub; 13 arquivos, 17/11/2026 às 23:42 em Belém). Marcos anteriores: `bc1f068`, `ed89a29`, `6c51ed4`, `83be28d`, `3084283`, `5436783`, `c745a2a`, `bbc7f0c`, `1c2f0d6`, `4868c23`, `2d2652a` e `a829714`. 025 confirmada no GitHub: `7ca425e5653884cba8eede811495c92591494f04` (2026-11-18T03:14:01Z, 00:14 em Belém, 12 arquivos, +455/-60). Base da 026-B/rev2 e 027-A; confirmar a ponta após a consolidação.
-- Especificação funcional aprovada: **v1.23 / DEC-048**; 01-04 e 05.01-05.09 encerradas no escopo validado. 05.08: 258 Node e 2 E2E dirigidos; 05.09: 18/18 D5 local apos revisão de apenas 3 imagens e CI remota verde no SHA `2a811a7`. 05.10 em consolidação documental; 06 PWA/offline opcional em avaliação; 07 validação final pendente. Nenhuma escrita Git sem autorização específica.
+- Especificação funcional vigente: **v1.24 / DEC-049** (revisão de escopo da v1.23 / DEC-048, preservada historicamente). 01-05 concluídas no escopo validado; 05.10 commit `6905b28`, CI remota #45096668083 success. Etapa 06: opção A aprovada, site convencional sem PWA/offline garantido na primeira versão; atualização documental local pendente de versionamento. Etapa 07: planejamento, sem homologação executada.
 - Stack: React, Vite, TypeScript, CSS próprio; IndexedDB **v6** no código; schema de backup **5** (legados 1, 2, 3 e 4 aceitos); formato e envelope 1.
 - A consolidação 017 abrange dois arquivos de implementação, seis de testes e seis documentos; corrige espaçamento de hinos e links musicais nos oficiais atuais, mantém dez anúncios e preserva snapshots anteriores. IndexedDB v6, schema 4, envelope e dependências inalterados.
 
 ## 2. Objetivo do projeto
 
-Aplicação web local-first para criar, editar, reutilizar e organizar cronogramas de sonoplastia da IASD, com formatação pronta para WhatsApp. Os dados persistem no dispositivo via IndexedDB; **abrir o site offline ainda nao foi implementado ou validado**. PWA/offline permanece opcional, pendente de decisao da etapa 06, sem mudança de requisitos. Sem login obrigatório, backend remoto, sincronização automática, envio automático ao WhatsApp ou geração por IA no escopo inicial.
+Aplicação web local-first para criar, editar, reutilizar e organizar cronogramas de sonoplastia da IASD, com formatação pronta para WhatsApp. Dados locais persistidos no IndexedDB v6, sem garantia de abertura ou recarga offline. DEC-049: PWA/offline fora da primeira versão (opção A), podendo ser reconsiderados posteriormente. Sem login, backend remoto, sincronização automática, envio automático ao WhatsApp ou IA na primeira versão.
 
 ## 3. Regras obrigatórias de trabalho
 
@@ -36,7 +36,7 @@ Aplicação web local-first para criar, editar, reutilizar e organizar cronogram
 ## 4. Decisões vigentes importantes
 
 - Não existe conceito de versão finalizada, status, indicador ou proteção especial associada. Todas as versões seguem as mesmas regras (DEC-043). Edição histórica deve preservar a origem.
-- Preservar funcionamento local-first/offline, dados, backups e alterações não relacionadas. Não descartar conteúdo nem sobrescrever dados silenciosamente.
+- Preservar funcionamento local-first, dados e backups; não presumir nem prometer suporte PWA/offline na primeira versão (DEC-049). Nunca descartar alterações locais não relacionadas.
 - Modelos oficiais protegidos conforme as regras vigentes. Alterar modelos personalizados não pode modificar cronogramas existentes.
 - Autosave de rascunho separado da criação explícita de versões históricas; atraso implementado de 750 ms.
 - Limites: 10 cronogramas ativos e 10 versões ativas por cronograma; lixeira sem exclusão automática por tempo.
@@ -734,3 +734,11 @@ Checkpoint real: 05.08 aplicada e validada LOCALMENTE em 22/11/2026. Build TypeS
 **05.10:** conciliar os resumos correntes dos cinco documentos tecnicos; preservar seus registros historicos, especificacao funcional v1.23, DEC-048, IndexedDB v6 e schema 5; nenhuma modificacao de codigo. Futuro commit e push da 05.10 somente apos revisao do diff e autorização separada.
 
 **06:** PWA e cache offline sao opcionais e serao debatidos posteriormente; nao remover a etapa nem implementar sem decisão explicita. **07:** revisao e homologacao final ainda pendentes, sem publicacao automatica.
+
+## Etapa 06 — DEC-049: site convencional na primeira versão (22/11/2026)
+
+**Decisão aprovada:** em 22/11/2026, o usuário selecionou a opção A para a etapa 06 e autorizou a revisão documental: CRONOSSOM permanece site responsivo convencional. Sem instalação PWA ou abertura offline garantida no escopo inicial; IndexedDB v6, backup schema 5, exportação/importação JSON e criptografada preservados. DEC-049 revisa o alcance da DEC-001; a v1.23 fica como histórico, a v1.24 reflete o novo escopo.
+
+**Etapa 07 — preparação:** matriz de homologação em `docs/TESTES.md`: (07.01) inventário e ambiente; (07.02) E2E integral; (07.03) navegadores, acessibilidade, responsividade e D5; (07.04) fluxos manuais, persistência e backup; (07.05) segurança, desempenho e privacidade; (07.06) parecer técnico preliminar; (07.07) refinamento estético final com identidade visual própria, evitando aparência genérica ou "AI slop"; (07.08) revalidação visual, funcional e de acessibilidade depois das mudanças; (07.09) aceite visual e parecer final go/no-go. Nenhum desses gates foi aprovado por esta atualização documental. Deploy exige autorização posterior específica.
+
+**Regra operacional:** alterações documentais somente locais até revisão e autorização própria para commit/push com título e corpo. Sem merge, deploy ou edição da main. Preservar 274 históricos, 18 baselines D5 e backups existentes.

@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Especificação funcional:** versão 1.23, autorizada na 027-A (DEC-048).
+- **Especificação funcional:** versão 1.24 (DEC-049, revisão de escopo da v1.23).
 - **Implementação:** base React, Vite e TypeScript; modelos oficiais, formatação para WhatsApp, interface inicial, validação local de links de vídeo, esquema de backup e validador estrutural implementados.
 - **Suítes automatizadas configuradas:** criptografia, validação estrutural de backups, modelos oficiais, formatação para WhatsApp, validação de links de vídeo, persistência local, conversão e revisão de cronogramas.
 - **Cobertura automatizada atual (checkpoint 22/11/2026):** 258 testes Node aprovados na 05.08 e reportados na 05.09; build e ESLint aprovados localmente; E2E dirigidas de backup/interface aprovadas na 05.09. Suite D5 completa 18/18 no Windows apos rebaseline auditada de 3 PNG de settings, preservando as outras 15. CI da 05.09 [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) `completed/success` para build, testes Node, ESLint e 9 E2E Chromium. Os 155 casos E2E inicialmente examinados na 05.09 tiveram 150 aprovados e 5 falhas; reparos dirigidos posteriores passaram, mas a suite integral nao foi novamente certificada como 155/155. Cross-browser, acessibilidade e seguranca completas continuam fora do escopo certificado.
@@ -14,7 +14,7 @@
 - **Modelos personalizados e integração:** cinco cenários MAN-15-O a MAN-15-S (28 verificações previstas) aprovados em 2026-11-14 (012/rev2).
 - **Migração v5/v6, conversão e revisão:** seis cenários MAN-16-T a MAN-16-Y (37 verificações previstas) aprovados em 2026-11-14 (014/rev2), em ambiente isolado com dados fictícios.
 - **Regressões finais do editor:** MAN-17-A a H, oito cenários aprovados em 2026-11-14 (016-B), dados fictícios e ambiente isolado.
-- **Limitação geral:** aprovações restritas aos testes executados não comprovam implementação total da especificação v1.23, segurança do backup criptografado, todas as interações, navegadores/dispositivos ou cobertura percentual do código.
+- **Limitação geral:** resultados anteriores não comprovam a homologação final da v1.24; a CI é seletiva, a suíte E2E integral após 05.09 não foi reexecutada como 155/155, e segurança/compatibilidade/acessibilidade não estão certificadas. PWA/offline não são critérios da primeira versão (DEC-049).
 
 ## Estados permitidos
 
@@ -42,9 +42,9 @@ Não atribuir o estado Aprovado a uma área inteira quando apenas alguns dos seu
 | T-10  | Salvamento                      | Persistência de rascunhos, confirmação após gravação e tratamento de falhas.                                                                 | Aprovado nos cenários MAN-18/21; recuperação limitada a dados persistidos |
 | T-11  | Histórico e versões              | Criação explícita de versões, edição histórica independente, IDs estáveis, preservação e recuperação de versões.                              | Aprovado nos cenários MAN-18/19/20/21; regressões futuras necessárias |
 | T-12  | Histórico e lixeira             | Pesquisa, filtros, duplicação, exclusão, restauração e gerenciamento uniforme de todas as versões.                                          | Aprovado nos cenários MAN-19/20/21 |
-| T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Parcial: schema/validador 5; exportação e importação pendentes |
+| T-13  | Backup JSON                     | Exportação, importação, arquivo inválido, duplicados, conflitos e ausência de alterações durante a análise.                                  | Parcial: integração JSON testada em cenários dirigidos 05.03–05.06; homologação integral/portabilidade e falhas adversas pendentes |
 | T-14  | Backup criptografado            | Envelope, senha, adulteração, limites, validação de esquema, importação, atomicidade, portabilidade, desempenho, acessibilidade e segurança. | Parcial                                          |
-| T-15  | PWA/offline                     | Preparação online, recarga offline, reabertura e atualização dos recursos.                                                                   | Não testado                                      |
+| T-15  | PWA/offline (histórico) | Preparação, recarga offline e instalação previstas anteriormente. | Fora do escopo obrigatório da v1.24 (DEC-049); não testado e não exigido para homologação da primeira versão |
 | T-16  | Responsividade e acessibilidade | Celular, tablet e desktop; teclado, foco, rótulos, contraste, erros e cópia manual. | **Parcial:** 027-D1/D2/D3B/D5C com evidências específicas; sem certificação WCAG ou dispositivos físicos. |
 | T-17  | Compatibilidade | Navegadores e versões definidos para suporte. | **Parcial:** D4A 8/8 cenários Firefox/WebKit dirigidos em desktop/mobile; não matriz completa. |
 | T-18  | Regressão                       | Reexecutar os testes afetados e confirmar a manutenção dos critérios anteriormente aprovados.                                                | Parcial                                          |
@@ -147,7 +147,7 @@ Uma etapa pode avançar quando os critérios aplicáveis forem aprovados ou quan
 
 ## Plano específico — backup criptografado
 
-**Estado:** a validação estrutural já foi implementada, mas sua integração à importação/exportação continua pendente. A criptografia não deve ser descrita como validação completa de segurança.
+**Estado atualizado (23/11/2026):** validação estrutural e importação/exportação criptografada integradas e verificadas nos testes dirigidos 05.07–05.09; segurança completa, portabilidade e homologação da etapa 07 ainda pendentes. As etapas abaixo preservam o plano técnico histórico.
 
 ### Sequência de implementação
 
@@ -1099,3 +1099,21 @@ EVIDENCIA 05.08, 22/11/2026, ambiente Windows local: npm run build APROVADO (46 
 - **05.09 D5:** apos auditoria de capturas desktop/tablet/mobile, foram atualizadas exclusivamente 3 referencias `d5-settings-*-win32.png`; 18/18 D5 aprovados localmente na reexecucao com `--update-snapshots=none`; 15 imagens antigas intocadas.
 - **05.09 CI:** GitHub Actions [run 45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) no SHA `2a811a7`, `completed/success`; build TypeScript/Vite, Node, ESLint, 9 E2E Chromium seletivos aprovados.
 - **Limites:** esses resultados nao equivalem a auditoria criptografica formal, teste integral em todos os navegadores, certificacao WCAG, teste de dados reais, prova de resiliencia offline ou autorizacao para deploy.
+
+## Etapa 06 — DEC-049: site convencional na primeira versão (22/11/2026)
+
+**Decisão 06:** opção A aprovada em 22/11/2026; T-15 permanece identificável, mas não compõe o gate obrigatório do primeiro lançamento. Não declarar PWA ou funcionamento offline aprovado. CA-11 foi classificado como critério histórico suspenso na especificação v1.24. IndexedDB e backups continuam sujeitos a testes próprios.
+
+### Preparação da homologação — etapa 07 (proposta, não executada)
+
+- **07.01 — Inventário e ambiente:** verificar SHA/branch, dependências travadas, builds, dados de teste fictícios, perfis isolados, políticas de segurança, evidências e critérios do escopo v1.24.
+- **07.02 — Regressão automatizada:** `npm run build`, `npm test`, `npm run lint`, suíte E2E integral com Playwright; investigar/retestar falhas da rodada 05.09 (155 casos, 150 PASS/5 FAIL inicial). Não presumir 155/155 até nova execução completa.
+- **07.03 — Interface, acessibilidade e compatibilidade:** revalidar D5 em ambiente Windows controlado **sem `--update-snapshots`**, layouts 390/768/1440, teclado/foco, axe/contraste e testes dirigidos em Chromium, Firefox e WebKit, com ressalvas de dispositivos reais.
+- **07.04 — Fluxos e integridade dos dados:** MAN-18–21 e editor/modelos/WhatsApp; backup comum/criptografado, importação com confirmação, senha inválida, adulteração, erros de limite/concorrência, restauração de dados fictícios; preservar dados reais.
+- **07.05 — Segurança, privacidade e desempenho:** rever limites e tratamento de erros, AES-GCM/PBKDF2 nos navegadores definidos, medir desempenho com critérios documentados, privacidade local, exportações e controles de perda de dados. Não chamar de auditoria independente ou certificação formal sem evidência.
+- **07.06 — Parecer técnico preliminar:** matriz de resultados PASS/FAIL/BLOQUEADO/PARCIAL, riscos e exceções explícitas e plano de correção, antes da rodada final de design. Não declarar go/no-go definitivo nem autorizar Git, merge ou deploy.
+- **07.07 — Refinamento estético obrigatório:** revisar a interface com critérios definidos com o usuário, buscando identidade visual própria, coerência tipográfica, hierarquia, composição, detalhes e acabamento; evitar estética genérica ou "AI slop". Mudanças de código, CSS, imagens e baselines exigem autorização de escopo específica.
+- **07.08 — Revalidação após as melhorias:** executar regressões afetadas, verificações de teclado/foco/contraste, responsividade em desktop/tablet/mobile e D5 sem rebaseline automático. Atualizar referências visuais só após auditoria e autorização específicas. Registrar resultados reais e regressões remanescentes.
+- **07.09 — Aprovação final e parecer go/no-go:** obter aceite visual explícito do usuário, consolidar a matriz funcional/técnica atualizada, riscos e exceções aceitas; somente depois avaliar autorização separada para Cloudflare Pages, deploy ou publicação.
+
+**Gate:** etapa 07 só poderá ser declarada concluída após evidências de 07.01–07.09, aprovação explícita do refinamento estético e revalidação pós-mudanças, com riscos resolvidos ou exceções aceitas. Esta atualização é somente documental; nenhuma bateria, rebaseline, alteração de código ou publicação foi executada.

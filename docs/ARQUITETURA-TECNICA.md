@@ -1,7 +1,7 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
 - **Estado (checkpoint 22/11/2026):** site React/Vite/TypeScript, armazenamento local IndexedDB v6 e backup schema 5 implementados. Exportação/importação JSON e backup protegido por senha integrados; branch feature consolidada ate 05.09 (`2a811a7`), CI verde. Sem deploy, sincronização remota, PWA/offline validado ou auditoria formal de segurança.
-- **Especificação funcional de referência:** v1.23, autorizada na 027-A.
+- **Especificação funcional de referência:** v1.24 / DEC-049 (v1.23 e DEC-048 preservadas no histórico).
 - **Stack implementada:** React, Vite e TypeScript.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Data desta revisão documental:** 2026-11-22 (05.10 — reconciliação factual do checkpoint 05.09; nenhuma alteração de arquitetura ou de contrato).
@@ -42,8 +42,8 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 - Revalidar edição histórica e recuperação ao integrar backup; MAN-18/19/20/21 aprovados no escopo.
 - Etapa 04 validada no escopo: MAN-18/19/20/21; recuperação independente, diálogos e regressões da 024-B. Etapa 05: auditoria 026-A e contrato schema 5 validados na 026-B/rev2; rascunhos incluídos (DEC-048). Próximo bloco transversal de automação 027-B–F, antes de retomar integração de backup.
 - Revalidar codificação/renderização em outros navegadores; MAN-21-G aprovado no escopo.
-- Concluir integração de exportação/importação, prévia, resolução de conflitos e aplicação atômica de backups.
-- Validar PWA/offline, acessibilidade, responsividade e compatibilidade.
+- Revalidar na etapa 07 a integração de exportação/importação, prévia, resolução de conflitos e aplicação atômica de backups já concluída na etapa 05; a homologação integral ainda está pendente.
+- Validar acessibilidade, responsividade e compatibilidade na etapa 07; PWA/offline fora do escopo inicial conforme DEC-049.
 - Não considerar a criptografia isolada como validação de segurança do fluxo completo de backup.
 
 ## 2. Stack e ferramentas
@@ -62,7 +62,7 @@ Esses testes confirmam somente os cenários descritos, não toda a experiência 
 | Testes                  | Test runner nativo do Node.js, via `node:test`                           |
 | Persistência            | IndexedDB em `src/storage/database.ts`, versão 6; autosave em `src/storage/useDraftAutosave.ts` |
 | Backup                  | Schema 5 em `src/backup/backupSchema.ts`; schemas 1–4 legados aceitos pelo validador |
-| PWA/offline             | Planejado; ainda não validado                                            |
+| PWA/offline             | Fora do escopo da primeira versão (DEC-049); sem implantação ou teste de abertura offline garantida |
 
 O projeto contém `package.json`, `package-lock.json`, configurações TypeScript, `vite.config.ts` e `eslint.config.js`. A instalação efetiva das dependências e os resultados de validação devem ser confirmados por execução local.
 
@@ -164,7 +164,7 @@ A evolução deve seguir a sequência funcional aprovada, sem antecipar toda a a
 2. Editores, modelos personalizados e conversão revisável: etapa 03 validada no escopo previsto; prosseguir com persistência/histórico/lixeira.
 3. Implementar persistência, histórico, versões e lixeira.
 4. Integrar exportação, importação, validação e criptografia de backups.
-5. Implementar e validar PWA, offline, acessibilidade, responsividade e regressões.
+5. Etapa 06: decisão pela opção A, sem PWA/offline na primeira versão (DEC-049); etapa 07: homologação de acessibilidade, responsividade, regressões e compatibilidade.
 
 ### 5.1 Persistência local
 
@@ -749,3 +749,11 @@ Implementacao 05.08 verificada localmente em 22/11/2026: envelope cifrado autent
 **Interface e regressao:** a 05.09 refinou CSS do painel de configuracoes/backup, eliminou overflow horizontal diagnosticado no mobile, atualizou 3 baselines D5 de settings apos revisao; 18/18 D5 aprovados em Windows. CI seletiva GitHub Actions [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) no commit `2a811a7` `completed/success`.
 
 **Fronteira funcional:** IndexedDB guarda os dados locais mas nao garante que o shell React seja carregado sem rede. A etapa 06 avaliara opcionalmente PWA (manifest, instalabilidade, service worker e cache offline) e riscos de atualizacao/cache; nao alterar implementacao ou decisoes nesta 05.10. Cloudflare Pages e hospedagem pretendida, nao publicada. Nao ha backend ou sincronizacao automatica na primeira versao.
+
+## Etapa 06 — DEC-049: site convencional na primeira versão (22/11/2026)
+
+**Arquitetura definida para v1.24:** aplicação React/Vite/TypeScript estática, acessada pelo navegador, sem registro ou cache offline como requisito da primeira versão. Dados locais permanecem no IndexedDB v6; exportação/importação JSON e criptografada preservadas (schema 5 e envelope 1). A disponibilidade dos dados não garante que o frontend carregue sem conexão; reinstalação, limpeza de dados ou troca de navegador não geram sincronização automática.
+
+**Não alterar nesta etapa:** código de aplicação, dependências, service workers, manifest, armazenamento, criptografia, D5, hosting ou infraestrutura. A etapa 07 validará os fluxos já implementados e registrará riscos restantes; qualquer publicação exige autorização separada.
+
+**Gate visual final obrigatório:** após a avaliação técnica preliminar (07.06), reservar a 07.07 para refinamento estético com identidade própria e sem soluções visuais genéricas ou "AI slop"; na 07.08, revalidar responsividade, acessibilidade, regressões e referências visuais após mudanças autorizadas; na 07.09, exigir aceite visual e go/no-go final antes de solicitar autorização de deploy.

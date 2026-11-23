@@ -4,7 +4,7 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 
 ## Estado do projeto
 
-- **Especificação funcional:** versão 1.23.
+- **Especificação funcional:** versão 1.24 (DEC-049; v1.23 preservada no histórico).
 - **Repositório:** privado — `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Stack:** React, Vite e TypeScript.
@@ -12,7 +12,7 @@ Aplicação web para criar, editar, revisar e gerar cronogramas de sonoplastia e
 - **Persistência local:** IndexedDB v6 para cronogramas, versões, rascunhos, modelos e lixeira; schema de backup 5 com rascunhos, legados 1–4 aceitos no validador.
 - **Cobertura e testes (checkpoint 22/11/2026):** 258/258 testes Node na 05.08; build, Node, ESLint e E2E dirigida aprovados localmente na 05.09; 18/18 capturas D5 aprovadas no Windows apos rebaseline restrita a 3 imagens de settings. CI da 05.09 [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) aprovada: build, Node, ESLint e 9 E2E Chromium selecionados. A suite E2E integral apos os reparos e a seguranca em producao nao estao declaradas aprovadas; ver docs/TESTES.md.
 - **Teste manual recente:** MAN-21-A a I, nove cenários aprovados sem observações; etapa 04 com 39 cenários MAN-18 a MAN-21 aprovados; ver `docs/TESTES.md`.
-- **Etapas (22/11/2026):** 01-04 e 05.01-05.09 concluídas no escopo validado. 05.09 consolidada na feature pelo commit `2a811a7` e CI verde. 05.10 em consolidação documental local, sem commit/push nesta atividade. 06 PWA/offline mantida como opcional, com decisão pendente; 07 validação final pendente.
+- **Etapas (22/11/2026):** 01-05 concluídas no escopo verificado; 05.10 no commit `6905b28`, com CI #45096668083 aprovada. 06: opção A (site convencional, sem PWA/offline na primeira versão) aprovada, formalização documental local em curso. 07: planejamento de homologação preparado, execução e aprovação pendentes.
 - **Backup criptografado:** exportação e importação protegidas por senha integradas na 05.07/05.08; importação reutiliza análise de conflitos, confirmação independente e transação atômica. Testes dirigidos aprovados; não equivale a certificação independente de segurança ou autorização de produção.
 - **Hospedagem pretendida:** Cloudflare Pages, ainda sem integração ou publicação autorizada.
 
@@ -20,7 +20,7 @@ Build, lint e testes aprovados não significam que todas as funcionalidades da e
 
 ## Documentação
 
-- [Especificação funcional v1.23](docs/ESPECIFICACAO-FUNCIONAL.md)
+- [Especificação funcional v1.24](docs/ESPECIFICACAO-FUNCIONAL.md)
 - [Registro de decisões](docs/DECISOES.md)
 - [Arquitetura técnica](docs/ARQUITETURA-TECNICA.md)
 - [Plano e registro de testes](docs/TESTES.md)
@@ -499,3 +499,9 @@ Estado verificado em 22/11/2026: 05.08 implementada localmente, com build, 258/2
 **Evidência:** commit [2a811a7](https://github.com/pampadash/gerador-cronogramas-sonoplastia/commit/2a811a70699507683a04f76884a6c030fff1ebd0); GitHub Actions [#45093674143](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/45093674143) `completed/success`; D5 local 18/18 (relato PowerShell com auditoria de 3 telas settings). CI remota é seletiva, não cobre automaticamente toda a E2E.
 
 **Próxima decisão:** avaliar PWA e funcionamento offline na etapa 06, com recomendações técnicas e consentimento expresso antes de alterar DEC-001 ou a especificação funcional v1.23. Não há decisão de remover PWA nesta etapa.
+
+## Etapa 06 — DEC-049: site convencional na primeira versão (22/11/2026)
+
+**Opção A aprovada:** a primeira versão é um site convencional, acessível pelo navegador; sem instalação PWA ou disponibilidade offline garantida. Os cronogramas continuam armazenados localmente no IndexedDB e os backups continuam necessários. O site poderá exigir internet para abertura/recarga, mesmo com dados já armazenados no navegador. DEC-049 revisa o escopo da DEC-001 e fundamenta a v1.24.
+
+**Próximo gate:** etapa 07 (homologação) ainda não executada. Revalidar E2E integral após a 05.09, navegadores/dispositivos, acessibilidade, backups e riscos de segurança/desempenho. Antes de qualquer deploy, realizar refinamento estético final (07.07) para uma identidade visual própria, sem aparência genérica ou "AI slop"; revalidar as alterações (07.08), obter aceite visual e parecer go/no-go (07.09). Não publicar nem configurar Cloudflare Pages sem autorização específica.

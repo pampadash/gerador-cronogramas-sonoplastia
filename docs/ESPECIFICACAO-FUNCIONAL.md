@@ -1,15 +1,15 @@
 # Especificação Funcional — Gerador de Cronogramas para Sonoplastia
 
-- **Versão:** 1.23
+- **Versão:** 1.24 (DEC-049; v1.23 de 18/11/2026 preservada como marco histórico)
 - **Estado:** requisitos funcionais aprovados; implementação em andamento, com pendências de integração e validação registradas neste documento.
 - **Repositório:** `pampadash/gerador-cronogramas-sonoplastia`
-- **Última consolidação:** 2026-11-18 (solicitação 027-A)
+- **Última revisão de escopo:** 2026-11-22 (DEC-049, opção A; sem implementação de PWA/offline)
 - **Implementação:** parcial; verificar a seção de estado atual e as pendências antes de considerar o produto concluído.
-- **Testes:** 222 testes automatizados, build e lint aprovados em 2026-11-18 (026-B/rev2); 39 cenários MAN-18 a MAN-21 aprovados pelo usuário na etapa 04, encerrada na 025. Schema 5 validado no contrato; integração pendente; demais critérios em `docs/TESTES.md`.
+- **Validação:** etapa 05 concluída no escopo executado até o commit `6905b28`, CI #45096668083 aprovada; 258 Node, 18/18 D5 e E2E dirigidos previamente relatados. A homologação integral da etapa 07 permanece pendente; consultar `docs/TESTES.md`.
 
 ## 1. Objetivo
 
-Criar um site responsivo para montar, editar, organizar, salvar e gerar cronogramas de programação de sonoplastia em texto pronto para copiar e enviar pelo WhatsApp. O produto será um site, com possibilidade de instalação como PWA, e não um aplicativo Android nativo.
+Criar um site responsivo para montar, editar, organizar, salvar e gerar cronogramas de programação de sonoplastia em texto pronto para copiar e enviar pelo WhatsApp. O produto será um site convencional acessado pelo navegador, sem PWA instalável ou garantia de uso offline na primeira versão; não será aplicativo Android nativo (DEC-049).
 
 Princípios:
 - Simplicidade e interface clara.
@@ -30,7 +30,7 @@ Princípios:
 - Histórico, versões, duplicação e lixeira.
 - Exportação e importação JSON.
 - Backup opcional protegido por senha, condicionado à implementação e validação criptográfica adequadas.
-- PWA e modo offline, se tecnicamente viáveis e testados.
+- Acesso pelo navegador com disponibilidade de rede para abertura e recarga confiáveis; dados de trabalho persistem localmente no dispositivo.
 - Layout responsivo e acessibilidade básica.
 
 ### Fora do escopo inicial
@@ -39,6 +39,7 @@ Princípios:
 - Envio automático para WhatsApp.
 - Integração com Louvor JA.
 - Geração de conteúdo por IA.
+- PWA instalável e disponibilidade offline garantida na primeira versão (DEC-049; possibilidade futura mediante decisão e testes próprios).
 - Publicação ou hospedagem escolhida antes da comparação de opções e aprovação.
 
 ## 3. Interface proposta
@@ -274,23 +275,23 @@ Regras da lixeira:
 - A seleção manual começa vazia e é limpa após atualização da lixeira ou conclusão da operação. Exibir quantidades de cronogramas e versões sem duplicidade, aviso de irreversibilidade e cancelamento. Revalidar os alvos e conjuntos coletivos na mesma transação, bloquear alterações concorrentes e reverter integralmente em caso de falha. Preservar rascunhos editáveis; impedir novas gravações históricas derivadas de origens purgadas.
 - Restaurar cronograma recupera o registro e suas versões que não foram excluídas individualmente, preservando IDs; versões excluídas individualmente permanecem recuperáveis separadamente. Respeitar os limites de ativos.
 
-## 10. Armazenamento, privacidade e offline
+## 10. Armazenamento e privacidade
 
 Arquitetura proposta:
 - IndexedDB: cronogramas, versões, modelos e histórico.
 - localStorage: preferências pequenas.
 - JSON: exportação/importação.
-- Service worker/cache: recursos essenciais offline.
+- Service worker/cache offline: não exigidos nem planejados para a primeira versão (DEC-049).
 
 Sem login, sincronização automática ou envio remoto de cronogramas na primeira versão. Dados locais não são automaticamente criptografados. Limpar dados do navegador, perder o dispositivo ou falha de armazenamento pode causar perda; backups externos são importantes. Backup pode conter nomes, links e conteúdo dos cronogramas e deve ser armazenado com cuidado.
 
-Após primeira carga/preparação online, recursos essenciais deverão funcionar offline na medida permitida pelo navegador. Atualizações podem exigir internet. Recursos críticos não devem depender exclusivamente de CDNs externas.
+A primeira versão não garante que a aplicação abra ou recarregue sem internet. O IndexedDB conserva dados no navegador, mas não substitui arquivos necessários para iniciar a interface; backups externos permanecem essenciais.
 
 ## 11. Backup e restauração
 
-O backup completo inclui cronogramas (inclusive lixeira), versões históricas, modelos personalizados e rascunhos editáveis (DEC-048, schema 5). Preservar os dois modos, data, snapshots, omissões, fragmentos, conteúdo e metadados de identidade/revisão dos rascunhos, inclusive trabalhos incompletos; não exportar identidades temporárias de sessão. Aceitar schemas 1 a 4 e normalizá-los sem apagar rascunhos locais por ausência da coleção. Preservar referências legadas não resolvidas sem substituição silenciosa; modelos oficiais protegidos. O schema e validador 5 foram implementados e testados na 026-B/rev2; exportação e importação efetivas ainda pendentes. IndexedDB v6 e formatos de envelope/backup 1 mantidos.
+O backup completo inclui cronogramas (inclusive lixeira), versões históricas, modelos personalizados e rascunhos editáveis (DEC-048, schema 5). Preservar os dois modos, data, snapshots, omissões, fragmentos, conteúdo e metadados de identidade/revisão dos rascunhos, inclusive trabalhos incompletos; não exportar identidades temporárias de sessão. Aceitar schemas 1 a 4 e normalizá-los sem apagar rascunhos locais por ausência da coleção. Preservar referências legadas não resolvidas sem substituição silenciosa; modelos oficiais protegidos. O schema e validador 5 foram implementados e testados na 026-B/rev2; exportação e importação JSON e criptografada foram integradas nas etapas 05.03–05.08 e verificadas nos testes dirigidos registrados, sem homologação integral da etapa 07. IndexedDB v6 e formatos de envelope/backup 1 mantidos.
 
-Oferecer exportação JSON comum. A proposta técnica foi aprovada como base de planejamento (DEC-033), mas ainda depende de implementação e testes antes de disponibilizar o recurso. A opção criptografada usará Web Crypto API: AES-GCM-256 com IV aleatório de 96 bits e tag de 128 bits; chave derivada da senha por PBKDF2-HMAC-SHA-256, salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, a calibrar com benchmark nos navegadores suportados. O arquivo deve conter versão de formato/esquema e parâmetros necessários para recuperação, salt, IV e ciphertext; nunca senha nem chave derivada.
+Oferecer exportação JSON comum. A proposta técnica da DEC-033 embasou a integração das etapas 05.07–05.08; as evidências atuais não equivalem a auditoria independente de segurança nem a autorização de produção. A opção criptografada usará Web Crypto API: AES-GCM-256 com IV aleatório de 96 bits e tag de 128 bits; chave derivada da senha por PBKDF2-HMAC-SHA-256, salt aleatório de pelo menos 16 bytes e parâmetro inicial de 600.000 iterações, a calibrar com benchmark nos navegadores suportados. O arquivo deve conter versão de formato/esquema e parâmetros necessários para recuperação, salt, IV e ciphertext; nunca senha nem chave derivada.
 
 Importação:
 1. Selecionar arquivo.
@@ -300,13 +301,13 @@ Importação:
 5. Pedir confirmação explícita.
 6. Aplicar alterações apenas após confirmação.
 
-Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. O módulo criptográfico foi implementado isoladamente com testes unitários; não está integrado nem validado para uso em produção. Exigir teste de senha incorreta, arquivo adulterado, integridade, recuperação em outro navegador/dispositivo, incompatibilidade de formato e preservação dos dados locais quando a importação falhar. A senha esquecida não pode ser recuperada; informar isso claramente. Se não for possível validar, não disponibilizar o recurso.
+Não sobrescrever automaticamente. Arquivos inválidos/incompatíveis devem ser rejeitados sem alterar dados locais. Modelos oficiais protegidos não podem ser alterados pela importação. O módulo criptográfico está integrado aos fluxos de exportação/importação de backup, com testes unitários e E2E dirigidos; a segurança para produção e a compatibilidade ampla ainda exigem homologação específica. Exigir teste de senha incorreta, arquivo adulterado, integridade, recuperação em outro navegador/dispositivo, incompatibilidade de formato e preservação dos dados locais quando a importação falhar. A senha esquecida não pode ser recuperada; informar isso claramente. Se não for possível validar, não disponibilizar o recurso.
 
-## 12. PWA, navegadores e acessibilidade
+## 12. Navegadores e acessibilidade
 
 Priorizar versões estáveis atuais e versões anteriores recentes, quando viável, de Chrome, Edge, Samsung Internet, Firefox e Safari. Diferenças entre navegadores devem ser testadas, não presumidas como equivalentes.
 
-Testar funcionamento offline após preparação, inclusive desativando internet, fechando e reabrindo o navegador. Testar instalação PWA quando suportada.
+Nesta versão, testes de instalação PWA e de abertura offline não são critérios de aprovação; a etapa 07 validará os fluxos do site convencional em navegadores suportados (DEC-049).
 
 Acessibilidade: navegação por teclado, rótulos claros, suporte a leitores de tela, foco visível, contraste adequado, mensagens de erro claras, confirmações destrutivas, layout responsivo e alternativa manual de cópia.
 
@@ -326,10 +327,11 @@ Todos começam como **Não testado**; nenhum teste é considerado aprovado sem e
 | CA-08 | Versões anteriores preservadas. |
 | CA-09 | Exclusão, restauração e esvaziamento da lixeira corretos. |
 | CA-10 | Backup importado sem sobrescrita automática. |
-| CA-11 | Recursos essenciais funcionam offline após preparação. |
+| CA-11 | Critério histórico suspenso na v1.24: funcionamento offline após preparação não é exigido na primeira versão (DEC-049). |
 | CA-12 | Interface utilizável em celular, tablet e computador. |
 | CA-13 | Nenhum envio automático de dados a servidores. |
 | CA-14 | Exportação e recuperação consistentes. |
+| CA-15 | Antes do deploy, refinamento estético final com identidade visual própria e sem aparência genérica; após as mudanças, regressões, acessibilidade, responsividade e aprovação visual explícita. |
 
 ## 14. Etapas de desenvolvimento
 
@@ -338,8 +340,8 @@ Todos começam como **Não testado**; nenhum teste é considerado aprovado sem e
 3. Editores, modelos personalizados e conversão revisável.
 4. Armazenamento, histórico, versões e lixeira.
 5. Backup, importação e criptografia.
-6. PWA e funcionamento offline.
-7. Regressão, acessibilidade, responsividade e compatibilidade.
+6. Decisão de escopo sobre PWA/offline: opção A aprovada, sem implementação na primeira versão (DEC-049).
+7. Homologação funcional e técnica, refinamento estético final (07.07), revalidação pós-mudanças (07.08) e aceite final visual/técnico (07.09), antes de qualquer decisão de deploy.
 
 Registrar mudanças, evidências e pendências por etapa. Classificar testes como Aprovado, Reprovado ou Não testado. Usar dados de teste em operações destrutivas. Não alegar testes sem executá-los.
 
@@ -361,6 +363,7 @@ Cloudflare Pages foi aprovado como hospedagem pretendida (DEC-031), após compar
 - **DEC-046:** revisão da DEC-016; exclusão definitiva individual e quatro modalidades de esvaziamento, confirmadas, atômicas e sem exclusão automática. Consolidação na v1.22.
 - **DEC-047:** recuperação independente de rascunhos persistidos de sessões anteriores (opção A); implementação validada na 024-B, v1.22 mantida.
 - **DEC-048:** backup completo com rascunhos editáveis (opção B), schema 5 compatível com 1–4, v1.23 na 027-A.
+- **DEC-049:** revisão da DEC-001 para o lançamento inicial: site convencional, sem PWA instalável e sem garantia de abertura offline; v1.24. IndexedDB e backups preservados.
 
 ## 17. Pendências de implementação e validação
 
@@ -426,3 +429,9 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 - Testes manuais aprovados: sábado e domingo na mesma data permanecem separados; mudança de data gera cronograma independente; iniciar nova criação com mesmo modelo/data gera outro cronograma; autosave não cria versão histórica.
 - Home foi testada, mas os limites e fluxos restantes continuam sem validação.
 - Esses resultados não comprovam os limites, a edição de versões específicas, os fluxos completos da lixeira, os pop-ups personalizados, a Home ou a correção da codificação.
+
+## Etapa 06 — DEC-049: site convencional na primeira versão (22/11/2026)
+
+**Revisão normativa:** a v1.23 permanece documentada na revisão anterior do Git. A v1.24 registra a escolha expressa do usuário pela opção A: site convencional, sem PWA e sem funcionamento offline garantido no lançamento inicial. DEC-001 permanece como decisão histórica, revisada quanto ao escopo de entrega pela DEC-049. Não remover IndexedDB, backup externo ou suporte responsivo.
+
+**CA-11:** mantido como identificador histórico, mas suspenso para o aceite da primeira versão. A retirada não elimina CA-01 a CA-10 ou CA-12 a CA-14. Nenhum teste offline é considerado aprovado. Etapa 07 requer homologação documentada antes de qualquer decisão de produção/deploy.

@@ -4,7 +4,7 @@ Este documento registra decisões de produto e implementação. Uma decisão só
 
 ## Estado do projeto
 
-- **Especificação funcional base (checkpoint 22/11/2026):** v1.23 / DEC-048 preservadas; 03/04 e 05.01-05.09 concluidas no escopo validado; 05.09 no commit `2a811a7`, CI #45093674143 verde. 05.10 apenas reconciliação documental; nao cria ou revisa nenhuma DEC vigente.
+- **Especificação funcional vigente (DEC-049, 22/11/2026):** v1.24, revisão de escopo da v1.23; DEC-001 preservada como registro original, PWA/offline fora da primeira versão. 05.10 concluída no commit `6905b28`, CI #45096668083 aprovada; etapa 07 ainda pendente.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.
 - **Branch de trabalho:** `feature/backup-criptografado`.
 - **Implementado e coberto por testes:** modelos oficiais, formatador WhatsApp, validação de links, camada local de persistência, rascunhos editáveis, versões e validador de backups.
@@ -646,3 +646,16 @@ Registro de implementacao, sem nova decisao funcional (22/11/2026): 05.08 valida
 **DEC-001 e etapa 06 permanecem inalteradas:** o usuario mencionou em 22/11/2026 que podera retirar PWA e funcionamento offline, mas pediu para analisar opcoes e recomendacoes depois. Portanto, sem decisao final, sem revogacao de DEC-001 e sem mudanca na especificacao funcional v1.23. Eventual mudanca requer revisao deliberada e explicacao do impacto em instalacao, armazenamento e acesso offline.
 
 **Regra Git da continuidade:** novos commits, quando expressamente autorizados, terao assunto e corpo descritivos e conteudo limitado aos arquivos auditados; nenhuma autorizacao implicita para merge/deploy/alteracao de main.
+
+## Etapa 06 — DEC-049: site convencional na primeira versão (22/11/2026)
+
+### DEC-049 — Revisão do escopo inicial de PWA/offline
+
+- **Data e fonte:** 22/11/2026, escolha explícita do usuário pela alternativa A (site convencional), seguida de autorização explícita para a atualização documental e preparação da etapa 07.
+- **Decisão:** lançar inicialmente o CRONOSSOM como site responsivo convencional, sem instalação como PWA e sem prometer que abra ou recarregue sem internet. PWA/offline poderão ser reconsiderados em versão posterior mediante decisão e validação específicas.
+- **Revisão e histórico:** DEC-001 permanece registrada como decisão original (PWA opcional), mas a DEC-049 define o escopo de entrega da primeira versão. Especificação v1.23 é referência histórica; revisão normativa v1.24. CA-11 e T-15 permanecem identificáveis, porém fora dos critérios obrigatórios do lançamento.
+- **Justificativa:** simplificar a implementação, os testes, a atualização de recursos e a manutenção, priorizando a estabilidade do site e a homologação dos fluxos principais.
+- **Impacto técnico:** IndexedDB v6, schema de backup 5, importação/exportação JSON e criptografada, privacidade local, responsividade e ausência de contas/backend são preservados. Dados locais não garantem abertura offline, persistência permanente ou sincronização entre dispositivos. Manter a recomendação de backups externos.
+- **Limites:** esta decisão não autoriza alteração de código, remoção de dados, merge, deploy, abertura do repositório ou Git add/commit/push; essas ações exigem autorização específica.
+
+**Diretriz visual adicional do usuário (23/11/2026; sem nova DEC):** antes do deploy, após os gates funcionais/técnicos, realizar a última rodada planejada de refinamento estético do CRONOSSOM, buscando identidade própria e evitando visual genérico ou "AI slop". Prever 07.07 (refinamento), 07.08 (revalidação pós-alterações) e 07.09 (aceite visual e go/no-go final). Não há autorização antecipada para redesenho de código, rebaseline, commit, deploy ou escolha de estética específica.
