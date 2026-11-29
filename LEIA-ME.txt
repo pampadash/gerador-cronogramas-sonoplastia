@@ -1,0 +1,20 @@
+Arquivos para o módulo de formatação WhatsApp
+
+Conteúdo:
+- src/formatter/whatsappFormatter.ts
+- tests/formatter/whatsappFormatter.test.ts
+
+Instalação:
+1. Extraia o ZIP na raiz do projeto C:\Projetos\gerador-cronogramas-sonoplastia, mantendo a estrutura de pastas.
+2. Revise os arquivos antes de substituir qualquer arquivo existente. Os dois caminhos acima são novos na versão proposta.
+3. Inclua o novo teste no script `test` do package.json, executando na raiz do projeto:
+   npm pkg set 'scripts.test=node --test ./tests/backup/crypto.test.ts ./tests/templates/officialTemplates.test.ts ./tests/formatter/whatsappFormatter.test.ts'
+4. Execute:
+   npm test
+   npm run build
+   npm run lint
+
+Importante:
+- Esta entrega não foi executada contra seu repositório local; os resultados dos testes ainda precisam ser verificados no seu computador.
+- O módulo usa a definição existente em src/templates/officialTemplates.ts.
+- O comportamento de ocultar Momentos Prévios quando o grupo de hinos associado estiver vazio segue a regra fornecida no exemplo.

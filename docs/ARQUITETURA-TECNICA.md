@@ -757,3 +757,8 @@ Implementacao 05.08 verificada localmente em 22/11/2026: envelope cifrado autent
 **Não alterar nesta etapa:** código de aplicação, dependências, service workers, manifest, armazenamento, criptografia, D5, hosting ou infraestrutura. A etapa 07 validará os fluxos já implementados e registrará riscos restantes; qualquer publicação exige autorização separada.
 
 **Gate visual final obrigatório:** após a avaliação técnica preliminar (07.06), reservar a 07.07 para refinamento estético com identidade própria e sem soluções visuais genéricas ou "AI slop"; na 07.08, revalidar responsividade, acessibilidade, regressões e referências visuais após mudanças autorizadas; na 07.09, exigir aceite visual e go/no-go final antes de solicitar autorização de deploy.
+
+
+## Atualização de homologação — 29/11/2026 (PRE-01 a PRE-04)
+
+A entrega continua sendo site estático React/Vite, local-first, sem backend/login/PWA obrigatório. PRE-02/03 acrescentaram arquivos públicos e páginas HTML independentes em /termos/, /privacidade/ e /cookies/, rodapé com links em nova aba para preservar a sessão e 404 estática. Cloudflare Pages é a hospedagem prevista, ainda não validada; o 404 na raiz altera o fallback de SPA, adequado à navegação atual por estado. IndexedDB não é criptografado pelo backup protegido. Cookies e telemetria de hospedagem dependem da configuração efetiva; não foi introduzido rastreamento nem banner artificial nas intervenções. A versão do build, URLs absolutas e CSP final permanecem pendentes.

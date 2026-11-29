@@ -659,3 +659,8 @@ Registro de implementacao, sem nova decisao funcional (22/11/2026): 05.08 valida
 - **Limites:** esta decisão não autoriza alteração de código, remoção de dados, merge, deploy, abertura do repositório ou Git add/commit/push; essas ações exigem autorização específica.
 
 **Diretriz visual adicional do usuário (23/11/2026; sem nova DEC):** antes do deploy, após os gates funcionais/técnicos, realizar a última rodada planejada de refinamento estético do CRONOSSOM, buscando identidade própria e evitando visual genérico ou "AI slop". Prever 07.07 (refinamento), 07.08 (revalidação pós-alterações) e 07.09 (aceite visual e go/no-go final). Não há autorização antecipada para redesenho de código, rebaseline, commit, deploy ou escolha de estética específica.
+
+
+## Atualização de homologação — 29/11/2026 (PRE-01 a PRE-04)
+
+Registro operacional complementar, sem novo identificador DEC: preservar V11 e DEC-049; não definir domínio fictício nem inserir noindex/nofollow em páginas públicas. Usar páginas legais estáticas independentes, links em nova aba, não criar consentimento artificial. A identificação e contato públicos foram autorizados exclusivamente para o CRONOSSOM e constam dos próprios documentos. Imagem OG candidata baseada no SVG oficial, sujeita a aceite visual; metadados de imagem absolutos somente após URL real. Corrigir transparência temporária dos textos sem retirar movimento normal; nenhum rebaseline automático. Não há autorização para release, versão semântica, commit, push, CI final ou deploy.

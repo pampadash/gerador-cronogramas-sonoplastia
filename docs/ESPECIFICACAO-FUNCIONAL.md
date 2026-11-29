@@ -435,3 +435,8 @@ Esta especificação foi aprovada como base funcional em 2026-10-19; as classifi
 **Revisão normativa:** a v1.23 permanece documentada na revisão anterior do Git. A v1.24 registra a escolha expressa do usuário pela opção A: site convencional, sem PWA e sem funcionamento offline garantido no lançamento inicial. DEC-001 permanece como decisão histórica, revisada quanto ao escopo de entrega pela DEC-049. Não remover IndexedDB, backup externo ou suporte responsivo.
 
 **CA-11:** mantido como identificador histórico, mas suspenso para o aceite da primeira versão. A retirada não elimina CA-01 a CA-10 ou CA-12 a CA-14. Nenhum teste offline é considerado aprovado. Etapa 07 requer homologação documentada antes de qualquer decisão de produção/deploy.
+
+
+## Atualização de homologação — 29/11/2026 (PRE-01 a PRE-04)
+
+Complemento de homologação à especificação vigente, sem renumerar critérios nem declarar nova versão: barras de rolagem invisíveis sem desabilitar rolagem, preservando modo forced-colors; páginas legais públicas e rodapé com links reais; pop-up de cookies somente quando necessário; metadados e rastreamento público permissivo; aceite visual simplificado antes de pré-deploy. Os documentos legais locais são candidatos sujeitos à confirmação da hospedagem e vigência. A correção de opacidade de entrada PRE-04 preserva o deslocamento normal e respeita a preferência por movimento reduzido.

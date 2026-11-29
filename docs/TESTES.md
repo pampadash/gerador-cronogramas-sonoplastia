@@ -1117,3 +1117,8 @@ EVIDENCIA 05.08, 22/11/2026, ambiente Windows local: npm run build APROVADO (46 
 - **07.09 — Aprovação final e parecer go/no-go:** obter aceite visual explícito do usuário, consolidar a matriz funcional/técnica atualizada, riscos e exceções aceitas; somente depois avaliar autorização separada para Cloudflare Pages, deploy ou publicação.
 
 **Gate:** etapa 07 só poderá ser declarada concluída após evidências de 07.01–07.09, aprovação explícita do refinamento estético e revalidação pós-mudanças, com riscos resolvidos ou exceções aceitas. Esta atualização é somente documental; nenhuma bateria, rebaseline, alteração de código ou publicação foi executada.
+
+
+## Atualização de homologação — 29/11/2026 (PRE-01 a PRE-04)
+
+Evidências locais posteriores à QA-G.07 (482/482 histórica, D5 18/18; não se trata de regressão do candidato atual): cold produção local 2/2, DEV FAIL com causa raiz não comprovada. PRE-01D: 258/258 unitários, build/lint PASS, duas auditorias npm zeradas. PRE-03A: 258/258, build/lint, dist e 159 hashes PASS. PRE-03B: 67/67 sondagens, 36 auditorias axe com 16 violações/570 inconclusivos. PRE-03C: 16/16 retestes sem violações; 92 inconclusivos nos cenários retestados, matriz mista 570 em 108 grupos. PRE-03D: 24/24 capturas, 4/4 foco nativo, 560/570 alvos localizados e 10 ausentes na Lixeira clara desktop; dist e inventário preservados. Triagem estimativa a partir de capturas e estilos mostrou opacidade temporária de painéis/status, inclusive reduced-motion, sem certificação WCAG. PRE-04 proposta corrige keyframes e seletores de redução, adiciona imagem OG e documentação; ainda requer build/lint, testes e regressão global após alterações finais, sem rebaseline.

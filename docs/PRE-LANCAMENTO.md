@@ -1,0 +1,68 @@
+# CRONOSSOM — Registro de pré-lançamento
+
+**Checkpoint de 28/11/2026.** Este documento complementa os registros históricos existentes. Não substitui a especificação funcional v1.24, DEC-049, arquitetura, decisões nem o plano de testes. O README histórico foi preservado integralmente em [historico/README-ATE-2026-11-28.md](historico/README-ATE-2026-11-28.md).
+
+## Escopo e decisões
+
+- Site convencional, sem promessa de instalação PWA ou operação offline; IndexedDB v6, schema de backup 5.
+- Direção artística V11 e homologação visual complementar aceitas pelo responsável. Experiências anteriores preservadas enquanto referenciadas pela aplicação ou por testes.
+- Aprovação explícita de 18 referências D5 (Chromium Windows, tema claro, movimento reduzido), remoção dos 420 caminhos inventariados após backup externo verificado, favicon SVG oficial transparente, README e melhorias de organização/CI. A comparação D5 efetiva permanece pendente até a execução no candidato final.
+- SemVer e tags anotadas `vMAJOR.MINOR.PATCH` no commit oficial da `main`; proposta `v1.0.0` depende do histórico remoto. GitHub Release e deploy somente após homologação. Cloudflare Pages é a hospedagem pretendida conforme documentação anterior; configuração/publicação ainda não efetuadas.
+
+## Evidências acumuladas (não equivalem a regressão global)
+
+| Frente | Última evidência disponível |
+| --- | --- |
+| Node | 258/258 em rodada anterior |
+| Persistência | 39 casos com evidências acumuladas; E2E-034/036 intermitência não reproduzida na revalidação |
+| Backup | 12/12 em rodada anterior |
+| V11 | 35/35 após correção do foco dos cartões, antes da última intervenção semântica |
+| D3A | 27/27, 12 contrastes de cartões resolvidos por reteste após revelação; 455 ocorrências inconclusivas |
+| D4 | 8/8 em rodada anterior |
+| D1 | 18/18 |
+| D2 | 36 casos aprovados em execuções acumuladas |
+| D5 fontes/scroll | 12/12 |
+| D5 snapshots | 18 candidatas estáveis, aprovadas pelo responsável; comparação final pendente |
+
+Os testes de movimento completo continuam independentes das referências estáticas de movimento reduzido. Nenhum snapshot deve ser atualizado automaticamente na regressão final.
+
+## Acessibilidade: revisão humana pendente
+
+A auditoria automatizada não certifica conformidade WCAG. As 455 ocorrências inconclusivas (449 contraste, 6 nome acessível) foram agrupadas por seletor e regra em `ACESSIBILIDADE-REVISAO.csv`, sem as classificar como aprovadas. Verificar texto, botões, status e diálogos sobre superfícies translúcidas nos temas claro/escuro, durante interação normal e foco de teclado; conferir nome e estado do toggle Rolagem suave no leitor de tela. Registrar contraste medido, contexto e decisão quando houver evidência. Revisão geral visual anterior não substitui medição. Violações reais bloqueiam o lançamento; inconclusivos exigem decisão explícita sobre risco residual.
+
+## Gates de publicação
+
+1. Aplicação protegida, backup externo íntegro, verificação de hashes e referências aprovadas.
+2. Build, ESLint, Node, auditoria de dependências (sem `audit fix` automático), revisão de arquivos e segredos, E2E integral sem retries e sem atualização de snapshots. Comparação D5 no ambiente Windows correspondente.
+3. Inicialização a frio com configuração original, revisão humana de acessibilidade, aceite 07.09 e consolidação dos quatro documentos técnicos e CONTEXTO-IA com resultados reais.
+4. Conferir refs/tags remotas, revisar diff, versão e lockfile, staging explícito, commit/push/CI, merge sem conflitos ou resolução revisada; validar main antes da tag anotada e GitHub Release.
+5. Deploy do commit oficial, smoke com dados fictícios, HTTPS e validação de favicon, responsividade, armazenamento e backup; registrar URL/tag/commit/CI e rollback. Encerrar somente após aceite de produção.
+
+**Estado:** candidato em homologação; não declarar lançamento ou CI global aprovados. A CI Linux executa os casos Chromium selecionados de fontes/scroll, não os snapshots Windows.
+
+
+## Atualização de homologação — 29/11/2026 (PRE-01 a PRE-04)
+
+A situação descrita nesta seção é posterior às pendências históricas acima. PRE-01D: lockfile atualizado e aplicado, 258/258 unitários, build e lint aprovados, auditorias npm completa e produção sem vulnerabilidades reportadas; seis sondagens de rolagem Chromium/Firefox/WebKit aprovadas em candidato isolado. PRE-02A: robots permissivo, llms.txt, metadados textuais, JSON-LD, 404 e cabeçalhos iniciais aplicados. PRE-03: documentos legais e rodapé integrados, 67/67 sondagens funcionais; 16 ocorrências axe corrigidas e retestadas sem violações nos 16 cenários. PRE-03D: 24 capturas, quatro sondagens nativas de teclado aprovadas, 560/570 alvos localizados, dez não localizados na Lixeira clara desktop. Os 570 inconclusivos históricos da matriz mista não equivalem a aprovação. A entrada de painéis/mensagens sem redução de opacidade e a cobertura de movimento reduzido são a correção candidata PRE-04; imagem OG local candidata de 1200 × 630, não publicada.
+
+Ainda pendentes: confirmar domínio, canonical, sitemap, URLs OG/X absolutas, vigência e condições reais de privacidade/hospedagem, necessidade de consentimento e cabeçalhos efetivos (CSP em particular); revisar o risco residual de contraste em fundos complexos, modais, foco e estados não coletados; executar regressão global sem atualizar snapshots e obter aceite visual simplificado. Nenhum dado real nos testes. Nenhuma versão, commit, push, tag, CI remota ou deploy autorizados por este registro.
+
+
+## Configuração candidata de lançamento — 29/11/2026
+
+O responsável aprovou versão 1.0.0, tag prevista v1.0.0 e Cloudflare Pages Free, com endereço pretendido https://cronossom.pages.dev. O endereço ainda não foi confirmado/reservado pelo provedor: as URLs de SEO desta configuração são candidatas e só podem ser publicadas após confirmação do hostname real. Build: Node 24, npm run build, diretório dist; branch de produção main. Não iniciar deploy automático antes da autorização. Sem Analytics/Zaraz, Pages Functions ou recursos pagos na configuração proposta.
+
+Aceite visual integral PRE-05D: 24/24 sondagens de rodapé, 24 auditorias axe restritas sem ocorrências. PRE-05E: 18/18 referências geradas e 18/18 comparadas com updateSnapshots none. Preservados OG, favicon, UI e referências aprovadas. PRE-05B e C são retestes dirigidos, não substituem regressão global no candidato final. A auditoria npm anterior zerada, a inicialização DEV a frio e os inconclusivos axe permanecem com escopos e ressalvas registrados.
+
+CSP candidata em _headers: scripts, conexões e fontes locais; estilos inline necessários para animações; sem unsafe-eval, bloqueio de objetos e frames. Verificação local com cabeçalhos aplicados pelo servidor de teste não comprova cabeçalhos Cloudflare reais. Após configuração efetiva da hospedagem, confirmar HTTPS, URL, respostas 200/404, canonical/sitemap/OG, X-Robots-Tag nas páginas públicas, cookies/requisições, segurança HTTP e CSP. Fechar vigência e condições reais dos documentos legais (inclusive metadados, retenção e transferências internacionais) antes da publicação. Não há autorização de commit, push, merge, tag, release ou deploy neste registro.
+
+
+## PRE-07A — fechamento candidato dos documentos e gate de lançamento (29/11/2026)
+
+O responsável confirmou o formulário Pages com cronossom.pages.dev. Nome indicado, não reserva nem deploy. A versão 1.0.0 e os endereços de SEO permanecem. PRE-06D/E: mitigação WebKit e 404 aprovadas nos respectivos escopos, aceite visual integral; zero violações nas quatro auditorias finais 404, 12 inconclusivos de contraste decorativo.
+
+Textos candidatos: vigência a partir da primeira disponibilização pública da versão, hospedagem escolhida Cloudflare Pages, distinção entre dados locais, metadados de acesso e contato; finalidades e fundamentos condicionados ao tratamento concreto, direitos dos titulares, conservação por necessidade e obrigações legais, cookies técnicos condicionais. Sem banner artificial. Nenhuma alteração estética, de código de aplicação, dependências ou snapshots.
+
+Antes de publicar: responsável deve confirmar práticas de suporte e conservação descritas, verificar condições efetivas da conta e a base aplicável às transferências internacionais (LGPD art. 33, Resolução CD/ANPD 19/2024). A FAQ LGPD da Cloudflare descreve tratamento de metadados nos EUA/Europa por período limitado; DPA geral não comprova, por si só, adoção de mecanismo brasileiro aplicável à conta Free. Não há prazo exato de retenção Pages Free verificado. Referências consultadas 29/11/2026: https://www.cloudflare.com/trust-hub/brazil-lgpd/ ; https://www.cloudflare.com/cloudflare-customer-dpa/ ; https://www.cloudflare.com/privacypolicy/ ; https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/ ; https://www.gov.br/anpd/pt-br/assuntos/assuntos-internacionais/transferencia-internacional-de-dados ; https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm . Não equivale a parecer jurídico nem certificação LGPD. Verificar no deploy autorizado HTTPS, hostname, cabeçalhos, status HTTP, recursos e cookies efetivos, sem habilitar Analytics/Zaraz/recursos pagos. Se dados, finalidades ou tecnologias divergirem, ajustar antes de disponibilização pública.
+
+Validação final proposta: build, lint, 258 unitários, auditoria npm completa/produção, 224 E2E Chromium em preview de produção, sem atualizar referências, workers=1/retries=0; sondagem legal dirigida com CSP local. Riscos residuais axe e cold DEV permanecem; resultados antigos não somados como uma única regressão. Nenhuma autorização de commit, push, merge, tag, release ou deploy neste registro.
