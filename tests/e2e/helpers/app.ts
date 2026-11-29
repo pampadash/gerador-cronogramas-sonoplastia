@@ -8,17 +8,51 @@ export const dateB = '2026-11-28'
 export const savedMessage = 'Rascunho salvo neste dispositivo.'
 export const failedMessage = 'Não foi possível salvar. Suas alterações podem não estar persistidas; exporte o conteúdo em memória antes de recarregar ou sair.'
 
+// A V11 é o produto padrão. Não usar preview/legacy para testes funcionais.
+const destinations: Record<string, { id: string; button: string; title: string }> = {
+  'Início': { id: 'home', button: 'Início', title: 'O tempo encontra o som.' },
+  'Criar cronograma': { id: 'create', button: 'Criar cronograma', title: 'Criar cronograma' },
+  'Meus modelos': { id: 'templates', button: 'Modelos', title: 'Meus modelos' },
+  'Meus cronogramas': { id: 'schedules', button: 'Meus cronogramas', title: 'Meus cronogramas' },
+  'Lixeira': { id: 'trash', button: 'Lixeira', title: 'Lixeira' },
+  'Configurações e backup': { id: 'settings', button: 'Configurações e backup', title: 'Configurações e backup' },
+}
+function destination(label: string) {
+  const target = destinations[label]
+  if (!target) throw new Error(`Destino E2E desconhecido: ${label}`)
+  return target
+}
+export const primaryNavigation = (page: Page) => page.getByRole('navigation', { name: 'Navegação principal CRONOSSOM', exact: true })
+export function destinationButton(page: Page, label: string) {
+  return primaryNavigation(page).getByRole('button', { name: destination(label).button, exact: true })
+}
+export async function expectDestination(page: Page, label: string) {
+  const target = destination(label)
+  await expect(page.locator(`.cr11-layout.cr9-page-${target.id}`)).toBeVisible()
+  const heading = page.getByRole('main').getByRole('heading', { level: 1, name: target.title, exact: true })
+  await expect(heading).toBeVisible()
+  await expect(destinationButton(page, label)).toHaveAttribute('aria-current', 'page')
+  return heading
+}
 export async function home(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Visão geral', exact: true })).toBeVisible()
+  await expectDestination(page, 'Início')
+  await expect(page.locator('.cr11-story')).toHaveAttribute('data-ready', 'true')
   // Wait for the initial DB read, not just the React heading.
-  await expect(page.getByText('Carregando cronogramas…', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('main').getByText('Carregando cronogramas…', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.stats-grid .stat-value').first()).toHaveText(/^\d+$/)
   await expect.poll(async () => (await readDatabase(page)).schedules.length).toBeGreaterThanOrEqual(0)
 }
 export async function navigate(page: Page, label: string) {
-  const nav = page.getByRole('navigation', { name: 'Navegação principal', exact: true })
-  await nav.getByRole('button', { name: label, exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: label === 'Início' ? 'Visão geral' : label, exact: true })).toBeVisible()
+  await expect(primaryNavigation(page)).toBeVisible()
+  await expect(page.locator('.cr11-nav')).not.toHaveClass(/cr18-nav-arrival/)
+  const button = destinationButton(page, label)
+  const alreadyActive = (await button.getAttribute('aria-current')) === 'page'
+  await button.click()
+  const heading = await expectDestination(page, label)
+  // Não confundir DOM novo com a conclusão da transição nativa/WAAPI.
+  await expect(page.locator('html')).not.toHaveAttribute('data-cr11-route-motion', /native/)
+  if (!alreadyActive) await expect(heading).toBeFocused()
 }
 export const textField = (page: Page) => page.getByPlaceholder('Digite ou cole aqui o cronograma...', { exact: true })
 export const dateField = (page: Page) => page.getByLabel('Data da programação', { exact: true })

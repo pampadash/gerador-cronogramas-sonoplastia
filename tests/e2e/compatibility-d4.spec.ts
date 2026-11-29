@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { expect, test } from './fixtures.ts'
 import { visualPages, openVisualPage } from './helpers/visual.ts'
-import { dateA, dateField, textField, waitText } from './helpers/app.ts'
+import { dateA, dateField, textField, waitText, home } from './helpers/app.ts'
 
 // 027-D4A: contexto isolado e rede limitada ao localhost pelo fixture.
 // browserName deve ser definido no nivel superior do arquivo de testes.
@@ -16,8 +16,7 @@ test.use({ browserName, locale: 'pt-BR', timezoneId: 'America/Belem' })
 for (const size of viewports) {
   test(`D4 locale ${browserName} ${size.width}x${size.height}`, async ({ page }, info) => {
     await page.setViewportSize(size)
-    await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'Visão geral', exact: true })).toBeVisible()
+    await home(page)
     const observed = await page.evaluate(() => {
       const instant = new Date('2026-11-21T03:00:00.000Z')
       return {

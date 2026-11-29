@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/backup-criptografado
+      - main
   pull_request:
     branches:
       - feature/backup-criptografado

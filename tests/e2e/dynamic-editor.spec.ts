@@ -25,7 +25,7 @@ async function homeScenario(page:Page,info:TestInfo,id:string,size:DynamicViewpo
   const before=await readDatabase(page),a=before.schedules.find(s=>s.name===scheduleName(dateA))!
   expect(before.schedules).toHaveLength(4);expect(before.versions).toHaveLength(5);expect(activeVersions(before,a.id)).toHaveLength(2)
   await targetPage(page,size,'Início');await expectHomeActivity(page,before)
-  const homeControls=()=>[control('novo',button(page,'Novo cronograma')),control('começar',button(page,'Começar cronograma')),control('histórico',button(page,'Abrir histórico')),...[0,1,2].map(i=>control(`atividade ${i+1}`,main(page).locator('.recent-section .action-grid .action-card').nth(i)))]
+  const homeControls=()=>[control('criar na hero',main(page).locator('.cr10-chapter--one').getByRole('button',{name:'Criar cronograma',exact:true})),control('histórico na hero',main(page).locator('.cr10-chapter--one').getByRole('button',{name:'Meus cronogramas',exact:true})),control('histórico',button(page,'Abrir histórico')),...[0,1,2].map(i=>control(`atividade ${i+1}`,main(page).locator('.recent-section .action-grid .action-card').nth(i)))]
   await e.capture('home-populated',homeControls())
   await navigateResponsive(page,'Meus cronogramas')
   const trigger=scheduleCard(page,a.name).getByRole('button',{name:'Excluir cronograma e versões',exact:true})

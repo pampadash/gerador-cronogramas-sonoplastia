@@ -174,10 +174,10 @@ export function BackupAnalysisPanel() {
   }
 
   return (
-    <div className="backup-analysis-panel">
+    <div className="backup-analysis-panel cr16-import-workspace">
       <h3>Analisar e importar backups</h3>
-      <p>Selecione um backup JSON para conferir itens novos, idênticos e conflitantes. A análise é local; a importação só acontece depois de revisar escolhas e confirmar explicitamente.</p>
-      <label className="backup-file-picker">
+      <p className="cr16-import-intro">Selecione um backup JSON para conferir itens novos, idênticos e conflitantes. A análise é local; a importação só acontece depois de revisar escolhas e confirmar explicitamente.</p>
+      <label className="backup-file-picker cr16-import-file-json">
         <span className="backup-file-picker-label">Arquivo de backup JSON</span>
         <span className="backup-file-picker-row">
           <span className="backup-file-picker-button" aria-hidden="true">Selecionar arquivo JSON</span>
@@ -198,11 +198,11 @@ export function BackupAnalysisPanel() {
           }}
         />
       </label>
-      <p>Limite de backup JSON comum: 16 MiB. A análise não grava registros.</p>
-      <fieldset className="backup-conflict-review">
+      <p className="cr16-import-footnote">Limite de backup JSON comum: 16 MiB. A análise não grava registros.</p>
+      <fieldset className="backup-conflict-review cr16-import-protected">
         <legend>Importação de backup criptografado (05.08)</legend>
-        <p>Selecione o arquivo protegido exportado pelo CRONOSSOM e informe a senha. A descriptografia ocorre apenas neste dispositivo. Sem a senha original, o conteúdo não pode ser recuperado.</p>
-        <label className="backup-file-picker">
+        <p className="cr16-import-intro">Selecione o arquivo protegido exportado pelo CRONOSSOM e informe a senha. A descriptografia ocorre apenas neste dispositivo. Sem a senha original, o conteúdo não pode ser recuperado.</p>
+        <label className="backup-file-picker cr16-import-file-protected">
           <span className="backup-file-picker-label">Arquivo de backup criptografado</span>
           <span className="backup-file-picker-row">
             <span className="backup-file-picker-button" aria-hidden="true">Selecionar arquivo protegido</span>
@@ -235,13 +235,13 @@ export function BackupAnalysisPanel() {
         />
         <button
           type="button"
-          className="button button-primary"
+          className="button button-primary cr16-import-action"
           disabled={!encryptedFile || analyzing || importing || importPassword.length < 12 || importPassword.length > 1024}
           onClick={() => void handleAnalyzeEncrypted()}
         >
           {analyzing ? 'Analisando…' : 'Descriptografar e analisar backup'}
         </button>
-        <p>Envelope protegido: até 24 MiB; conteúdo JSON recuperado: até 16 MiB. Senha apagada do campo após cada tentativa. O conteúdo descriptografado permanece apenas na memória enquanto a prévia estiver aberta; recarregar a página descarta a prévia.</p>
+        <p className="cr16-import-footnote">Envelope protegido: até 24 MiB; conteúdo JSON recuperado: até 16 MiB. Senha apagada do campo após cada tentativa. O conteúdo descriptografado permanece apenas na memória enquanto a prévia estiver aberta; recarregar a página descarta a prévia.</p>
       </fieldset>
       {analyzing && <p role="status">Analisando arquivo e dados locais…</p>}
       {importing && <p role="status">Validando novamente e aplicando a transação atômica…</p>}

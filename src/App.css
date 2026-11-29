@@ -2532,7 +2532,7 @@
 .backup-file-picker-name {
   flex: 1 1 160px;
   min-width: 0;
-  color: #667993;
+  color: #586e86;
   font-size: 11px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -2665,4 +2665,40 @@
     width: 100%;
     font-size: 16px;
   }
+}
+
+
+/* Rodapé público usa a mesma superfície, tipografia e contornos da navegação V11. */
+.legal-footer { padding: 14px clamp(16px, 4vw, 48px) clamp(20px, 3vw, 40px); color: var(--cr9-ink, var(--cr-text, #232326)); }
+.legal-footer-inner {
+  width: min(1080px, 100%); margin-inline: auto; padding: 17px 20px 13px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px 24px;
+  background: var(--cr9-surface, var(--cr-panel, #fff)); border: 1px solid var(--cr9-stroke, var(--cr-stroke, #d2d2d0));
+  border-radius: 16px; box-shadow: 0 8px 24px #00000010;
+}
+.legal-footer-brand { display: flex; align-items: center; gap: 10px; }
+.legal-footer-brand img { width: 26px; height: 35px; object-fit: contain; }
+:root[data-theme='dark'] .legal-footer-brand img { filter: brightness(0) invert(1); }
+.legal-footer-brand span { display: flex; flex-direction: column; gap: 3px; line-height: 1.08; }
+.legal-footer-brand strong { font-size: 14px; font-weight: 750; letter-spacing: .055em; }
+.legal-footer-brand small { font-size: 8px; font-weight: 600; letter-spacing: .23em; color: var(--cr9-muted, var(--cr-muted, #606168)); }
+.legal-footer nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 3px; }
+.legal-footer nav a { color: inherit; font-size: .78rem; font-weight: 550; line-height: 1.4; text-decoration: none; padding: 10px 12px; border-radius: 9px; transition: background-color .24s ease, color .24s ease; }
+.legal-footer nav a:hover { background: var(--cr9-surface-hover, var(--cr-hover, #eaeae7)); }
+.legal-footer a:focus-visible { outline: 2px solid var(--cr9-focus, var(--cr-accent, #33363c)); outline-offset: 2px; }
+.legal-footer-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 9px; border-top: 1px solid var(--cr9-stroke, var(--cr-stroke, #d2d2d0)); }
+.legal-footer-credit { min-width: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.legal-footer-note { color: var(--cr9-muted, var(--cr-muted, #606168)); font-size: .72rem; text-align: right; }
+@media (max-width: 700px) {
+  .legal-footer-inner { grid-template-columns: 1fr; gap: 12px; padding: 15px; }
+  .legal-footer-brand, .legal-footer nav { justify-content: center; }
+  .legal-footer nav a { padding: 9px; }
+  .legal-footer-meta { flex-direction: column; align-items: center; text-align: center; }
+  .legal-footer-note { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .legal-footer nav a { transition: none; } }
+
+/* O texto introdutório fica sobre o fundo escuro, não sobre um cartão claro. */
+:root[data-theme='dark'] .cr11-layout .intro-panel > div > p {
+  color: var(--cr-muted);
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" fill="none"><g stroke="#A3A4AE" stroke-opacity="0.20" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+<!-- Mobile: keep the center clear for the vertical logo and text -->
+<path d="M27 177 V735" stroke-dasharray="2 13"/>
+<circle cx="27" cy="177" r="3"/><circle cx="27" cy="460" r="3"/><circle cx="27" cy="735" r="3"/>
+<path d="M27 177 H56 M27 460 H50 M27 735 H64"/>
+<rect x="270" y="222" width="101" height="125" rx="9"/>
+<path d="M282 246 H358 M282 270 H358 M282 294 H342 M282 318 H354"/>
+<path d="M225 697 H258 l8 -10 7 21 10 -45 12 68 8 -35 8 12 H377"/>
+</g></svg>

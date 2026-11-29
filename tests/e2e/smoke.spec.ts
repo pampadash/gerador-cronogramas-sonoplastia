@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, restrictNetwork, test, testOrigin } from './fixtures.ts'
+import { home, navigate, primaryNavigation } from './helpers/app.ts'
 
 const pages = [
   ['Criar cronograma', 'Criar cronograma'],
@@ -7,7 +8,7 @@ const pages = [
   ['Meus cronogramas', 'Meus cronogramas'],
   ['Lixeira', 'Lixeira'],
   ['Configurações e backup', 'Configurações e backup'],
-  ['Início', 'Visão geral'],
+  ['Início', 'O tempo encontra o som.'],
 ] as const
 
 async function probeStorage(page: Page, write: boolean) {
@@ -48,21 +49,18 @@ async function probeStorage(page: Page, write: boolean) {
 test('E2E-001 — inicialização da Home', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Visão geral', exact: true })).toBeVisible()
+  await home(page)
   await expect(page.getByRole('heading', { name: 'Atividade recente', exact: true })).toBeVisible()
   await expect(page.getByText('Os cronogramas salvos aparecerão aqui.', { exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('E2E-002 — navegação pelas seis páginas', async ({ page }) => {
-  await page.goto('/')
-  const nav = page.getByRole('navigation', { name: 'Navegação principal', exact: true })
+  await home(page)
+  await expect(primaryNavigation(page).locator('.cr11-links button')).toHaveCount(6)
   for (const [label, title] of pages) {
-    const button = nav.getByRole('button', { name: label, exact: true })
-    await button.click()
-    await expect(button).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+    await navigate(page, label)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
   }
 })
 

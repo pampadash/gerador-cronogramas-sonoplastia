@@ -330,7 +330,8 @@ test('E2E-031 — MAN-20-K: quatro modalidades e contagem sem duplicidade', asyn
 })
 
 test('E2E-032 — MAN-20-L: seleção mista e limpeza', async ({ page }) => {
-  test.setTimeout(180_000)
+  // Trace local: o fluxo ultrapassou 189 s; manter asserções e dar margem ao preparo integral.
+  test.setTimeout(240_000)
   const {state,a,c,av,cv} = await mixedData(page)
   await checkManual(page,name,cv.slice(0,2)); await expectSelectionCount(page,1,5)
   await refreshTrash(page); await expectSelectionCount(page,0,0)

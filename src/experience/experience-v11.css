@@ -1,0 +1,2197 @@
+/* CRONOSSOM V11 — sistema visual global, movimento verificável, sem WebGL. */
+.cr11-layout {
+  --cr11-ease: cubic-bezier(.22, .78, .22, 1);
+  --cr11-panel-shadow: 0 16px 42px #00000012;
+  --cr9-bg: #0a0f12;
+  --cr9-surface: #182025;
+  --cr9-surface-hover: #263238;
+  --cr9-ink: #f1f5f4;
+  --cr9-muted: #bbcbd0;
+  --cr9-stroke: #47565c;
+  --cr9-focus: #9beaf1;
+  background: var(--cr9-bg);
+  color: var(--cr9-ink);
+}
+:root[data-theme='light'] .cr11-layout {
+  --cr9-bg: #f4f6f5;
+  --cr9-surface: #ffffff;
+  --cr9-surface-hover: #edf2f0;
+  --cr9-ink: #17272b;
+  --cr9-muted: #485f65;
+  --cr9-stroke: #bdcbc9;
+  --cr9-focus: #166e85;
+}
+.cr11-layout .main-content:not(.cr9-page-body--home) {
+  max-width: 1280px;
+  padding-top: clamp(122px, 11vw, 154px);
+}
+.cr11-layout .page-heading {max-width: 1080px; gap: 20px; margin-bottom: 35px;}
+/* DA/UI-06D: títulos comuns integram a mesma transição do conteúdo. */
+::view-transition-old(cr11-page-heading),::view-transition-new(cr11-page-heading) {animation-duration:.45s;animation-timing-function:cubic-bezier(.22,.78,.22,1);}
+.cr11-layout .page-heading h1 {font-size:clamp(32px,4.1vw,54px); line-height:1.08; letter-spacing:-.055em;}
+.cr11-layout .page-heading p {font-size:clamp(13px,1.15vw,15px);line-height:1.65;color:var(--cr9-muted)!important;}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-version-panel,.history-content-panel,.stat-card,.action-card,.empty-state,.intro-panel,.backup-analysis-panel) {
+  color:var(--cr9-ink); border-color:var(--cr9-stroke); box-shadow:var(--cr11-panel-shadow);
+  background-color:var(--cr9-surface);
+}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-content-panel,.action-card) :is(h2,h3,h4,strong,label) {
+  color:var(--cr9-ink);
+}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-content-panel,.empty-state) p {
+  color:var(--cr9-muted);
+}
+.cr11-layout :is(.stat-card,.action-card,.editor-panel,.settings-card,.preview-panel) {
+  border-radius:clamp(14px,1.5vw,22px);
+}
+.cr11-layout .button-primary {background:#d8eae4;color:#13272c;border-color:#d8eae4;}
+:root[data-theme='light'] .cr11-layout .button-primary {background:#143d49;color:#ffffff;border-color:#143d49;}
+.cr11-layout :is(input:not([type='radio']):not([type='checkbox']),textarea,select) {
+  min-height:42px; border-radius:10px; border-color:var(--cr9-stroke);
+  color:var(--cr9-ink); background:var(--cr9-surface);
+}
+.cr11-layout :is(button,.button,.editor-small-button) {transition: transform .32s var(--cr11-ease), background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .32s var(--cr11-ease);}
+.cr11-layout :is(button,.button,.action-card):focus-visible {outline:2px solid var(--cr9-focus);outline-offset:3px;}
+.cr11-layout.cr9-page-trash .heading-action,
+.cr11-layout.cr9-page-settings .heading-action {display:none;}
+/* Só há um bloco de ações na Home: a narrativa inicial com CTA; cartões reais seguem. */
+.cr11-layout.cr9-page-home .page-stack>.section-block:not(.recent-section) {display:none;}
+.cr11-layout.cr9-page-home .page-stack>.stats-grid {max-width:970px;margin-inline:auto;}
+.cr11-layout.cr9-page-home .page-stack>.recent-section {max-width:1000px;margin-inline:auto;}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.backup-analysis-panel,.operation-dialog,[role='alert'],[role='status']) {animation-duration:.36s;}
+@media (hover:hover) and (pointer:fine) {
+ .cr11-layout :is(.action-card,.template-card,.schedule-card):hover {transform:translateY(-4px);box-shadow:0 20px 44px #00000025;}
+ .cr11-layout :is(.button,.editor-small-button,.text-button):hover {transform:translateY(-2px);}
+}
+/* Reveal de entrada para conteúdo interno: apenas opacidade e transform. */
+.cr11-layout .cr11-observed {opacity:.24;transform:translate3d(0,18px,0);transition:opacity .65s var(--cr11-ease),transform .65s var(--cr11-ease),background-color .25s,border-color .25s;}
+.cr11-layout .cr11-observed.cr11-inview {opacity:1;transform:none;}
+
+/* A barra existe diretamente no shell de todas as páginas. */
+.cr11-nav {
+ --cr11-nav-p:0;--cr11-nav-scale:.76;--cr11-nav-shift:-26px;--cr11-nav-opacity:0;
+ position:fixed;top:12px;left:50%;z-index:110;
+ width:min(1070px,calc(100% - 24px));
+ transform:translate3d(-50%,var(--cr11-nav-shift),0) scale(var(--cr11-nav-scale));
+ opacity:var(--cr11-nav-opacity);transform-origin:50% 0;
+ visibility:hidden;pointer-events:none;
+}
+.cr11-nav--visible {visibility:visible;pointer-events:auto;}
+.cr11-nav-bar {
+ width:100%;min-height:58px;display:flex;align-items:center;gap:clamp(8px,1.3vw,18px);
+ padding:7px 11px 7px 15px;box-sizing:border-box;
+ border:1px solid var(--cr9-stroke);border-radius:22px;
+ background:var(--cr9-surface);color:var(--cr9-ink);
+ box-shadow:0 14px 40px #00000035;
+}
+.cr11-brand {flex-shrink:0;display:flex;align-items:center;gap:9px;padding:3px 6px;border:0;background:transparent;color:var(--cr9-ink);cursor:pointer;min-height:42px;}
+.cr11-brand img {width:30px;height:30px;object-fit:contain;}
+:root[data-theme='dark'] .cr11-brand img {filter:brightness(0) invert(1);}
+.cr11-brand strong {font-family:'Anton',Inter,system-ui,sans-serif;font-size:clamp(13px,1.15vw,16px);font-weight:500;letter-spacing:.05em;white-space:nowrap;}
+.cr11-links {display:flex;align-items:center;justify-content:center;gap:2px;flex:1;min-width:0;}
+.cr11-link {position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:43px;padding:9px clamp(8px,.78vw,14px);font:inherit;font-size:clamp(11px,.83vw,12px);font-weight:650;color:var(--cr9-muted);background:transparent;border:0;border-radius:12px;white-space:nowrap;cursor:pointer;}
+.cr11-link::after {content:'';position:absolute;left:27%;right:27%;bottom:5px;height:2px;border-radius:10px;background:currentColor;transform:scaleX(0);transition:transform .3s var(--cr11-ease);}
+.cr11-link:hover,.cr11-link--active {background:var(--cr9-surface-hover);color:var(--cr9-ink);}
+.cr11-link:hover::after,.cr11-link--active::after {transform:scaleX(1);}
+.cr11-controls {display:flex;align-items:center;flex-shrink:0;gap:6px;}
+.cr11-theme {max-width:112px;min-height:39px!important;padding:6px 7px!important;border-radius:12px!important;color:var(--cr9-ink)!important;background:var(--cr9-bg)!important;font:inherit;font-size:11px;cursor:pointer;}
+.cr11-smooth {display:grid;place-items:center;min-width:39px;height:39px;padding:0 9px;border:1px solid var(--cr9-stroke);border-radius:12px;font-size:21px;font-weight:800;background:transparent;color:var(--cr9-muted);cursor:pointer;}
+.cr11-smooth--active {background:var(--cr9-surface-hover);color:var(--cr9-ink);}
+@media (hover:hover) and (pointer:fine) {
+ .cr11-link:hover {transform:translateY(-2px);}
+ .cr11-brand:hover img {transform:scale(1.07) rotate(-3deg);}
+ .cr11-brand img {transition:transform .4s var(--cr11-ease);}
+ .cr11-smooth:hover {transform:scale(1.055);}
+}
+@media (max-width:920px) {
+ .cr11-nav {top:9px;width:calc(100% - 18px);}
+ .cr11-nav-bar {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand controls' 'links links';row-gap:2px;padding:6px 9px 7px 10px;border-radius:20px;}
+ .cr11-brand {grid-area:brand;justify-self:start;min-height:37px;}
+ .cr11-controls {grid-area:controls;justify-self:end;}
+ .cr11-links {grid-area:links;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;justify-content:flex-start;scroll-snap-type:x proximity;padding:2px 0 4px;}
+ .cr11-link {scroll-snap-align:start;min-height:40px;padding-inline:clamp(12px,2.1vw,17px);font-size:12px;}
+ .cr11-theme {max-width:99px;font-size:10px;}
+ .cr11-smooth {display:none;}
+ .cr11-smooth {min-width:35px;height:36px;}
+ .cr11-brand img {width:27px;height:27px;}
+}
+@media (max-width:380px) {
+ .cr11-nav-bar {padding:5px 7px 7px;}
+ .cr11-brand {gap:6px;padding-inline:3px;}
+ .cr11-brand strong {font-size:12px;letter-spacing:.02em;}
+ .cr11-theme {max-width:87px;min-height:35px!important;font-size:10px;}
+ .cr11-smooth {min-width:32px;height:35px;padding:0 5px;}
+ .cr11-link {padding-inline:12px;font-size:11px;}
+}
+
+/* Abertura: trilhas legíveis, etapas em escala e linha de sinal representando a programação. */
+.cr11-story .cr10-stage {background:#030606;}
+.cr11-story .cr10-stage::before {background:radial-gradient(ellipse 42% 33% at 50% 32%,#9fd9d620,transparent 85%),linear-gradient(0deg,#030606 2%,transparent 35%,transparent 73%,#030606 100%);}
+.cr11-story .cr10-backdrop-grid {opacity:.45;}
+.cr11-story .cr10-aura {opacity:1;}
+.cr11-story .cr10-orbit {border-color:#d1eee52b;}
+.cr11-story .cr10-orbit--inner {border-color:#d4f5eb1b;}
+.cr11-story .cr10-wave {opacity:.68;}
+.cr11-story .cr10-wave path {stroke:#a9ddd5;stroke-width:2;opacity:.75;}
+.cr11-story .cr10-wave path+path {stroke:#89bfb8;stroke-width:1.4;opacity:.55;}
+.cr11-story .cr10-sculpture-depth {opacity:.31;transform:translate3d(9px,9px,0) scale(1.03);}
+.cr11-story .cr10-chapter h1,.cr11-story .cr10-chapter h2 {text-shadow:0 12px 55px #000a;}
+.cr11-story .cr10-timeline-plate {color:#d8eae4;}
+.cr11-story .cr10-cue-rail i {background:#cde8df75;}
+.cr11-scoreline {position:absolute;inset:auto clamp(18px,4vw,70px) 18%;display:flex;justify-content:space-between;z-index:2;font-size:9px;font-weight:650;letter-spacing:.16em;color:#9fc6bc;opacity:var(--cr10-score-opacity);transform:translateY(calc(var(--cr10-p)*-34px));pointer-events:none;}
+.cr11-motion-choice {position:absolute;right:clamp(14px,3vw,50px);top:58px;z-index:10;padding:9px 14px;border:1px solid #b8d3cd90;border-radius:999px;background:#172322;color:#e5f3ee;font:inherit;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 6px 22px #0008;}
+.cr11-motion-choice:hover {background:#293b38;}
+.cr11-story[data-motion='reduced'] .cr11-motion-choice {background:#e6f2ed;color:#142521;}
+@media(max-width:760px) {
+ .cr11-scoreline {display:none;}
+ .cr11-story .cr10-wave {opacity:.46;}
+ .cr11-motion-choice {top:58px;right:13px;font-size:10px;padding:8px 11px;max-width:65vw;}
+ .cr11-layout .main-content:not(.cr9-page-body--home) {padding-top:133px;}
+ .cr11-layout :is(.editor-panel,.settings-card,.preview-panel) {padding-inline:clamp(12px,4vw,22px);}
+}
+
+@media(prefers-reduced-motion:reduce) {
+ /* Preferência do sistema é respeitada. Só se altera mediante opt-in visível. */
+ .cr11-layout .cr11-observed {opacity:1;transform:none;transition:none;}
+ :root[data-cr-motion='full'] .cr11-layout .cr11-observed {transition:opacity .65s var(--cr11-ease), transform .65s var(--cr11-ease) !important;}
+ :root[data-cr-motion='full'] .cr11-story {height:485svh!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-chapter:not(.cr10-chapter--one) {display:block!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-chapter--one {opacity:var(--cr10-intro-opacity)!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-sculpture {transform:translate3d(calc(-50% + var(--cr10-logo-x) + var(--cr10-pointer-x)),calc(-50% + var(--cr10-logo-y) + var(--cr10-pointer-y)),0) scale(calc(var(--cr10-logo-scale) * var(--cr10-logo-reduce))) rotate(var(--cr10-logo-rotate))!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-backdrop-grid {transform:perspective(700px) rotateX(14deg) translate3d(0,var(--cr10-grid-shift),0)!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-wave {transform:translate3d(0,var(--cr10-wave-shift),0) scale(calc(.96 + var(--cr10-p)*.32))!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-orbit--outer {transform:translate3d(calc(-50% + var(--cr10-pointer-x)),calc(-50% + var(--cr10-pointer-y)),0) rotate(var(--cr10-orbit-rotate))!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-orbit--inner {transform:translate3d(calc(-50% - var(--cr10-pointer-x)),calc(-50% - var(--cr10-pointer-y)),0) rotate(calc(var(--cr10-orbit-rotate) * -.75))!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-cue-rail--left {transform:translateY(calc(var(--cr10-track-shift)*.22))!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-cue-rail--right {transform:translateY(calc(var(--cr10-track-shift)*-.22))!important;}
+ :root[data-cr-motion='full'] .cr11-story .cr10-workflow-lines {transform:translate3d(calc(-50% + var(--cr10-pointer-x)),calc(var(--cr10-track-shift)*-.5),0)!important;}
+ :root[data-cr-motion='full'] .cr11-layout :is(.cr11-link,.cr11-brand img,.cr11-nav,.cr11-smooth) {transition-duration:.35s!important;}
+}
+
+/* O opt-in também reativa as microtransições operacionais normalmente suprimidas pelo SO. */
+@media(prefers-reduced-motion:reduce) {
+ :root[data-cr-motion='full'] .cr11-layout :is(.button,.button-primary,.action-card,.editor-panel,.settings-card,.preview-panel,.template-card,.schedule-card,[role='alert'],[role='status']) {
+   transition-duration:.28s!important;
+   animation-duration:.36s!important;
+ }
+ :root[data-cr-motion='full'] .cr11-layout .cr11-link {transition-duration:.28s!important;}
+}
+
+/* 07.12 — REFINAMENTO ROYAL / CONTRASTE / MORPH  (V11, sem criar mais um shell) */
+.cr11-layout {
+  --cr9-bg:#070c19;
+  --cr9-surface:#111c32;
+  --cr9-surface-hover:#1c2b49;
+  --cr9-ink:#f1f5ff;
+  --cr9-muted:#bac8df;
+  --cr9-stroke:#344666;
+  --cr9-focus:#82adff;
+  --cr11-panel-shadow:0 16px 35px #00000026;
+}
+:root[data-theme='light'] .cr11-layout {
+  --cr9-bg:#f3f6fc;
+  --cr9-surface:#fff;
+  --cr9-surface-hover:#eaf0fb;
+  --cr9-ink:#132341;
+  --cr9-muted:#465b79;
+  --cr9-stroke:#c8d3e7;
+  --cr9-focus:#2457bd;
+  --cr11-panel-shadow:0 14px 32px #19305a0e;
+}
+.cr11-layout .button-primary {background:#3054c5;border-color:#3054c5;color:#fff;}
+:root[data-theme='light'] .cr11-layout .button-primary {background:#244cbb;border-color:#244cbb;color:#fff;}
+.cr11-layout .button-primary:hover:not(:disabled) {background:#406ae1;border-color:#406ae1;}
+
+/* DA/UI-06A.2: substituido bloco experimental scaleX (.30 -> 1) da navbar.
+   O efeito definitivo por recorte/fade esta no bloco final abaixo. */
+
+/* Story longa e lineal: a marca sobe durante a rolagem, quase sem girar. */
+.cr11-story {height:760svh;}
+.cr11-story .cr10-stage {background:#030817;}
+.cr11-story .cr10-stage::before {
+  background:radial-gradient(ellipse 42% 42% at 50% 29%,#2146b83d,transparent 85%),linear-gradient(0deg,#030817 1%,transparent 35%,transparent 70%,#030817 100%);
+}
+.cr11-story .cr10-aura {background:radial-gradient(circle,#285fce30 0%,#17328d18 45%,transparent 72%);}
+.cr11-story .cr10-backdrop-grid {opacity:.35;background-image:linear-gradient(90deg,transparent 99.5%,#4d83ef22 100%),linear-gradient(0deg,transparent 99.5%,#4d83ef28 100%);}
+.cr11-story .cr10-orbit {border-color:#3867ce50;}
+.cr11-story .cr10-orbit--inner {border-color:#6491f53a;}
+.cr11-story .cr10-wave {opacity:.62;}
+.cr11-story .cr10-wave path {stroke:#5184ff;opacity:.80;stroke-width:1.8;}
+.cr11-story .cr10-wave path+path {stroke:#3158c9;opacity:.65;stroke-width:1.2;}
+.cr11-story .cr10-cue-rail i {background:#4d7ee19b;}
+.cr11-story .cr10-signal-label,.cr11-story .cr10-kicker {color:#aec9ff;}
+.cr11-story .cr10-timeline-plate {color:#c1d4ff;}
+.cr11-story .cr10-timeline-track {border-color:#4176d75c;}
+.cr11-story .cr10-timeline-track i {background:#5786f08c;}
+.cr11-story .cr10-workflow-lines i {background:linear-gradient(transparent,#497cdb8c,transparent);}
+.cr11-story .cr10-steps b {background:#568cff;}
+.cr11-story .cr10-steps i {background:#4a67a359;}
+.cr11-story .cr10-stage-footer :is(.cr10-next,.cr10-skip) {color:#baccf4;}
+.cr11-story .cr11-scoreline {color:#8daeea;}
+.cr11-story .cr10-sculpture-depth {opacity:.26;filter:brightness(0) invert(1) drop-shadow(0 0 13px #407aff80)!important;}
+.cr11-story .cr10-primary {background:#e6eeff;border-color:#e6eeff;color:#071734;}
+.cr11-story .cr10-outline {background:#14284c90;border:1px solid #698fe4;color:#e8f1ff;}
+.cr11-story .cr11-motion-choice {background:#15244d;color:#eef4ff;border-color:#4267c4b8;}
+.cr11-story .cr11-motion-choice:hover {background:#213b80;}
+.cr11-story[data-motion='reduced'] .cr11-motion-choice {background:#eaf0ff;color:#17366e;}
+
+/* Legibilidade e proporção nas telas operacionais, sem alterar sua lógica. */
+.cr11-layout .main-content:not(.cr9-page-body--home) {padding-top:clamp(147px,12vw,175px);}
+.cr11-layout .page-heading {max-width:1160px;margin-bottom:30px;}
+.cr11-layout .page-heading h1 {font-size:clamp(30px,3.8vw,50px);}
+.cr11-layout :is(.history-header,.history-version-panel,.history-content-panel,.large-empty-state,.trash-selection,.backup-analysis-panel,.backup-analysis-panel fieldset,.draft-recovery,.filter-row,.editor-block,.whatsapp-preview,.history-version-option) {
+  background-color:var(--cr9-surface)!important;
+  color:var(--cr9-ink)!important;
+  border-color:var(--cr9-stroke)!important;
+}
+.cr11-layout :is(.history-header,.history-version-panel,.history-content-panel,.large-empty-state,.backup-analysis-panel,.trash-selection) {
+  border-radius:18px;
+  box-shadow:var(--cr11-panel-shadow);
+}
+.cr11-layout :is(.history-header h2,.history-header h3,.history-version-panel h3,.large-empty-state h2,.trash-selection legend,.trash-selection label,.trash-selection strong,.backup-analysis-panel h3,.backup-analysis-panel legend,.backup-analysis-panel label,.backup-analysis-panel strong,.history-filter label,.history-filter select,.history-panel-description strong) {
+  color:var(--cr9-ink)!important;
+}
+.cr11-layout :is(.history-header p,.history-panel-description,.large-empty-state p,.history-version-description,.trash-selection p,.history-header .history-eyebrow,.backup-analysis-panel p,.backup-file-picker-name,.settings-card p,.settings-footnote,.settings-card-content .setting-status) {
+  color:var(--cr9-muted)!important;
+}
+.cr11-layout .trash-selection {padding:clamp(17px,2.2vw,28px);gap:12px;}
+.cr11-layout .trash-selection label {font-size:clamp(13px,1.1vw,15px);line-height:1.5;}
+.cr11-layout .trash-selection input[type='radio'],.cr11-layout .trash-selection input[type='checkbox'] {accent-color:#537deb;}
+.cr11-layout .trash-selection:disabled label {opacity:.73;}
+.cr11-layout :is(.history-summary span,.subtle-count,.history-eyebrow) {color:var(--cr9-muted)!important;}
+.cr11-layout .history-header {padding:clamp(18px,3vw,34px);}
+.cr11-layout .history-header .button {margin-block:6px;}
+
+/* Filtros: sem caixa branca em volta de input escuro e sem rótulos espremidos. */
+.cr11-layout .history-filter-row {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,250px) auto auto;
+  gap:12px;align-items:end;width:100%;box-sizing:border-box;
+  padding:16px;border:1px solid var(--cr9-stroke);border-radius:16px;
+}
+.cr11-layout .history-filter-row .schedule-search {width:100%;min-width:0;min-height:44px;margin:0;box-sizing:border-box;padding:0 12px;display:flex;align-items:center;gap:9px;background:var(--cr9-bg)!important;border:1px solid var(--cr9-stroke);border-radius:10px;color:var(--cr9-muted);box-shadow:none;}
+.cr11-layout .history-filter-row .schedule-search input {min-width:0;width:100%;height:42px;min-height:42px;background:transparent!important;color:var(--cr9-ink)!important;border:0!important;outline:none!important;box-shadow:none!important;padding:5px 2px;}
+.cr11-layout .history-filter-row .schedule-search:focus-within {border-color:var(--cr9-focus);box-shadow:0 0 0 2px color-mix(in srgb,var(--cr9-focus) 20%,transparent);}
+.cr11-layout .history-filter-row .history-filter {min-width:0;max-width:none;width:100%;}
+.cr11-layout .history-filter-row .history-filter select {height:44px;max-width:100%;width:100%;background:var(--cr9-bg)!important;color:var(--cr9-ink)!important;border-color:var(--cr9-stroke)!important;}
+.cr11-layout .history-filter-row .history-refresh-button {height:44px;white-space:nowrap;align-self:end;}
+.cr11-layout .history-filter-row .subtle-count {align-self:center;white-space:nowrap;}
+.cr11-layout input::placeholder,.cr11-layout textarea::placeholder {color:var(--cr9-muted);opacity:.86;}
+
+/* DA/UI-06A.2: estilos redundantes de backup removidos da V11.
+   App.css mantido para versoes legadas; regras finais abaixo. */
+.cr11-layout :is(.settings-card,.editor-panel,.preview-panel,.backup-analysis-panel) {max-width:100%;}
+.cr11-layout :is(input,select,textarea) {max-width:100%;box-sizing:border-box;}
+
+/* Resumos operacionais em colunas proporcionais, sem cards minúsculos. */
+.cr11-layout.cr9-page-home .page-stack>.stats-grid {width:min(100%,920px);max-width:920px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.cr11-layout.cr9-page-home .page-stack .stat-card {min-width:0;min-height:170px;padding:clamp(21px,2.3vw,30px);}
+.cr11-layout.cr9-page-home .page-stack>.recent-section {width:min(100%,920px);max-width:920px;margin:45px auto 0;}
+.cr11-layout.cr9-page-home .page-stack>.recent-section .section-heading {width:100%;}
+.cr11-layout.cr9-page-home .page-stack>.recent-section .empty-state {min-height:140px;width:100%;}
+
+@media(max-width:1000px) {
+  .cr11-layout .history-filter-row {grid-template-columns:minmax(0,1fr) minmax(200px,270px);}
+  .cr11-layout .history-filter-row :is(.history-refresh-button,.subtle-count) {justify-self:start;}
+}
+@media(max-width:650px) {
+  .cr11-layout .main-content:not(.cr9-page-body--home) {padding-top:157px;}
+  .cr11-layout .history-filter-row {grid-template-columns:minmax(0,1fr);padding:13px;}
+  .cr11-layout .history-filter-row .history-filter {min-width:0;}
+  .cr11-layout.cr9-page-home .page-stack>.stats-grid {grid-template-columns:1fr;}
+  .cr11-layout.cr9-page-home .page-stack .stat-card {min-height:135px;}
+  .cr11-layout.cr9-page-home .page-stack>.recent-section {margin-top:30px;}
+}
+
+/* A preferência de reduzir movimento permanece; a ativação é sempre explícita. */
+@media(prefers-reduced-motion:reduce) {
+ :root[data-cr-motion='full'] .cr11-story {height:760svh!important;}
+}
+
+/* CRONOSSOM DA/UI-03: HOME MONOCROMATICA + MOTIVOS FUNCIONAIS */
+/* Scoped to Home V11. Internal pages, legacy previews, IndexedDB and SVG logo untouched. */
+.cr11-layout.cr9-page-home {
+  --cr9-bg: #070708;
+  --cr9-surface: #111114;
+  --cr9-surface-hover: #1e1f23;
+  --cr9-ink: #f2f2f3;
+  --cr9-muted: #a6a7ad;
+  --cr9-stroke: #313237;
+  --cr9-focus: #a6b9f0;
+  --cr11-panel-shadow: 0 12px 32px #00000028;
+}
+:root[data-theme="light"] .cr11-layout.cr9-page-home,
+body[data-theme="light"] .cr11-layout.cr9-page-home,
+.cr11-layout.cr9-page-home[data-theme="light"] {
+  --cr9-bg: #f6f6f4;
+  --cr9-surface: #ffffff;
+  --cr9-surface-hover: #e8e8e7;
+  --cr9-ink: #1b1b1d;
+  --cr9-muted: #64666d;
+  --cr9-stroke: #d7d8dc;
+  --cr9-focus: #355fbd;
+  --cr11-panel-shadow: 0 12px 32px #0000000c;
+}
+/* Decorative background is on the existing V11 scene; no JSX changes or JS loops. */
+.cr11-layout.cr9-page-home .cr10-stage {
+  background-image: url('/cronossom-home-motif-dark.svg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+:root[data-theme="light"] .cr11-layout.cr9-page-home .cr10-stage,
+body[data-theme="light"] .cr11-layout.cr9-page-home .cr10-stage,
+.cr11-layout.cr9-page-home[data-theme="light"] .cr10-stage {
+  background-image: url('/cronossom-home-motif-light.svg');
+}
+@media (max-width: 760px) {
+  .cr11-layout.cr9-page-home .cr10-stage { background-image: url('/cronossom-home-motif-dark-mobile.svg'); }
+  :root[data-theme="light"] .cr11-layout.cr9-page-home .cr10-stage,
+  body[data-theme="light"] .cr11-layout.cr9-page-home .cr10-stage,
+  .cr11-layout.cr9-page-home[data-theme="light"] .cr10-stage {
+    background-image: url('/cronossom-home-motif-light-mobile.svg');
+  }
+}
+/* Motifs are static SVGs with low-opacity strokes; they receive no pointer events. */
+/* END CRONOSSOM DA/UI-03 */
+/* ========================================================================
+   CRONOSSOM DA/UI-04 — REBASELINE EDITORIAL MONOCROMATICO (V11)
+   26/11/2026. Manter ao FINAL de experience-v11.css; precedencia sobre Royal.
+   Apenas apresentacao: nenhuma regra de armazenamento, salvamento ou importacao.
+   ======================================================================== */
+
+/* 01 — Tokens: uma unica linguagem para Home e todas as paginas operacionais. */
+.cr11-layout {
+  --cr9-bg:#080809;
+  --cr9-surface:#121214;
+  --cr9-surface-hover:#202023;
+  --cr9-ink:#f2f2f1;
+  --cr9-muted:#b0b0b5;
+  --cr9-stroke:#353537;
+  --cr9-focus:#d1d1d5;
+  --cr11-panel-shadow:none;
+  --cr11-editorial-soft:#18181a;
+  --cr11-editorial-on-accent:#0d0d0e;
+  --cr11-editorial-accent:#f0f0ee;
+  font-family:'Inter Variable',Inter,system-ui,sans-serif;
+  color:var(--cr9-ink);
+  background:var(--cr9-bg);
+}
+.cr11-layout.cr9-page-home { /* substitui tokens parciais adicionados na DA/UI-03 */
+  --cr9-bg:#080809;
+  --cr9-surface:#121214;
+  --cr9-surface-hover:#202023;
+  --cr9-ink:#f2f2f1;
+  --cr9-muted:#b0b0b5;
+  --cr9-stroke:#353537;
+  --cr9-focus:#d1d1d5;
+  --cr11-panel-shadow:none;
+}
+:root[data-theme='light'] .cr11-layout {
+  --cr9-bg:#f6f6f4;
+  --cr9-surface:#ffffff;
+  --cr9-surface-hover:#eaeae7;
+  --cr9-ink:#18181a;
+  --cr9-muted:#606168;
+  --cr9-stroke:#d2d2d0;
+  --cr9-focus:#33363c;
+  --cr11-panel-shadow:none;
+  --cr11-editorial-soft:#ededea;
+  --cr11-editorial-on-accent:#f9f9f7;
+  --cr11-editorial-accent:#202023;
+}
+:root[data-theme='light'] .cr11-layout.cr9-page-home {
+  --cr9-bg:#f6f6f4;
+  --cr9-surface:#ffffff;
+  --cr9-surface-hover:#eaeae7;
+  --cr9-ink:#18181a;
+  --cr9-muted:#606168;
+  --cr9-stroke:#d2d2d0;
+  --cr9-focus:#33363c;
+  --cr11-panel-shadow:none;
+}
+
+/* 02 — Navbar: uma barra de navegacao real, sem glass, brilho ou simbolos extras. */
+.cr11-layout .cr11-nav {width:min(1080px,calc(100% - 40px));top:16px;}
+.cr11-layout .cr11-nav-bar {
+  min-height:64px;
+  padding:9px 14px;
+  gap:clamp(9px,1.4vw,22px);
+  border:1px solid var(--cr9-stroke);
+  border-radius:15px;
+  background:var(--cr9-surface);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:0 8px 24px #00000018;
+  color:var(--cr9-ink);
+}
+.cr11-layout .cr11-brand {padding:3px 2px;gap:10px;min-height:42px;}
+.cr11-layout .cr11-brand img {width:26px;height:35px;object-fit:contain;}
+:root[data-theme='light'] .cr11-layout .cr11-brand img {filter:brightness(0);}
+.cr11-layout .cr11-brand-type {display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1;}
+.cr11-layout .cr11-brand-type strong {font:750 14px/1.06 Inter,'Inter Variable',system-ui,sans-serif;letter-spacing:.055em;color:var(--cr9-ink);}
+.cr11-layout .cr11-brand-type small {font:600 8px/1.3 Inter,'Inter Variable',system-ui,sans-serif;letter-spacing:.23em;color:var(--cr9-muted);}
+.cr11-layout .cr11-links {justify-content:center;gap:2px;}
+.cr11-layout .cr11-link {
+  min-height:41px;padding:9px clamp(7px,.81vw,13px);
+  border-radius:8px;font-size:11px;font-weight:560;
+  letter-spacing:0;color:var(--cr9-muted);
+}
+.cr11-layout .cr11-link::after {height:1px;bottom:4px;left:32%;right:32%;}
+.cr11-layout .cr11-link:hover,.cr11-layout .cr11-link--active {color:var(--cr9-ink);background:var(--cr9-surface-hover);}
+.cr11-layout .cr11-theme {
+  max-width:115px;min-height:39px!important;
+  border:1px solid var(--cr9-stroke)!important;
+  background:var(--cr11-editorial-soft)!important;
+  color:var(--cr9-ink)!important;border-radius:8px!important;
+  font-size:11px;padding:6px 8px!important;
+}
+.cr11-layout .cr11-smooth {height:39px;min-width:39px;border-radius:8px;font-size:18px;}
+@media(max-width:920px) {
+  .cr11-layout .cr11-nav {top:8px;width:calc(100% - 16px);}
+  .cr11-layout .cr11-nav-bar {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:'brand controls' 'links links';
+    row-gap:3px;padding:7px 11px 9px;border-radius:13px;min-height:92px;
+  }
+  .cr11-layout .cr11-brand {grid-area:brand;min-width:0;}
+  .cr11-layout .cr11-controls {grid-area:controls;}
+  .cr11-layout .cr11-links {grid-area:links;width:100%;max-width:100%;min-width:0;overflow-x:auto;justify-content:flex-start;padding-bottom:3px;}
+  .cr11-layout .cr11-link {flex:0 0 auto;min-height:36px;font-size:11px;padding:8px 13px;}
+  .cr11-layout .cr11-smooth {display:none;}
+}
+@media(max-width:380px) {
+  .cr11-layout .cr11-brand-type strong {font-size:12px;}
+  .cr11-layout .cr11-brand-type small {font-size:7px;}
+  .cr11-layout .cr11-theme {max-width:95px;min-height:35px!important;font-size:10px;}
+  .cr11-layout .cr11-link {font-size:11px;padding-inline:12px;}
+}
+
+/* 03 — Hero: marca oficial vertical como objeto central, texto contido, fundo
+   DA/UI-03 visivel e sem ornamentos da V10/royal. O controller rAF nao muda. */
+.cr11-layout .cr11-story {background:var(--cr9-bg);color:var(--cr9-ink);}
+.cr11-layout .cr11-story .cr10-stage {
+  background-color:var(--cr9-bg);
+  color:var(--cr9-ink);
+  /* background-image da DA/UI-03 permanece herdado (dark/light e mobile). */
+}
+.cr11-layout .cr11-story .cr10-stage::before {
+  background:linear-gradient(90deg,var(--cr9-bg) 0%,transparent 19%,transparent 81%,var(--cr9-bg) 100%);
+  opacity:.22;
+}
+.cr11-layout .cr10-hud {
+  left:clamp(20px,5vw,76px);right:clamp(20px,5vw,76px);
+  top:clamp(20px,3vw,34px);font-size:9px;letter-spacing:.13em;
+  color:var(--cr9-muted);font-weight:550;opacity:var(--cr10-intro-opacity);
+}
+.cr11-layout .cr10-hud span:first-child {font-weight:750;letter-spacing:.24em;color:var(--cr9-ink);}
+.cr11-layout .cr11-editorial-details {position:absolute;inset:0;z-index:1;pointer-events:none;}
+.cr11-layout .cr11-detail {position:absolute;top:49%;font-size:9px;font-weight:550;letter-spacing:.18em;color:var(--cr9-muted);writing-mode:vertical-rl;opacity:.7;}
+.cr11-layout .cr11-detail--left {left:clamp(20px,5vw,75px);transform:rotate(180deg);}
+.cr11-layout .cr11-detail--right {right:clamp(20px,5vw,75px);}
+.cr11-layout .cr11-detail-line {position:absolute;left:50%;top:76%;width:min(300px,24vw);height:1px;background:var(--cr9-stroke);transform:translateX(-50%);opacity:.35;}
+.cr11-layout .cr11-story .cr10-sculpture {
+  top:35%;width:clamp(124px,23vmin,245px);
+  aspect-ratio:347.73804/480.81238;
+  filter:none;
+}
+.cr11-layout .cr11-story .cr10-sculpture-depth {display:none;}
+.cr11-layout .cr11-story .cr10-sculpture-front {
+  filter:brightness(0) invert(1);
+  opacity:1;
+}
+:root[data-theme='light'] .cr11-layout .cr11-story .cr10-sculpture-front {filter:brightness(0);}
+.cr11-layout .cr11-story .cr10-chapter {
+  bottom:clamp(91px,12svh,136px);
+  width:min(810px,calc(100% - 48px));
+  text-align:center;
+}
+.cr11-layout .cr11-story .cr10-kicker {
+  font-size:10px;font-weight:600;letter-spacing:.22em;
+  color:var(--cr9-muted);margin-bottom:15px;
+}
+.cr11-layout .cr11-story .cr10-chapter h1,
+.cr11-layout .cr11-story .cr10-chapter h2 {
+  color:var(--cr9-ink);text-shadow:none;
+  font-family:'Inter Variable',Inter,system-ui,sans-serif;
+  font-size:clamp(36px,4.7vw,64px);
+  font-weight:640;letter-spacing:-.067em;line-height:1.08;
+  text-wrap:balance;
+}
+.cr11-layout .cr11-story .cr10-chapter p {
+  max-width:520px;margin:15px auto 22px;
+  color:var(--cr9-muted);
+  font-size:clamp(13px,1.15vw,15px);line-height:1.65;
+}
+.cr11-layout .cr11-story .cr10-hero-actions {gap:10px;}
+.cr11-layout .cr11-story .cr10-primary,
+.cr11-layout .cr11-story .cr10-outline {
+  min-height:43px;border-radius:8px;
+  padding:10px 19px;font-size:12px;font-weight:630;
+  box-shadow:none;
+}
+.cr11-layout .cr11-story .cr10-primary {
+  border-color:var(--cr11-editorial-accent);
+  background:var(--cr11-editorial-accent);
+  color:var(--cr11-editorial-on-accent);
+}
+.cr11-layout .cr11-story .cr10-outline {
+  border-color:var(--cr9-stroke);
+  background:var(--cr9-surface);
+  color:var(--cr9-ink);
+}
+.cr11-layout .cr11-story .cr10-stage-footer {
+  left:clamp(20px,5vw,76px);right:clamp(20px,5vw,76px);bottom:clamp(12px,2vw,23px);
+}
+.cr11-layout .cr11-story .cr10-stage-footer :is(.cr10-next,.cr10-skip) {
+  font-size:11px;font-weight:520;color:var(--cr9-muted);
+}
+.cr11-layout .cr11-story .cr10-stage-footer :is(.cr10-next,.cr10-skip):hover {color:var(--cr9-ink);}
+.cr11-layout .cr11-story .cr10-steps {color:var(--cr9-muted);}
+.cr11-layout .cr11-story .cr10-steps i {background:var(--cr9-stroke);}
+.cr11-layout .cr11-story .cr10-steps b {background:var(--cr9-ink);}
+.cr11-layout .cr11-story .cr11-motion-choice,
+.cr11-layout .cr11-story[data-motion='reduced'] .cr11-motion-choice {
+  top:clamp(58px,7vw,76px);right:clamp(16px,4vw,66px);
+  background:var(--cr9-surface);color:var(--cr9-ink);
+  border:1px solid var(--cr9-stroke);border-radius:8px;
+  box-shadow:none;font-size:10px;font-weight:600;
+}
+.cr11-layout .cr11-story .cr11-motion-choice:hover {background:var(--cr9-surface-hover);}
+.cr11-layout .cr10-workspace-bridge {
+  align-items:flex-start;text-align:left;min-height:39svh;
+  padding:clamp(66px,9vw,130px) clamp(22px,9vw,145px);
+  border-top:1px solid var(--cr9-stroke);border-bottom:1px solid var(--cr9-stroke);
+  background:var(--cr9-bg);color:var(--cr9-ink);
+}
+.cr11-layout .cr10-workspace-eyebrow {color:var(--cr9-muted);font-size:10px;letter-spacing:.2em;}
+.cr11-layout .cr10-workspace-bridge h2 {max-width:820px;font-size:clamp(33px,5.2vw,65px);letter-spacing:-.065em;margin:21px 0 10px;}
+.cr11-layout .cr10-workspace-bridge p {color:var(--cr9-muted);margin:0;font-size:clamp(13px,1.25vw,16px);}
+
+/* 04 — Ambiente operacional: nova geometria editorial, nao mais cards Royal. */
+.cr11-layout .main-content:not(.cr9-page-body--home) {
+  width:min(100%,1180px);max-width:1180px;
+  padding:clamp(128px,10vw,158px) clamp(18px,3.5vw,46px) 100px;
+  box-sizing:border-box;
+}
+.cr11-layout .page-stack {gap:clamp(18px,2.4vw,31px);}
+.cr11-layout .page-heading {
+  position:relative;display:flex;align-items:end;justify-content:space-between;
+  padding:0 0 clamp(23px,3.2vw,43px);
+  border-bottom:1px solid var(--cr9-stroke);
+  max-width:none;margin-bottom:clamp(26px,4vw,49px);gap:28px;
+}
+.cr11-layout .page-heading .eyebrow {
+  color:var(--cr9-muted);font-size:10px;font-weight:650;
+  letter-spacing:.2em;margin-bottom:13px;
+}
+.cr11-layout .page-heading h1 {
+  max-width:19ch;color:var(--cr9-ink);
+  font-family:'Inter Variable',Inter,system-ui,sans-serif;
+  font-size:clamp(30px,3.55vw,49px);font-weight:675;
+  line-height:1.12;letter-spacing:-.048em;text-wrap:balance;
+}
+.cr11-layout .page-heading p {max-width:62ch;color:var(--cr9-muted)!important;font-size:clamp(14px,1.1vw,16px);line-height:1.68;text-wrap:pretty;}
+.cr11-layout .section-heading {align-items:end;gap:18px;padding-bottom:13px;border-bottom:1px solid var(--cr9-stroke);}
+.cr11-layout .section-heading h2 {font-size:clamp(20px,1.85vw,26px);letter-spacing:-.035em;font-weight:675;line-height:1.25;text-wrap:balance;}
+.cr11-layout .section-heading p {color:var(--cr9-muted)!important;max-width:66ch;line-height:1.65;font-size:clamp(13px,1.05vw,15px);}
+.cr11-layout :is(.section-block,.stats-grid,.action-grid,.template-grid,.schedule-grid) {max-width:100%;}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-version-panel,.history-content-panel,.stat-card,.action-card,.empty-state,.intro-panel,.backup-analysis-panel,.history-header,.large-empty-state,.trash-selection,.draft-recovery,.filter-row,.editor-block,.whatsapp-preview,.history-version-option,.managed-template-block,.operation-dialog) {
+  border:1px solid var(--cr9-stroke)!important;
+  background:var(--cr9-surface)!important;
+  color:var(--cr9-ink)!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-version-panel,.history-content-panel,.stat-card,.action-card,.empty-state,.intro-panel,.backup-analysis-panel,.history-header,.large-empty-state,.trash-selection,.draft-recovery) {
+  padding:clamp(18px,2.4vw,29px);
+}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-content-panel,.stat-card,.action-card,.empty-state,.intro-panel) :is(h2,h3,h4,strong,label) {color:var(--cr9-ink);}
+.cr11-layout :is(.editor-panel,.preview-panel,.settings-card,.template-card,.schedule-card,.history-content-panel,.empty-state) p {color:var(--cr9-muted);}
+.cr11-layout .intro-panel {
+  display:flex;align-items:center;gap:18px;
+  background:transparent!important;border:0!important;
+  border-bottom:1px solid var(--cr9-stroke)!important;
+  border-radius:0!important;padding:0 0 27px;
+}
+.cr11-layout .intro-icon {background:var(--cr11-editorial-soft);border:1px solid var(--cr9-stroke);color:var(--cr9-ink);border-radius:10px;}
+.cr11-layout .editor-panel-heading {padding-bottom:16px;margin-bottom:21px;border-bottom:1px solid var(--cr9-stroke);}
+.cr11-layout :is(.editor-block,.managed-template-block,.history-version-option) {border-radius:9px!important;}
+.cr11-layout .editor-field :is(label,span),.cr11-layout :is(.history-header,.history-version-panel,.history-content-panel,.backup-analysis-panel,.trash-selection) :is(label,legend,strong,h2,h3) {color:var(--cr9-ink)!important;}
+.cr11-layout :is(.managed-template-block details,.editor-panel details,.backup-analysis-panel fieldset,.settings-card fieldset) {border-color:var(--cr9-stroke);}
+.cr11-layout :is(input:not([type='radio']):not([type='checkbox']):not([type='file']),textarea,select) {
+  color:var(--cr9-ink)!important;
+  border:1px solid var(--cr9-stroke)!important;
+  border-radius:8px!important;
+  background:var(--cr11-editorial-soft)!important;
+  box-shadow:none!important;
+  min-height:42px;
+}
+.cr11-layout :is(input,textarea,select)::placeholder {color:var(--cr9-muted);opacity:.88;}
+.cr11-layout input[type='checkbox'],.cr11-layout input[type='radio'] {accent-color:var(--cr9-ink);}
+.cr11-layout :is(.button-primary,.cr11-story .cr10-primary) {
+  background:var(--cr11-editorial-accent)!important;
+  border-color:var(--cr11-editorial-accent)!important;
+  color:var(--cr11-editorial-on-accent)!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+.cr11-layout .button-primary:hover:not(:disabled) {background:var(--cr9-muted)!important;border-color:var(--cr9-muted)!important;}
+.cr11-layout :is(.button,.button-outline,.button-secondary,.editor-small-button) {border-radius:8px;box-shadow:none;}
+.cr11-layout :is(.button-outline,.button-secondary) {color:var(--cr9-ink);border-color:var(--cr9-stroke);background:var(--cr9-surface);}
+.cr11-layout .history-filter-row {border-radius:10px;padding:15px;background:var(--cr9-surface);}
+.cr11-layout .history-filter-row .schedule-search,
+.cr11-layout .history-filter-row .history-filter select,
+.cr11-layout .history-filter-row .schedule-search input {border:0!important;background:transparent!important;}
+.cr11-layout .trash-selection {background:var(--cr9-surface)!important;}
+.cr11-layout :is(.history-summary span,.subtle-count,.history-eyebrow,.history-version-description,.history-panel-description,.settings-footnote,.setting-status,.template-meta,.schedule-card-meta) {color:var(--cr9-muted)!important;}
+.cr11-layout :is(.template-card,.schedule-card,.action-card) {transform:none;}
+@media (hover:hover) and (pointer:fine) {
+  .cr11-layout :is(.template-card,.schedule-card,.action-card):hover {transform:translateY(-2px);border-color:var(--cr9-muted)!important;box-shadow:none!important;}
+}
+
+/* 05 — Home funcional: dados reais com hierarquia numerica, sem cards azuis. */
+.cr11-layout.cr9-page-home .page-stack {
+  width:min(100%,1180px);max-width:1180px;
+  margin-inline:auto;padding:clamp(31px,5vw,80px) clamp(20px,4vw,56px) 115px;
+}
+.cr11-layout.cr9-page-home .page-stack > .stats-grid {
+  width:100%;max-width:none;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;
+}
+.cr11-layout.cr9-page-home .page-stack .stat-card {
+  min-height:146px;padding:clamp(20px,3vw,35px);
+  display:flex;flex-direction:column;justify-content:center;
+  background:transparent!important;border:1px solid var(--cr9-stroke)!important;border-radius:10px!important;
+}
+.cr11-layout.cr9-page-home .page-stack .stat-icon {
+  position:static;align-self:flex-start;
+  background:transparent!important;color:var(--cr9-muted)!important;
+  box-shadow:none!important;border-radius:0;opacity:.7;
+}
+.cr11-layout.cr9-page-home .page-stack .stat-value {font-size:clamp(37px,5vw,62px);font-weight:590;letter-spacing:-.07em;line-height:1;}
+.cr11-layout.cr9-page-home .page-stack .stat-label {font-size:12px;color:var(--cr9-ink)!important;}
+.cr11-layout.cr9-page-home .page-stack .stat-note {font-size:12px;color:var(--cr9-muted)!important;}
+.cr11-layout.cr9-page-home .page-stack > .recent-section {
+  max-width:none;width:100%;margin:clamp(34px,5vw,67px) 0 0;
+}
+.cr11-layout.cr9-page-home .page-stack > .recent-section .empty-state {min-height:120px;}
+.cr11-layout.cr9-page-home .page-stack .recent-section {padding-bottom:38px;}
+
+/* 06 — Responsividade, estado reduzido e legibilidade em telas estreitas. */
+@media(max-width:760px) {
+  .cr11-layout .main-content:not(.cr9-page-body--home) {padding:150px 18px 72px;}
+  .cr11-layout .page-heading {align-items:flex-start;flex-direction:column;gap:16px;margin-bottom:27px;padding-bottom:24px;}
+  .cr11-layout .page-heading h1 {font-size:clamp(30px,7vw,43px);}
+  .cr11-layout .cr10-hud span:last-child {display:none;}
+  .cr11-layout .cr11-detail {display:none;}
+  .cr11-layout .cr11-detail-line {top:67%;width:34vw;}
+  .cr11-layout .cr11-story .cr10-sculpture {top:34%;width:clamp(115px,30vmin,190px);}
+  .cr11-layout .cr11-story .cr10-chapter {bottom:clamp(98px,15svh,150px);width:calc(100% - 36px);}
+  .cr11-layout .cr11-story .cr10-chapter h1,
+  .cr11-layout .cr11-story .cr10-chapter h2 {font-size:clamp(30px,7.8vw,49px);}
+  .cr11-layout .cr11-story .cr10-chapter p {font-size:12px;margin:11px auto 17px;}
+  .cr11-layout .cr11-story .cr10-kicker {font-size:9px;margin-bottom:9px;}
+  .cr11-layout .cr11-story .cr10-primary,.cr11-layout .cr11-story .cr10-outline {min-height:42px;padding:9px 13px;font-size:11px;}
+  .cr11-layout .cr11-story .cr10-stage-footer {left:17px;right:17px;bottom:14px;gap:8px;}
+  .cr11-layout .cr11-story .cr10-stage-footer :is(.cr10-next,.cr10-skip) {font-size:10px;}
+  .cr11-layout .cr11-story .cr11-motion-choice {top:63px;right:12px;}
+  .cr11-layout.cr9-page-home .page-stack > .stats-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .cr11-layout.cr9-page-home .page-stack .stat-card {min-height:130px;padding:18px;}
+}
+@media(max-width:420px) {
+  .cr11-layout .cr11-story .cr10-sculpture {top:30%;width:clamp(100px,33vw,140px);}
+  .cr11-layout .cr11-story .cr10-chapter {bottom:clamp(91px,17svh,130px);}
+  .cr11-layout .cr11-story .cr10-chapter h1,
+  .cr11-layout .cr11-story .cr10-chapter h2 {font-size:clamp(29px,8vw,37px);}
+  .cr11-layout .cr11-story .cr10-steps {display:none;}
+  .cr11-layout .cr11-story .cr10-hero-actions {gap:7px;}
+  .cr11-layout .cr11-story .cr10-hero-actions button {padding:9px 10px;}
+  .cr11-layout.cr9-page-home .page-stack > .stats-grid {grid-template-columns:1fr;}
+  .cr11-layout.cr9-page-home .page-stack .stat-card {min-height:110px;}
+  .cr11-layout .history-filter-row {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-height:690px) {
+  .cr11-layout .cr11-story .cr10-sculpture {top:29%;width:clamp(92px,19vmin,180px);}
+  .cr11-layout .cr11-story .cr10-chapter {bottom:82px;}
+  .cr11-layout .cr11-story .cr10-chapter h1,
+  .cr11-layout .cr11-story .cr10-chapter h2 {font-size:clamp(27px,4.5vw,48px);}
+}
+@media(prefers-reduced-motion:reduce) {
+  .cr11-layout .cr11-story .cr10-sculpture-front {animation:none!important;}
+  /* Nunca remover a possibilidade de opt-in reversivel ja garantida pela V11. */
+ }
+/* END DA/UI-04 */
+
+
+/* ======================================================================
+   CRONOSSOM DA/UI-05 — MOTION SYSTEM / NAVEGAÇÃO E SEÇÕES
+   26/11/2026 — V11 apenas. Economico por padrao, sem loop permanente.
+   ====================================================================== */
+:root {
+  --cr11-route-duration: 410ms;
+  --cr11-route-ease: cubic-bezier(.22,.76,.18,1);
+}
+/* View Transitions API existente no App; um plano sai e o proximo entra.
+   A barra permanece operativa e o titulo tem transicao independente. */
+html[data-cr11-route-motion='native']::view-transition-old(root) {
+  animation: cr11-route-out 210ms ease-in both;
+}
+html[data-cr11-route-motion='native']::view-transition-new(root) {
+  animation: cr11-route-in var(--cr11-route-duration) var(--cr11-route-ease) both;
+}
+html[data-cr11-route-motion='native']::view-transition-old(cr11-page-heading) {
+  animation: cr11-heading-out 200ms ease-in both;
+}
+html[data-cr11-route-motion='native']::view-transition-new(cr11-page-heading) {
+  animation: cr11-heading-in 440ms var(--cr11-route-ease) both;
+}
+@keyframes cr11-route-out {
+  from { opacity:1; transform:translate3d(0,0,0); }
+  to { opacity:.18; transform:translate3d(0,-9px,0); }
+}
+@keyframes cr11-route-in {
+  from { opacity:.13; transform:translate3d(0,16px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes cr11-heading-out {
+  from { opacity:1; transform:translate3d(0,0,0); }
+  to { opacity:0; transform:translate3d(0,-12px,0); }
+}
+@keyframes cr11-heading-in {
+  from { opacity:0; transform:translate3d(0,18px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+/* Fallback CSS: quando a API nao existir, o conteudo novo entra suavemente.
+   Animamos apenas o titulo, evitando compositing em toda a pagina longa. */
+.cr11-layout .main-content:not(.cr9-page-body--home) .page-heading {
+  animation:cr11-heading-in 360ms var(--cr11-route-ease) both;
+}
+html[data-cr11-route-motion='native'] .cr11-layout .page-heading { animation:none; }
+/* Entrada em seções por interseção: opacidade e deslocamento curto.
+   Atrasos pequenos criam continuidade sem fazer o usuario aguardar. */
+.cr11-layout .cr11-observed {
+  opacity:.01;
+  transform:translate3d(0,14px,0);
+  transition: opacity 510ms var(--cr11-route-ease),
+              transform 510ms var(--cr11-route-ease),
+              border-color 200ms ease, background-color 200ms ease;
+  transition-delay:var(--cr11-reveal-delay,0ms);
+}
+.cr11-layout .cr11-observed.cr11-inview {opacity:1;transform:none;}
+/* Linha temporal e rótulos acompanham o controlador existente de scroll.
+   Nenhum setInterval/RAF adicional, WebGL, vídeo ou nova biblioteca. */
+.cr11-layout .cr11-story .cr11-editorial-details {
+  transform:translate3d(0,calc(var(--cr10-p,0) * -30px),0);
+  opacity:calc(1 - var(--cr10-p,0) * .75);
+  transition:none;
+}
+.cr11-layout .cr11-story .cr10-chapter h1,
+.cr11-layout .cr11-story .cr10-chapter h2,
+.cr11-layout .cr11-story .cr10-chapter p {
+  transition:letter-spacing 400ms var(--cr11-route-ease);
+}
+.cr11-layout .cr11-link--active::after {transform:scaleX(1);}
+.cr11-layout :is(.cr11-link,.cr11-theme,.cr11-smooth,.button,.button-primary,.button-outline) {
+  transition-duration:180ms;
+  transition-timing-function:ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-cr-motion='full'])::view-transition-old(root),
+  :root:not([data-cr-motion='full'])::view-transition-new(root),
+  :root:not([data-cr-motion='full'])::view-transition-old(cr11-page-heading),
+  :root:not([data-cr-motion='full'])::view-transition-new(cr11-page-heading) {
+    animation-duration:0.01ms!important;
+  }
+  :root:not([data-cr-motion='full']) .cr11-layout .main-content:not(.cr9-page-body--home) .page-heading,
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-observed {
+    animation:none!important;opacity:1!important;transform:none!important;
+    transition:none!important;
+  }
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr11-editorial-details {
+    transform:none!important;opacity:1!important;
+  }
+}
+/* END DA/UI-05 */
+
+
+/* ======================================================================
+   CRONOSSOM DA/UI-06 · FATIA A — SUPERFÍCIES OPERACIONAIS
+   Escopo: .cr11-layout. Não altera a hero, navbar, navegação ou dados.
+   Artefato de estudo: aplicar sobre o CSS V11 validado da DA/UI-05.
+   ====================================================================== */
+.cr11-layout.cr9-layout {
+  --cr16-paper:#141416;
+  --cr16-paper-raised:#191a1d;
+  --cr16-paper-recessed:#101113;
+  --cr16-line:#303135;
+  --cr16-line-soft:#292a2e;
+  --cr16-sheen:rgba(255,255,255,.045);
+  --cr16-shadow:0 12px 30px rgba(0,0,0,.14);
+  --cr16-chip:#202125;
+  --cr16-input:#191a1d;
+  --cr16-icon:#bfc0c5;
+}
+:root[data-theme='light'] .cr11-layout.cr9-layout {
+  --cr16-paper:#fefefd;
+  --cr16-paper-raised:#ffffff;
+  --cr16-paper-recessed:#f3f3f1;
+  --cr16-line:#d7d7d4;
+  --cr16-line-soft:#e7e7e4;
+  --cr16-sheen:rgba(255,255,255,.9);
+  --cr16-shadow:0 12px 32px rgba(26,26,33,.055);
+  --cr16-chip:#eaeae7;
+  --cr16-input:#fbfbfa;
+  --cr16-icon:#56585e;
+}
+/* 1. Cartões estruturais: camadas de papel sem a antiga borda rígida.
+   Não aplicar a alertas semânticos, diálogos ou a entrada narrativa da Home. */
+.cr11-layout.cr9-layout :is(.stat-card,.template-card,.schedule-card,.action-card,
+  .editor-panel,.preview-panel,.settings-card,.history-version-panel,
+  .history-content-panel,.history-header,.draft-recovery) {
+  background:linear-gradient(165deg,var(--cr16-paper-raised),var(--cr16-paper))!important;
+  border:1px solid var(--cr16-line)!important;
+  border-radius:15px!important;
+  box-shadow:inset 0 1px 0 var(--cr16-sheen),var(--cr16-shadow)!important;
+}
+.cr11-layout.cr9-layout :is(.editor-block,.managed-template-block,.history-version-option,
+  .whatsapp-preview,.filter-row,.trash-selection) {
+  background:var(--cr16-paper-recessed)!important;
+  border:1px solid var(--cr16-line-soft)!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+}
+.cr11-layout.cr9-layout :is(.template-card,.schedule-card,.action-card):focus-visible,
+.cr11-layout.cr9-layout :is(.history-version-option,.editor-block):focus-within {
+  outline:2px solid var(--cr9-focus);outline-offset:3px;
+}
+/* Preserva o box model ao acrescentar respiro interno no workspace. */
+.cr11-layout.cr9-layout.cr9-page-home .page-stack {box-sizing:border-box;max-width:100%;}
+/* 2. Dashboard: números e iconografia agrupados, fundos não transparentes. */
+.cr11-layout.cr9-layout.cr9-page-home .page-stack > .stats-grid {gap:clamp(12px,1.6vw,20px);}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-card {
+  min-height:165px;
+  padding:clamp(20px,2.5vw,32px);
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  background:linear-gradient(150deg,var(--cr16-paper-raised),var(--cr16-paper))!important;
+  border:1px solid var(--cr16-line)!important;border-radius:16px!important;
+  box-shadow:inset 0 1px 0 var(--cr16-sheen),var(--cr16-shadow)!important;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-icon {
+  display:grid;place-items:center;width:37px;height:37px;margin:0 0 17px;
+  border:1px solid var(--cr16-line-soft)!important;border-radius:11px!important;
+  background:var(--cr16-paper-recessed)!important;
+  color:var(--cr16-icon)!important;opacity:1;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-icon :is(svg,path) {color:inherit;}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-label {
+  font-size:12px;font-weight:650;letter-spacing:-.01em;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-value {
+  margin-top:4px;font-size:clamp(40px,5vw,64px);font-weight:610;
+  font-variant-numeric:tabular-nums;line-height:1.04;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-note {margin-top:6px;font-size:12px;line-height:1.55;}
+/* Correção de legibilidade: App.css contém cores azuis legadas para os números
+   e títulos, que não devem sobreviver à paleta editorial escura. */
+.cr11-layout.cr9-layout.cr9-page-home .stat-value,
+.cr11-layout.cr9-layout .section-heading h2,
+.cr11-layout.cr9-layout .text-button {
+  color:var(--cr9-ink)!important;
+}
+.cr11-layout.cr9-layout .text-button:hover {color:var(--cr9-muted)!important;}
+/* 3. Atividade recente: um painel único, sem molduras sobrepostas. */
+.cr11-layout.cr9-layout.cr9-page-home .page-stack > .recent-section {
+  box-sizing:border-box;
+  padding:clamp(20px,2.6vw,32px)!important;
+  border:1px solid var(--cr16-line-soft)!important;
+  border-radius:16px!important;
+  background:linear-gradient(165deg,var(--cr16-paper),var(--cr16-paper-recessed))!important;
+  box-shadow:inset 0 1px 0 var(--cr16-sheen)!important;
+  gap:17px;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack > .recent-section .section-heading {
+  border-color:var(--cr16-line-soft);padding-bottom:15px;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack > .recent-section .empty-state {
+  min-height:100px;padding:17px 5px;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;
+}
+.cr11-layout.cr9-layout.cr9-page-home .page-stack > .recent-section .empty-icon,
+.cr11-layout.cr9-layout .large-empty-icon,
+.cr11-layout.cr9-layout .settings-card-icon {
+  color:var(--cr16-icon)!important;
+  background:var(--cr16-chip)!important;
+  border:1px solid var(--cr16-line-soft)!important;
+  border-radius:11px!important;
+}
+/* 4. Histórico: um conjunto de busca/filtro, não três caixas concêntricas. */
+.cr11-layout.cr9-layout .history-filter-row {
+  display:flex;flex-wrap:wrap;align-items:end;gap:12px;
+  padding:clamp(12px,1.5vw,19px)!important;
+  border-radius:14px!important;
+  border:1px solid var(--cr16-line)!important;
+  background:var(--cr16-paper)!important;
+  box-shadow:inset 0 1px 0 var(--cr16-sheen)!important;
+}
+.cr11-layout.cr9-layout .history-filter-row .schedule-search {
+  min-width:0;min-height:45px;
+  border:1px solid var(--cr16-line)!important;
+  border-radius:10px!important;
+  background:var(--cr16-input)!important;
+  box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .history-filter-row .schedule-search:focus-within {
+  border-color:var(--cr9-focus)!important;
+  outline:2px solid var(--cr9-focus);outline-offset:1px;
+}
+.cr11-layout.cr9-layout .history-filter-row .schedule-search input {
+  min-width:0;min-height:41px;border:0!important;
+  background:transparent!important;outline:0!important;box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .history-filter-row .history-filter {gap:7px;color:var(--cr9-muted);}
+.cr11-layout.cr9-layout .history-filter-row .history-filter select {
+  min-height:45px;border:1px solid var(--cr16-line)!important;
+  border-radius:10px!important;background:var(--cr16-input)!important;
+}
+.cr11-layout.cr9-layout .history-filter-row .history-refresh-button {min-height:45px;border-radius:10px;}
+.cr11-layout.cr9-layout .subtle-count,.cr11-layout.cr9-layout .history-summary span,
+.cr11-layout.cr9-layout .feature-tags span {
+  display:inline-flex;align-items:center;max-width:100%;
+  min-height:27px;padding:5px 10px;
+  border:1px solid var(--cr16-line-soft)!important;
+  border-radius:9px!important;background:var(--cr16-chip)!important;
+  color:var(--cr9-muted)!important;
+  font-size:11px;font-weight:580;line-height:1.4;
+  font-variant-numeric:tabular-nums;box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .history-filter-row .subtle-count {
+  align-self:center;white-space:nowrap;min-height:30px;
+}
+/* 5. Lixeira: contadores discretos, sem branco chapado na versão escura. */
+.cr11-layout.cr9-layout.cr9-page-trash .subtle-count,
+.cr11-layout.cr9-layout.cr9-page-trash .feature-tags span {background:var(--cr16-chip)!important;}
+.cr11-layout.cr9-layout .trash-selection {padding:clamp(16px,2vw,22px)!important;}
+.cr11-layout.cr9-layout .trash-selection legend {padding-inline:7px;font-weight:650;}
+/* 6. Editor, modelos, settings e backup: profundidade sem perder semântica. */
+.cr11-layout.cr9-layout :is(.editor-panel,.preview-panel,.settings-card,.backup-analysis-panel) :is(h2,h3,h4) {
+  letter-spacing:-.028em;
+}
+.cr11-layout.cr9-layout :is(.editor-panel,.preview-panel,.settings-card) .editor-panel-heading {
+  border-color:var(--cr16-line-soft);padding-bottom:18px;
+}
+/* DA/UI-06A.2: regras de backup 06A consolidadas no sistema de importacao final. */
+.cr11-layout.cr9-layout :is(.editor-panel,.preview-panel,.settings-card,.backup-analysis-panel)
+ :is(input:not([type='checkbox']):not([type='radio']):not([type='file']),textarea,select) {
+  background:var(--cr16-input)!important;
+  border:1px solid var(--cr16-line)!important;
+  border-radius:10px!important;color:var(--cr9-ink)!important;
+}
+.cr11-layout.cr9-layout :is(input,textarea,select):focus-visible {
+  outline:2px solid var(--cr9-focus)!important;outline-offset:2px;
+}
+.cr11-layout.cr9-layout :is(.template-card,.schedule-card,.action-card) {
+  transition:transform 240ms var(--cr11-ease),border-color 240ms ease,box-shadow 240ms ease;
+}
+@media(hover:hover) and (pointer:fine) {
+  .cr11-layout.cr9-layout :is(.template-card,.schedule-card,.action-card):hover {
+    transform:translateY(-2px);
+    border-color:var(--cr9-muted)!important;
+    box-shadow:inset 0 1px 0 var(--cr16-sheen),0 16px 30px rgba(0,0,0,.12)!important;
+  }
+}
+@media(max-width:760px) {
+  .cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-card {min-height:135px;padding:18px;}
+  .cr11-layout.cr9-layout.cr9-page-home .page-stack > .recent-section {padding:17px!important;}
+  .cr11-layout.cr9-layout .history-filter-row .schedule-search {flex-basis:100%;}
+  .cr11-layout.cr9-layout .history-filter-row .history-filter {flex:1 1 165px;}
+  .cr11-layout.cr9-layout .history-filter-row .history-refresh-button {flex:0 0 auto;}
+}
+@media(max-width:420px) {
+  .cr11-layout.cr9-layout.cr9-page-home .page-stack .stat-card {min-height:124px;}
+  .cr11-layout.cr9-layout .history-filter-row .subtle-count {flex:0 0 auto;white-space:normal;}
+}
+@media(prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout.cr9-layout :is(.template-card,.schedule-card,.action-card) {
+    transition:none!important;transform:none!important;
+  }
+}
+/* END DA/UI-06 · FATIA A */
+
+
+/* =======================================================================
+   CRONOSSOM DA/UI-06A.1 — CONTRASTE E CONSISTENCIA DE COMPONENTES
+   Correcoes orientadas pelas 13 capturas de tela de 26/11/2026.
+   Somente V11; sem alterações em semântica, dados, navegação ou animações.
+   ======================================================================= */
+.cr11-layout.cr9-layout {
+  color-scheme:dark;
+  --cr16c-muted:#b9bac0;
+  --cr16c-surface:#18191c;
+  --cr16c-well:#101114;
+  --cr16c-raised:#232428;
+  --cr16c-border:#35363b;
+  --cr16c-text:#f0f0f1;
+  --cr16c-error:#ff9993;
+  --cr16c-warning:#ffc579;
+  --cr16c-success:#98d5b5;
+  --cr16c-illustration:#25262a;
+  --cr16c-illustration-2:#29292d;
+  --cr16c-paper:#fafaf8;
+  --cr16c-paper-line:#d7d9df;
+  --cr16c-paper-ink:#777c87;
+}
+:root[data-theme='light'] .cr11-layout.cr9-layout {
+  color-scheme:light;
+  --cr16c-muted:#565960;
+  --cr16c-surface:#f5f5f3;
+  --cr16c-well:#f0f0ee;
+  --cr16c-raised:#e8e8e5;
+  --cr16c-border:#d7d7d4;
+  --cr16c-text:#232326;
+  --cr16c-error:#a32c28;
+  --cr16c-warning:#885310;
+  --cr16c-success:#246845;
+  --cr16c-illustration:#ededeb;
+  --cr16c-illustration-2:#e8e8e6;
+  --cr16c-paper:#fff;
+  --cr16c-paper-line:#d3d4da;
+  --cr16c-paper-ink:#777c87;
+}
+/* Cartoes de modelos: retirar os quadros pastel azul/lilas, preservando
+   o desenho de documento que ajuda a identificar cada modelo. */
+.cr11-layout.cr9-layout .template-visual,
+.cr11-layout.cr9-layout .template-visual.sunday {
+  background:linear-gradient(142deg,var(--cr16c-illustration),var(--cr16c-illustration-2))!important;
+  border-bottom:1px solid var(--cr16c-border);
+}
+.cr11-layout.cr9-layout .template-visual .mini-paper {
+  background:var(--cr16c-paper);
+  border-color:var(--cr16c-paper-line);
+  box-shadow:0 12px 25px rgba(0,0,0,.1);
+}
+.cr11-layout.cr9-layout .mini-paper-head span,
+.cr11-layout.cr9-layout .mini-paper-footer {background:#aeb2bd;}
+.cr11-layout.cr9-layout .mini-paper-head span + span,
+.cr11-layout.cr9-layout .mini-paper-line {background:#dadddf;}
+.cr11-layout.cr9-layout .mini-paper-bullet {background:#7b7e86;}
+.cr11-layout.cr9-layout .template-type {
+  background:var(--cr16c-surface)!important;
+  border:1px solid var(--cr16c-border)!important;
+  color:var(--cr16c-text)!important;
+  border-radius:8px;
+}
+.cr11-layout.cr9-layout .template-card.selected {
+  border-color:var(--cr9-focus)!important;
+  box-shadow:0 0 0 1px var(--cr9-focus)!important;
+}
+.cr11-layout.cr9-layout .selected-label {color:var(--cr16c-text)!important;}
+.cr11-layout.cr9-layout .selected-mark {color:var(--cr16c-surface);background:var(--cr16c-text);}
+.cr11-layout.cr9-layout .template-meta {border-color:var(--cr16c-border)!important;}
+/* Mensagens e blocos fixos: evitar placas brancas com letras azuis no escuro. */
+.cr11-layout.cr9-layout :is(.implementation-notice,.schedule-feedback) {
+  background:var(--cr16c-surface)!important;
+  border:1px solid var(--cr16c-border)!important;
+  color:var(--cr16c-text)!important;
+  border-radius:13px!important;
+}
+.cr11-layout.cr9-layout .notice-icon {
+  background:var(--cr16c-raised)!important;
+  color:var(--cr16c-text)!important;
+  border:1px solid var(--cr16c-border);
+}
+.cr11-layout.cr9-layout :is(.implementation-notice,.schedule-feedback) :is(strong,h2),
+.cr11-layout.cr9-layout .editor-block-heading h3 {color:var(--cr16c-text)!important;}
+.cr11-layout.cr9-layout :is(.implementation-notice,.schedule-feedback) p {
+  color:var(--cr16c-muted)!important;
+}
+.cr11-layout.cr9-layout .editor-fixed-value {
+  background:var(--cr16c-raised)!important;
+  color:var(--cr16c-text)!important;
+  border:1px solid var(--cr16c-border);
+  border-radius:10px;
+}
+.cr11-layout.cr9-layout .editor-fixed-value span,
+.cr11-layout.cr9-layout :is(.editor-kind,.editor-disclaimer,.editor-block-removed p) {
+  color:var(--cr16c-muted)!important;
+}
+.cr11-layout.cr9-layout .editor-repeat-item,
+.cr11-layout.cr9-layout .editor-block-removed {
+  background:var(--cr16c-well)!important;
+  border:1px solid var(--cr16c-border)!important;
+  border-radius:10px;
+}
+.cr11-layout.cr9-layout .editor-block-removed strong {color:var(--cr16c-text)!important;}
+/* Revisão e alertas: sem mudar gravidade, permissão ou persistência. */
+.cr11-layout.cr9-layout .editor-review-warning {color:var(--cr16c-warning)!important;}
+.cr11-layout.cr9-layout :is(.editor-error,.operation-warning) {color:var(--cr16c-error)!important;}
+.cr11-layout.cr9-layout .editor-feedback {color:var(--cr16c-success)!important;}
+.cr11-layout.cr9-layout .editor-review-dialog {color:var(--cr16c-text);background:var(--cr16c-surface);}
+.cr11-layout.cr9-layout .editor-review-conflict {border-color:var(--cr16c-border);}
+/* Historico de versoes: metadados, termos e resumo coerentes com o painel. */
+.cr11-layout.cr9-layout :is(.history-content-meta,.history-free-text) {
+  background:var(--cr16c-well)!important;
+  border:1px solid var(--cr16c-border)!important;
+  color:var(--cr16c-muted)!important;
+  border-radius:10px;
+}
+.cr11-layout.cr9-layout .history-content-meta strong,
+.cr11-layout.cr9-layout .history-field dd,
+.cr11-layout.cr9-layout .history-version-option-top strong {color:var(--cr16c-text)!important;}
+.cr11-layout.cr9-layout .history-field {border-color:var(--cr16c-border);}
+.cr11-layout.cr9-layout .history-field dt {color:var(--cr16c-muted)!important;}
+.cr11-layout.cr9-layout .history-version-option-active {
+  background:var(--cr16c-raised)!important;
+  border-color:var(--cr9-focus)!important;
+  box-shadow:inset 3px 0 0 var(--cr9-focus)!important;
+}
+/* Acoes e estados: tirar branco/azul de botoes secundários no tema escuro.
+   Cores de perigo continuam semanticamente diferentes. */
+.cr11-layout.cr9-layout :is(.button-white,.button-selected,.history-open-button) {
+  background:var(--cr16c-raised)!important;
+  border:1px solid var(--cr16c-border)!important;
+  color:var(--cr16c-text)!important;
+  box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .history-delete-button {
+  background:var(--cr16c-well)!important;
+  color:var(--cr16c-error)!important;
+  border:1px solid var(--cr16c-border)!important;
+}
+.cr11-layout.cr9-layout .schedule-status {
+  background:var(--cr16c-raised)!important;
+  color:var(--cr16c-text)!important;
+  border:1px solid var(--cr16c-border)!important;
+}
+/* As acoes internas do construtor de modelos devem ser um grupo de botoes,
+   nao quatro barras da largura inteira do painel. */
+.cr11-layout.cr9-layout .managed-template-actions {
+  display:flex;flex-wrap:wrap;align-items:center;gap:9px;
+}
+.cr11-layout.cr9-layout .managed-template-actions > .button {
+  flex:0 1 auto;width:auto!important;max-width:100%;min-height:40px;
+  padding-inline:16px;white-space:normal;
+}
+.cr11-layout.cr9-layout .managed-template-actions > strong {
+  flex:1 1 100%;min-width:0;color:var(--cr16c-text);
+}
+/* Escala tipográfica mínima para descrições fotografadas muito pequenas. */
+.cr11-layout.cr9-layout .template-badge {font-size:10px;}
+.cr11-layout.cr9-layout .template-card-body > p,
+.cr11-layout.cr9-layout .template-meta,
+.cr11-layout.cr9-layout .implementation-notice p,
+.cr11-layout.cr9-layout .history-field :is(dt,dd) {font-size:12px;line-height:1.6;}
+.cr11-layout.cr9-layout .history-content-meta {font-size:12px;}
+.cr11-layout.cr9-layout :is(.editor-kind,.editor-fixed-value span) {font-size:12px;}
+/* Dropdown nativo: solicitar esquema correto ao sistema operacional;
+   o menu popup continua sujeito ao navegador/Windows. */
+.cr11-layout.cr9-layout select {color-scheme:dark;}
+:root[data-theme='light'] .cr11-layout.cr9-layout select {color-scheme:light;}
+.cr11-layout.cr9-layout select option {
+  color:var(--cr16c-text)!important;
+  background:var(--cr16c-surface)!important;
+}
+/* Foco visivel sem depender de um halo de botao azul legado. */
+.cr11-layout.cr9-layout :is(.button-white,.button-selected,.history-open-button,
+  .history-delete-button,.managed-template-actions .button):focus-visible {
+  outline:2px solid var(--cr9-focus)!important;outline-offset:3px;
+}
+@media (max-width:520px) {
+  .cr11-layout.cr9-layout .managed-template-actions > .button {flex:1 1 auto;}
+  .cr11-layout.cr9-layout .editor-fixed-value {flex-wrap:wrap;}
+}
+/* END DA/UI-06A.1 */
+
+
+/* ========================================================================
+   CRONOSSOM DA/UI-06A.2 — GLASS CONTROLADO, IMPORTACAO E NAVEGACAO
+   Regras consolidadas sobre V11. Sem interferir em fluxos de dados.
+   ======================================================================== */
+.cr11-layout.cr9-layout {
+  --cr16g-glass:rgba(26,27,31,.80);
+  --cr16g-outline:rgba(255,255,255,.12);
+  --cr16g-highlight:rgba(255,255,255,.055);
+  --cr16g-shadow:0 18px 40px rgba(0,0,0,.20);
+  --cr16g-control:#1c1d21;
+  --cr16g-control-line:#43444a;
+  --cr16g-blur:12px;
+}
+:root[data-theme='light'] .cr11-layout.cr9-layout {
+  --cr16g-glass:rgba(255,255,255,.81);
+  --cr16g-outline:rgba(30,32,37,.13);
+  --cr16g-highlight:rgba(255,255,255,.92);
+  --cr16g-shadow:0 15px 36px rgba(20,22,28,.075);
+  --cr16g-control:#f1f1ef;
+  --cr16g-control-line:#c8c9c7;
+  --cr16g-blur:10px;
+}
+/* 1. Vidro apenas no envelope principal. Blocos internos se organizam
+   com espaco e divisores, nao com novas molduras de vidro. */
+.cr11-layout.cr9-layout :is(.settings-card,.trash-selection,.history-filter-row) {
+  background:linear-gradient(145deg,var(--cr16g-highlight),transparent 52%),var(--cr16g-glass)!important;
+  border:1px solid var(--cr16g-outline)!important;
+  box-shadow:inset 0 1px 0 var(--cr16g-highlight),var(--cr16g-shadow)!important;
+  -webkit-backdrop-filter:blur(var(--cr16g-blur)) saturate(1.08);
+  backdrop-filter:blur(var(--cr16g-blur)) saturate(1.08);
+  border-radius:18px!important;
+}
+.cr11-layout.cr9-layout :is(.schedule-card,.stat-card,.history-version-panel,.history-content-panel) {
+  background:linear-gradient(150deg,var(--cr16g-highlight),transparent 65%),var(--cr16g-glass)!important;
+  border:1px solid var(--cr16g-outline)!important;
+  box-shadow:inset 0 1px var(--cr16g-highlight),0 10px 24px rgba(0,0,0,.085)!important;
+  border-radius:16px!important;
+}
+/* Avisos lineares: nao produzir faixas de cor de largura arbitraria. */
+.cr11-layout.cr9-layout :is(.settings-card-content > .setting-status,.cr16-import-workspace > .editor-feedback,
+    .cr16-import-workspace > .editor-error) {
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  padding:7px 0 7px 13px;border-left:2px solid currentColor!important;border-radius:0!important;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace {
+  --cr16-import-width:min(100%,700px);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+  width:100%;min-width:0;max-width:860px;margin:24px 0 0;
+  padding:0!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;color:var(--cr9-ink);
+}
+.cr11-layout.cr9-layout .cr16-import-workspace > h3 {
+  margin:0 0 9px;color:var(--cr9-ink)!important;letter-spacing:-.028em;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace > .cr16-import-intro,
+.cr11-layout.cr9-layout .cr16-import-workspace > .cr16-import-footnote {
+  max-width:72ch;margin:0 0 13px;line-height:1.65;color:var(--cr9-muted)!important;
+}
+/* O fieldset conserva semantica/legend, mas vira uma secao editorial plana. */
+.cr11-layout.cr9-layout .cr16-import-workspace > fieldset.cr16-import-protected {
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+  margin:26px 0 0!important;padding:20px 0 0!important;
+  border:0!important;border-top:1px solid var(--cr16g-outline)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .cr16-import-protected > legend {
+  padding:0 12px 0 0!important;margin:0!important;max-width:100%;
+  font-size:clamp(14px,1.5vw,17px);font-weight:650;color:var(--cr9-ink)!important;
+  background:transparent!important;border:0!important;
+}
+.cr11-layout.cr9-layout .cr16-import-protected > .cr16-import-intro {
+  margin:9px 0 18px;color:var(--cr9-muted)!important;max-width:75ch;line-height:1.65;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker {
+  display:grid;gap:8px;min-width:0;max-width:100%;width:var(--cr16-import-width);
+  margin:10px 0 14px;position:relative;box-sizing:border-box;
+}
+/* Elimina as placas de fundo que apareciam atras dos rotulos. */
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-label {
+  display:block!important;max-width:100%;padding:0!important;margin:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:var(--cr9-ink)!important;font-size:12px;font-weight:650;line-height:1.5;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-label::before,
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-label::after {
+  content:none!important;display:none!important;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-row {
+  min-height:54px;width:100%;max-width:100%;box-sizing:border-box;
+  padding:8px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--cr16g-control)!important;border:1px solid var(--cr16g-control-line)!important;
+  border-radius:13px!important;box-shadow:inset 0 1px 0 var(--cr16g-highlight)!important;
+  color:var(--cr9-ink)!important;transition:border-color 180ms,background-color 180ms,box-shadow 180ms;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-button {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-height:36px;padding:7px 13px;max-width:100%;border:0!important;border-radius:9px!important;
+  background:color-mix(in srgb,var(--cr9-ink) 11%,transparent)!important;
+  color:var(--cr9-ink)!important;font-weight:670;box-shadow:none!important;
+  transition:background-color 170ms,transform 170ms;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-name {
+  min-width:0;flex:1 1 190px;color:var(--cr9-muted)!important;font-size:12px;overflow-wrap:anywhere;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker:focus-within .backup-file-picker-row {
+  outline:2px solid var(--cr9-focus)!important;outline-offset:2px;border-color:var(--cr9-focus)!important;
+}
+.cr11-layout.cr9-layout .cr16-import-protected > label[for='backup-encrypted-import-password'] {
+  display:block;max-width:100%;margin:16px 0 8px;color:var(--cr9-ink)!important;
+  background:transparent!important;font-weight:650;font-size:12px;
+}
+.cr11-layout.cr9-layout .cr16-import-protected > input[type='password'] {
+  display:block;box-sizing:border-box;width:var(--cr16-import-width)!important;max-width:100%!important;
+  min-width:0;min-height:46px;padding:10px 13px;
+  border:1px solid var(--cr16g-control-line)!important;border-radius:11px!important;
+  background:var(--cr16g-control)!important;color:var(--cr9-ink)!important;
+}
+.cr11-layout.cr9-layout .cr16-import-protected > .cr16-import-action {
+  display:inline-flex;width:auto;max-width:100%;min-height:43px;margin:15px 0 0;
+  padding-inline:17px;align-items:center;justify-content:center;white-space:normal;
+}
+.cr11-layout.cr9-layout .cr16-import-protected > .cr16-import-footnote {
+  margin:16px 0 0;color:var(--cr9-muted)!important;line-height:1.7;max-width:82ch;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-analysis-results {
+  width:100%;max-width:100%;box-sizing:border-box;min-width:0;
+  padding-top:22px;margin-top:22px;border-top:1px solid var(--cr16g-outline);
+}
+/* 2. Navegacao: recorte horizontal 50% -> 0%, sem esticar textos. */
+.cr11-layout .cr11-nav {
+  --cr11-nav-clip:50%;
+  width:min(960px,calc(100% - 24px));top:12px;
+  transform:translate3d(-50%,0,0);
+  opacity:var(--cr11-nav-opacity,0);
+  clip-path:inset(0 var(--cr11-nav-clip) 0 var(--cr11-nav-clip) round 17px);
+  transform-origin:center;will-change:auto;
+  transition:none;
+}
+.cr11-layout .cr11-nav-bar {
+  min-height:57px;gap:clamp(5px,.8vw,13px);padding:7px 10px;
+  border:1px solid var(--cr16g-outline);border-radius:17px;
+  background:linear-gradient(145deg,var(--cr16g-highlight),transparent 65%),var(--cr16g-glass);
+  -webkit-backdrop-filter:blur(var(--cr16g-blur)) saturate(1.08);
+  backdrop-filter:blur(var(--cr16g-blur)) saturate(1.08);
+  box-shadow:inset 0 1px 0 var(--cr16g-highlight),var(--cr16g-shadow);
+}
+.cr11-layout .cr11-brand {gap:7px;padding:3px 4px;}
+.cr11-layout .cr11-links {gap:1px;}
+.cr11-layout .cr11-link {
+  min-height:44px;padding:8px clamp(7px,.7vw,12px);
+  border-radius:10px;transition:background-color 170ms ease,color 170ms ease,transform 170ms ease;
+}
+.cr11-layout .cr11-link::after {left:30%;right:30%;bottom:4px;height:2px;transition:transform 200ms cubic-bezier(.2,.8,.2,1);}
+.cr11-layout .cr11-link[aria-current='page'] {background:color-mix(in srgb,var(--cr9-ink) 9%,transparent);color:var(--cr9-ink);}
+.cr11-layout .cr11-theme,.cr11-layout .cr11-smooth {
+  min-height:42px!important;border-radius:10px!important;
+  background:color-mix(in srgb,var(--cr9-ink) 6%,transparent)!important;
+  border:1px solid var(--cr16g-outline)!important;
+  color:var(--cr9-ink)!important;
+}
+.cr11-layout .cr11-brand:focus-visible,.cr11-layout .cr11-link:focus-visible,
+.cr11-layout .cr11-theme:focus-visible,.cr11-layout .cr11-smooth:focus-visible {
+  outline:2px solid var(--cr9-focus)!important;outline-offset:3px;
+}
+/* Ancoras e foco nao devem ficar ocultos atras da barra flutuante. */
+.cr11-layout .main-content:not(.cr9-page-body--home) {scroll-padding-top:115px;}
+.cr11-layout :is(.page-heading,.section-heading,.settings-card,.history-header) {scroll-margin-top:120px;}
+@media(hover:hover) and (pointer:fine) {
+  .cr11-layout .cr11-link:hover {transform:translateY(-1px);background:color-mix(in srgb,var(--cr9-ink) 8%,transparent);}
+  .cr11-layout .cr11-smooth:hover,.cr11-layout .cr11-theme:hover {background:color-mix(in srgb,var(--cr9-ink) 11%,transparent)!important;}
+  .cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker:hover .backup-file-picker-row {
+    border-color:var(--cr9-muted)!important;
+  }
+}
+@media (max-width:920px) {
+  .cr11-layout .cr11-nav {width:calc(100% - 18px);top:9px;}
+  .cr11-layout .cr11-nav-bar {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:'brand controls' 'links links';row-gap:2px;
+    padding:6px 10px 8px;min-height:92px;
+  }
+  .cr11-layout .cr11-links {justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;}
+  .cr11-layout .cr11-link {flex:0 0 auto;min-height:42px;padding-inline:12px;}
+}
+@media (max-width:420px) {
+  .cr11-layout .cr11-nav {width:calc(100% - 14px);}
+  .cr11-layout .cr11-brand-type strong {font-size:12px;}
+  .cr11-layout .cr11-theme {max-width:96px;min-height:39px!important;}
+  .cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-row {gap:7px;padding:8px;}
+  .cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-name {flex:1 1 100%;}
+  .cr11-layout.cr9-layout .cr16-import-protected > .cr16-import-action {width:100%;}
+}
+@media (prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-link,
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-theme,
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-smooth,
+  :root:not([data-cr-motion='full']) .cr11-layout.cr9-layout .backup-file-picker-row {
+    transition:none!important;transform:none!important;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .cr11-layout.cr9-layout :is(.settings-card,.trash-selection,.history-filter-row,.schedule-card,
+     .stat-card,.history-version-panel,.history-content-panel),
+  .cr11-layout .cr11-nav-bar {background:var(--cr9-surface)!important;}
+}
+/* DA/UI-06A.2.1 — proporcoes editoriais e espacamento profissional.
+   Painel de configuracoes mais contido; editor preserva area adicional. */
+.cr11-layout.cr9-page-create .main-content:not(.cr9-page-body--home) {
+  width:min(100%,1260px);max-width:1260px;
+}
+.cr11-layout.cr9-page-settings .page-stack {max-width:1000px;margin-inline:auto;}
+.cr11-layout.cr9-page-settings .settings-card-content {min-width:0;width:100%;}
+.cr11-layout.cr9-page-settings .settings-card-content > p {max-width:76ch;line-height:1.75;}
+.cr11-layout.cr9-page-settings .settings-card-content > h2 {
+  font-size:clamp(19px,1.65vw,24px);letter-spacing:-.035em;line-height:1.3;
+}
+.cr11-layout.cr9-layout .page-heading > div {min-width:0;max-width:100%;}
+.cr11-layout.cr9-layout .page-heading .eyebrow {letter-spacing:.15em;font-size:10px;line-height:1.55;}
+@media (max-width:760px) {
+  .cr11-layout .main-content:not(.cr9-page-body--home) {
+    width:100%;max-width:100%;padding:148px clamp(16px,3.4vw,22px) 72px;
+  }
+  .cr11-layout .page-heading h1 {font-size:clamp(29px,7vw,41px);max-width:100%;}
+  .cr11-layout .page-heading p {font-size:14px;max-width:100%;}
+  .cr11-layout.cr9-page-settings .page-stack {max-width:100%;}
+}
+@media (max-width:380px) {
+  .cr11-layout .main-content:not(.cr9-page-body--home) {padding-inline:14px;}
+  .cr11-layout.cr9-page-settings .settings-card {gap:11px;}
+  .cr11-layout.cr9-page-settings .settings-card-icon {width:33px;height:33px;}
+}
+/* END DA/UI-06A.2.1 */
+/* END DA/UI-06A.2 */
+
+
+/* DA/UI-06A.2.2 — acabamento e regressões visuais. Somente a shell V11.
+   Alinhamento, alertas, vidro, navbar compacta e modais sem salto geometrico. */
+.cr11-layout.cr9-layout {
+  --cr16g-glass:rgba(29,31,35,.61);
+  --cr16g-highlight:rgba(255,255,255,.075);
+  --cr16g-outline:rgba(255,255,255,.13);
+  --cr16g-control:rgba(34,36,41,.70);
+  --cr16g-control-line:rgba(255,255,255,.17);
+  --cr16g-blur:15px;
+  --cr16p-alert:#ff9b96;
+  --cr16p-warning:#ff9993;
+}
+:root[data-theme='light'] .cr11-layout.cr9-layout {
+  --cr16g-glass:rgba(255,255,255,.69);
+  --cr16g-highlight:rgba(255,255,255,.88);
+  --cr16g-outline:rgba(24,28,33,.12);
+  --cr16g-control:rgba(255,255,255,.77);
+  --cr16g-control-line:rgba(28,32,36,.19);
+  --cr16g-blur:12px;
+  --cr16p-alert:#b03934;
+  --cr16p-warning:#a63834;
+}
+/* O vidro e uma camada principal, nao um novo cartao dentro de cada cartao. */
+.cr11-layout.cr9-layout :is(.editor-panel,.preview-panel,.settings-card,.history-filter-row,
+    .schedule-card,.stat-card,.trash-selection,.history-version-panel,.history-content-panel) {
+  background:linear-gradient(145deg,var(--cr16g-highlight),transparent 57%),var(--cr16g-glass)!important;
+  border-color:var(--cr16g-outline)!important;
+  -webkit-backdrop-filter:blur(var(--cr16g-blur)) saturate(1.05);
+  backdrop-filter:blur(var(--cr16g-blur)) saturate(1.05);
+  box-shadow:inset 0 1px 0 var(--cr16g-highlight),0 13px 34px rgba(0,0,0,.10)!important;
+}
+/* Formularios complexos: evitar placas retangulares herdadas. */
+.cr11-layout.cr9-layout .managed-template-block,
+.cr11-layout.cr9-layout .managed-template-block > .managed-template-fields,
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker,
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-label,
+.cr11-layout.cr9-layout .cr16-import-protected > .cr16-import-intro,
+.cr11-layout.cr9-layout .cr16-import-protected > label[for='backup-encrypted-import-password'] {
+  background:transparent!important;box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .managed-template-block {
+  border:0!important;padding:0!important;margin-top:10px;border-radius:0!important;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker {
+  border:0!important;outline:0!important;padding:0!important;
+}
+.cr11-layout.cr9-layout .cr16-import-workspace .backup-file-picker-row,
+.cr11-layout.cr9-layout .cr16-import-protected > input[type='password'] {
+  background:var(--cr16g-control)!important;
+  border-color:var(--cr16g-control-line)!important;
+  box-shadow:inset 0 1px 0 var(--cr16g-highlight)!important;
+}
+/* A barra de adicao nasce alinhada pela base, e quebra sem overflow. */
+.cr11-layout.cr9-layout .managed-template-add-row {
+  display:grid;grid-template-columns:minmax(160px,230px) auto;
+  justify-content:start;align-items:end;gap:11px;margin-top:18px;
+}
+.cr11-layout.cr9-layout .managed-template-add-row > .editor-field {width:100%;min-width:0;margin:0;}
+.cr11-layout.cr9-layout .managed-template-add-row > .editor-field select,
+.cr11-layout.cr9-layout .managed-template-add-row > .managed-template-add-button {
+  min-height:44px;height:44px;box-sizing:border-box;margin:0;
+}
+.cr11-layout.cr9-layout .managed-template-add-row > .managed-template-add-button {
+  align-self:end;width:auto!important;padding-inline:18px;
+}
+/* Opcoes: acordeao leve e indicacao aberta/fechada inequivoca, sem triangulo nativo. */
+.cr11-layout.cr9-layout .managed-template-block > details {
+  padding:0 0 8px!important;margin-top:6px;
+  border:0!important;border-top:1px solid var(--cr16g-outline)!important;
+  border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;
+}
+.cr11-layout.cr9-layout .managed-template-block > details > summary {
+  display:flex;align-items:center;gap:10px;list-style:none;
+  min-height:45px;margin:0 0 6px;padding:8px 10px 8px 2px;
+  border-radius:10px;line-height:1.35;font-size:14px;font-weight:640;
+  color:var(--cr9-ink);background:transparent;cursor:pointer;
+  transition:color 160ms ease,background-color 160ms ease;
+}
+.cr11-layout.cr9-layout .managed-template-block > details > summary::-webkit-details-marker {display:none;}
+.cr11-layout.cr9-layout .managed-template-block > details > summary::after {
+  content:'+';display:grid;place-items:center;flex:0 0 25px;
+  width:25px;height:25px;margin-inline-start:auto;border-radius:8px;
+  border:1px solid var(--cr16g-outline);font-size:17px;font-weight:460;
+  background:color-mix(in srgb,var(--cr9-ink) 5%,transparent);
+}
+.cr11-layout.cr9-layout .managed-template-block > details[open] > summary::after {content:'−';}
+.cr11-layout.cr9-layout .managed-template-block > details > summary:focus-visible,
+.cr11-layout.cr9-layout .managed-template-check:focus-within {
+  outline:2px solid var(--cr9-focus);outline-offset:2px;
+}
+.cr11-layout.cr9-layout .managed-template-block > details > .managed-template-fields {
+  min-width:0;padding:6px 2px 10px;background:transparent!important;
+}
+.cr11-layout.cr9-layout .managed-template-check {
+  display:inline-flex;align-items:center;gap:10px;min-height:37px;
+  min-width:0;padding:6px 10px;border-radius:9px;
+  background:transparent;border:1px solid transparent;
+  font-size:13px;line-height:1.45;color:var(--cr9-ink);
+  transition:background-color 170ms ease,border-color 170ms ease;
+}
+.cr11-layout.cr9-layout .managed-template-check:has(input:checked) {
+  background:color-mix(in srgb,var(--cr9-ink) 6%,transparent);
+  border-color:var(--cr16g-outline);
+}
+.cr11-layout.cr9-layout .managed-template-check input[type='checkbox'] {
+  width:18px!important;height:18px!important;flex:0 0 18px;
+  margin:0;accent-color:var(--cr9-ink);cursor:pointer;
+}
+.cr11-layout.cr9-layout .managed-template-check:has(input:disabled) {opacity:.64;}
+/* Avisos: vermelho-terroso legivel em claro/escuro; sucesso continua verde. */
+.cr11-layout.cr9-layout .editor-review-dialog :is(.editor-review-warning,.editor-error),
+.cr11-layout.cr9-layout .editor-review-warning,
+.cr11-layout.cr9-layout .operation-warning {
+  color:var(--cr16p-warning)!important;
+}
+.cr11-layout.cr9-layout .editor-review-dialog .editor-error,
+.cr11-layout.cr9-layout .editor-error {
+  color:var(--cr16p-alert)!important;
+}
+.cr11-layout.cr9-layout .editor-review-dialog li:is(.editor-review-warning,.editor-error) {
+  margin-block:3px;padding-inline-start:3px;line-height:1.55;
+}
+/* O dialogo pode rolar caso haja conteudo real. Sua entrada, porem, nao
+   altera altura/posicao: evita a barra temporaria causada por transforms. */
+.cr11-layout.cr9-layout :is(dialog.editor-review-dialog[open],dialog.operation-dialog[open]) {
+  box-sizing:border-box;max-height:min(88dvh,900px);
+  overflow-x:hidden;overflow-y:auto;
+  transform:none!important;animation:cr16p-dialog-fade 180ms ease-out both!important;
+  background:var(--cr16g-glass);border:1px solid var(--cr16g-outline);
+  -webkit-backdrop-filter:blur(var(--cr16g-blur));backdrop-filter:blur(var(--cr16g-blur));
+}
+.cr11-layout.cr9-layout .operation-dialog:not(dialog) {
+  animation:cr16p-dialog-fade 180ms ease-out both!important;
+}
+@keyframes cr16p-dialog-fade {from{opacity:0}to{opacity:1}}
+/* Nav compacta sem sacrificar os seis destinos nem os controles. */
+@media (min-width:921px) {
+  .cr11-layout .cr11-nav {width:min(846px,calc(100% - 24px));}
+  .cr11-layout .cr11-nav-bar {gap:7px;padding-inline:10px;}
+  .cr11-layout .cr11-link {padding-inline:8px;}
+  .cr11-layout .cr11-brand {gap:6px;padding-inline:2px;}
+  .cr11-layout .cr11-links {gap:0;}
+}
+@media (hover:hover) and (pointer:fine) {
+  .cr11-layout.cr9-layout .managed-template-block > details > summary:hover,
+  .cr11-layout.cr9-layout .managed-template-check:hover:not(:has(input:disabled)) {
+    background:color-mix(in srgb,var(--cr9-ink) 6%,transparent);
+  }
+}
+@media (max-width:520px) {
+  .cr11-layout.cr9-layout .managed-template-add-row {grid-template-columns:minmax(0,1fr);gap:9px;}
+  .cr11-layout.cr9-layout .managed-template-add-row > .managed-template-add-button {width:100%!important;}
+  .cr11-layout.cr9-layout .managed-template-block > details > summary {font-size:13px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout.cr9-layout :is(.managed-template-check,
+    .managed-template-block > details > summary,dialog.editor-review-dialog[open],dialog.operation-dialog[open]) {
+    transition:none!important;animation:none!important;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .cr11-layout.cr9-layout :is(.editor-panel,.preview-panel,.settings-card,.history-filter-row,
+    .schedule-card,.stat-card,.trash-selection,.history-version-panel,.history-content-panel,
+    dialog.editor-review-dialog[open],dialog.operation-dialog[open]) {
+    background:var(--cr9-surface)!important;
+  }
+}
+/* END DA/UI-06A.2.2 */
+
+
+/* ============================================================================
+   DA/UI-06B — HERO 2.0 / IDENTIDADE -> TEMPO -> SOM -> APLICAÇÃO
+   Abertura cinematográfica sem vídeos, WebGL nem loop permanente.
+   Os SVGs de fundo DA/UI-03, o logo oficial, o scroll real e os quatro
+   capítulos da V11 são preservados. Apenas novas camadas decorativas
+   recebem transformação/revelação; são aria-hidden.
+   ============================================================================ */
+.cr11-layout .cr11-story {
+  --cr16b-time-opacity:0;--cr16b-sound-opacity:0;--cr16b-action-opacity:0;--cr16b-mark-opacity:1;
+  --cr16b-wave-draw:1600;--cr16b-track-shift:32px;
+  --cr16b-soft:rgba(242,241,237,.28);--cr16b-line:rgba(242,241,237,.16);
+  --cr16b-glow:rgba(195,200,210,.105);--cr16b-text:#d5d6d9;
+  overflow:visible;
+}
+:root[data-theme='light'] .cr11-layout .cr11-story {
+  --cr16b-soft:rgba(42,43,48,.36);--cr16b-line:rgba(35,35,38,.15);
+  --cr16b-glow:rgba(141,151,171,.12);--cr16b-text:#515358;
+}
+.cr11-layout .cr11-story .cr10-stage {isolation:isolate;}
+.cr11-layout .cr16b-environment {position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+.cr11-layout .cr16b-glow {
+  position:absolute;inset:-15%;opacity:.88;
+  background:radial-gradient(ellipse 34% 40% at 50% 27%,var(--cr16b-glow),transparent 85%),
+    radial-gradient(ellipse 28% 26% at 85% 84%,var(--cr16b-glow),transparent 95%);
+}
+.cr11-layout .cr16b-fine-grid {
+  position:absolute;inset:12% -4% 8%;opacity:.17;
+  background-image:linear-gradient(90deg,transparent calc(100% - 1px),var(--cr16b-line) 100%);
+  background-size:clamp(100px,11vw,180px) 100%;
+  mask-image:linear-gradient(90deg,transparent 2%,black 23%,black 77%,transparent 98%);
+}
+.cr11-layout .cr16b-stage-frame {
+  position:absolute;left:clamp(22px,6vw,95px);right:clamp(22px,6vw,95px);
+  top:12%;display:flex;justify-content:space-between;align-items:center;
+  color:var(--cr16b-soft);font-size:9px;letter-spacing:.19em;font-weight:630;
+}
+.cr11-layout .cr16b-stage-frame:after {
+  content:'';position:absolute;top:calc(100% + 12px);left:0;right:0;
+  border-bottom:1px solid var(--cr16b-line);
+}
+.cr11-layout .cr11-story .cr10-sculpture {z-index:2;top:34%;width:clamp(125px,22vmin,232px);opacity:var(--cr16b-mark-opacity);}
+.cr11-layout .cr16b-mark-reveal {position:absolute;inset:0;opacity:1;}
+.cr11-layout .cr11-story .cr10-sculpture-front {
+  opacity:1;animation:none!important;transform:none!important;
+}
+@keyframes cr16b-mark-build {
+  from {opacity:0;clip-path:inset(100% 0 0 0);transform:translate3d(0,28px,0) scale(.97);}
+  65% {opacity:1;}
+  to {opacity:1;clip-path:inset(0 0 0 0);transform:translate3d(0,0,0) scale(1);}
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-mark-reveal {
+  animation:cr16b-mark-build 1.27s cubic-bezier(.18,.72,.21,1) both;
+}
+@keyframes cr16b-ambient-arrive {
+  from {opacity:0;transform:translateY(18px)}
+  to {opacity:1;transform:none}
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-glow {animation:cr16b-ambient-arrive 1.35s ease-out both;}
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-stage-frame {animation:cr16b-ambient-arrive 1s .12s ease-out both;}
+.cr11-layout .cr10-chapter--one > :is(.cr10-kicker,h1,p,.cr10-hero-actions) {opacity:1;}
+@keyframes cr16b-title-arrive {
+  from {opacity:0;transform:translate3d(0,17px,0);filter:blur(5px)}
+  to {opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr10-chapter--one .cr10-kicker {animation:cr16b-title-arrive .65s .35s both;}
+.cr11-layout .cr11-story[data-ready='true'] .cr10-chapter--one h1 {animation:cr16b-title-arrive .78s .49s both;}
+.cr11-layout .cr11-story[data-ready='true'] .cr10-chapter--one p {animation:cr16b-title-arrive .73s .61s both;}
+.cr11-layout .cr11-story[data-ready='true'] .cr10-chapter--one .cr10-hero-actions {animation:cr16b-title-arrive .74s .77s both;}
+.cr11-layout .cr16b-timeline,.cr11-layout .cr16b-sound,.cr11-layout .cr16b-workflow {
+  position:absolute;z-index:1;left:50%;top:clamp(160px,27svh,300px);
+  width:min(680px,76vw);color:var(--cr16b-text);
+  transform:translate3d(-50%,0,0);box-sizing:border-box;
+}
+.cr11-layout .cr16b-timeline {opacity:var(--cr16b-time-opacity);transform:translate3d(-50%,var(--cr16b-track-shift),0);}
+.cr11-layout .cr16b-rail-caption,.cr11-layout .cr16b-sound-caption,.cr11-layout .cr16b-workflow-caption {
+  display:block;font-size:9px;font-weight:680;letter-spacing:.19em;color:var(--cr16b-soft);
+  text-align:left;margin-bottom:24px;
+}
+.cr11-layout .cr16b-track {border-top:1px solid var(--cr16b-line);border-bottom:1px solid var(--cr16b-line);}
+.cr11-layout .cr16b-track-item {
+  display:grid;grid-template-columns:44px 18px minmax(0,1fr) 65px;
+  align-items:center;gap:clamp(9px,1.9vw,21px);min-height:46px;
+  padding:0 14px 0 2px;border-bottom:1px solid var(--cr16b-line);
+  font-size:clamp(11px,1vw,13px);letter-spacing:.01em;
+}
+.cr11-layout .cr16b-track-item:last-child {border:0;}
+.cr11-layout .cr16b-track-item i {font-style:normal;opacity:.68;font-size:10px;font-variant-numeric:tabular-nums;}
+.cr11-layout .cr16b-track-item b {width:8px;height:8px;border:1px solid var(--cr16b-soft);border-radius:50%;}
+.cr11-layout .cr16b-track-item:nth-child(2) b {background:var(--cr16b-soft);}
+.cr11-layout .cr16b-track-item em {font-style:normal;text-align:right;opacity:.6;font-size:10px;font-variant-numeric:tabular-nums;}
+.cr11-layout .cr16b-sound {opacity:var(--cr16b-sound-opacity);width:min(810px,85vw);top:clamp(160px,29svh,300px);}
+.cr11-layout .cr16b-waveform {width:100%;height:auto;max-height:210px;overflow:visible;}
+.cr11-layout .cr16b-waveform path {fill:none;vector-effect:non-scaling-stroke;}
+.cr11-layout .cr16b-waveform-base {stroke:var(--cr16b-line);stroke-width:1;}
+.cr11-layout .cr16b-waveform-main {
+  stroke:var(--cr16b-soft);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+  stroke-dasharray:1600;stroke-dashoffset:var(--cr16b-wave-draw);
+}
+.cr11-layout .cr16b-waveform-echo {stroke:var(--cr16b-line);stroke-width:1;}
+.cr11-layout .cr16b-sound-caption--end {text-align:right;margin:6px 0 0;}
+.cr11-layout .cr16b-workflow {opacity:var(--cr16b-action-opacity);width:min(700px,86vw);top:clamp(174px,30svh,320px);}
+.cr11-layout .cr16b-workflow-steps {display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.8vw,28px);padding-block:28px;border-top:1px solid var(--cr16b-line);border-bottom:1px solid var(--cr16b-line);}
+.cr11-layout .cr16b-workflow-steps span {font-size:clamp(11px,1.2vw,15px);font-weight:650;white-space:nowrap;}
+.cr11-layout .cr16b-workflow-steps i {font-style:normal;font-size:10px;opacity:.62;padding-right:8px;font-weight:450;}
+.cr11-layout .cr16b-workflow-steps b {width:clamp(14px,4vw,50px);height:1px;background:var(--cr16b-line);flex:0 1 auto;}
+/* A narrativa é linear no scroll, sem exigir hover, áudio, autoplay ou vídeo. */
+.cr11-layout .cr11-story .cr10-chapter h1,.cr11-layout .cr11-story .cr10-chapter h2 {font-weight:620;}
+.cr11-layout .cr11-story .cr10-chapter p {max-width:580px;}
+.cr11-layout .cr11-story .cr10-sculpture {transform:translate3d(calc(-50% + var(--cr10-pointer-x)),calc(-50% + var(--cr10-logo-y) + var(--cr10-pointer-y)),0) scale(var(--cr10-logo-scale));}
+/* Acessibilidade: rótulos e cenas decorativas não recebem foco. */
+@media(max-width:760px) {
+  .cr11-layout .cr16b-fine-grid {opacity:.12;}
+  .cr11-layout .cr16b-stage-frame {top:15%;left:20px;right:20px;font-size:7px;}
+  .cr11-layout .cr16b-stage-frame span:last-child {display:none;}
+  .cr11-layout .cr16b-edge-note {display:none;}
+  .cr11-layout .cr16b-timeline {width:min(500px,87vw);top:clamp(150px,26svh,270px);}
+  .cr11-layout .cr16b-track-item {min-height:38px;grid-template-columns:23px 10px minmax(0,1fr) 40px;padding-inline:3px;gap:7px;}
+  .cr11-layout .cr16b-timeline .cr16b-rail-caption {margin-bottom:15px;}
+  .cr11-layout .cr16b-sound {top:clamp(155px,29svh,280px);}
+  .cr11-layout .cr16b-workflow {top:clamp(165px,30svh,290px);width:90vw;}
+  .cr11-layout .cr16b-workflow-steps {gap:7px;}
+  .cr11-layout .cr16b-workflow-steps i {display:block;padding:0 0 3px;text-align:center;}
+}
+@media(max-width:420px) {
+  .cr11-layout .cr16b-fine-grid {opacity:.08;}
+  .cr11-layout .cr11-story .cr10-sculpture {top:30%;width:clamp(100px,33vw,140px);}
+  .cr11-layout .cr16b-timeline {top:26svh;}
+  .cr11-layout .cr16b-sound {top:30svh;}
+  .cr11-layout .cr16b-workflow {top:31svh;}
+  .cr11-layout .cr16b-workflow-steps span {font-size:10px;}
+  .cr11-layout .cr16b-workflow-steps b {width:7px;min-width:7px;}
+}
+@media(max-height:690px) {
+  .cr11-layout .cr16b-timeline,.cr11-layout .cr16b-sound,.cr11-layout .cr16b-workflow {top:27svh;}
+  .cr11-layout .cr16b-rail-caption,.cr11-layout .cr16b-sound-caption,.cr11-layout .cr16b-workflow-caption {margin-bottom:10px;}
+  .cr11-layout .cr16b-track-item {min-height:34px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story :is(.cr16b-glow,.cr16b-stage-frame,.cr16b-mark-reveal,.cr10-chapter--one > *) {animation:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr16b-mark-reveal {clip-path:none!important;opacity:1!important;transform:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story :is(.cr16b-timeline,.cr16b-sound,.cr16b-workflow) {opacity:0!important;}
+  :root[data-cr-motion='full'] .cr11-layout .cr11-story[data-ready='true'] .cr16b-mark-reveal {animation:cr16b-mark-build 1.27s cubic-bezier(.18,.72,.21,1) both!important;}
+}
+@supports not (clip-path:inset(0 0 0 0)) {
+  .cr11-layout .cr16b-mark-reveal {clip-path:none!important;}
+}
+/* FIM DA/UI-06B */
+
+/* ============================================================================
+  DA/UI-06B.1 — PROFUNDIDADE EM CAMADAS / PARALLAX CONTINUO NO SCROLL
+  Mesmo palco sticky, sem vídeo/áudio, WebGL, timers ou bibliotecas extras.
+  Quatro atos permanecem na árvore sem fades entre eles: entram de baixo,
+  atravessam e saem por cima; a marca desce girando sobre o eixo vertical.
+  ============================================================================ */
+.cr11-layout .cr11-story {
+  --cr16c-intro-y:0vh;--cr16c-time-y:108vh;--cr16c-sound-y:116vh;--cr16c-action-y:108vh;
+  --cr16c-mark-down:0vh;--cr16c-mark-side:0vw;--cr16c-mark-side-mobile:0vw;--cr16c-mark-rotate-y:0deg;--cr16c-mark-rotate-x:0deg;
+  --cr16c-grid-y:0vh;--cr16c-details-y:0vh;--cr16c-frame-y:0vh;--cr16c-fog-near-y:0vh;--cr16c-fog-far-y:0vh;
+  perspective:1100px;
+}
+.cr11-layout .cr11-story .cr10-stage {perspective:1100px;perspective-origin:50% 39%;}
+/* O stage ja corta as camadas fora do viewport: evita scrollbar e relayout. */
+.cr11-layout .cr11-story .cr16b-environment {overflow:hidden;transform-style:flat;}
+.cr11-layout .cr11-story .cr10-chapter {
+  opacity:1!important;visibility:visible!important;will-change:transform;
+  backface-visibility:hidden;
+}
+.cr11-layout .cr11-story .cr10-chapter--one {transform:translate3d(-50%,var(--cr16c-intro-y),0)!important;}
+.cr11-layout .cr11-story .cr10-chapter--two {transform:translate3d(-50%,var(--cr16c-time-y),0)!important;}
+.cr11-layout .cr11-story .cr10-chapter--three {transform:translate3d(-50%,var(--cr16c-sound-y),0)!important;}
+.cr11-layout .cr11-story .cr10-chapter--four {transform:translate3d(-50%,var(--cr16c-action-y),0)!important;}
+/* Os próprios objetos são parte da mesma viagem vertical, não surgem por fade. */
+.cr11-layout .cr11-story .cr16b-timeline,
+.cr11-layout .cr11-story .cr16b-sound,
+.cr11-layout .cr11-story .cr16b-workflow {opacity:1!important;will-change:transform;}
+.cr11-layout .cr11-story .cr16b-timeline {transform:translate3d(-50%,var(--cr16c-time-y),0)!important;}
+.cr11-layout .cr11-story .cr16b-sound {transform:translate3d(-50%,var(--cr16c-sound-y),0)!important;}
+.cr11-layout .cr11-story .cr16b-workflow {transform:translate3d(-50%,var(--cr16c-action-y),0)!important;}
+.cr11-layout .cr11-story .cr16b-fine-grid {transform:translate3d(0,var(--cr16c-grid-y),0);}
+.cr11-layout .cr11-story .cr16b-stage-frame {transform:translate3d(0,var(--cr16c-frame-y),0);}
+.cr11-layout .cr11-story .cr11-editorial-details {transform:translate3d(0,var(--cr16c-details-y),0);}
+.cr11-layout .cr11-story .cr10-hud {transform:translate3d(0,var(--cr16c-frame-y),0);}
+/* Vidro atmosférico: só gradientes CSS com baixa opacidade, estáticos ao parar o scroll. */
+.cr11-layout .cr11-story .cr16c-fog {
+  position:absolute;pointer-events:none;border-radius:50%;z-index:0;
+  filter:blur(clamp(16px,3vw,42px));
+  background:radial-gradient(ellipse at center,rgba(200,207,215,.12),rgba(200,207,215,.038) 39%,transparent 76%);
+}
+.cr11-layout .cr11-story .cr16c-fog--far {
+  left:-12%;top:12%;width:62%;height:80%;opacity:.55;
+  transform:translate3d(0,var(--cr16c-fog-far-y),0);
+}
+.cr11-layout .cr11-story .cr16c-fog--near {
+  right:-19%;bottom:-42%;width:73%;height:85%;opacity:.62;
+  transform:translate3d(0,var(--cr16c-fog-near-y),0);
+}
+:root[data-theme='light'] .cr11-layout .cr11-story .cr16c-fog {
+  background:radial-gradient(ellipse at center,rgba(83,98,116,.12),rgba(83,98,116,.035) 38%,transparent 73%);
+}
+/* Somente o conteúdo da marca gira em Y/X. O palco externo permanece estável:
+   transform não altera a geometria de scroll, foco ou navbar. */
+.cr11-layout .cr11-story .cr10-sculpture {
+  opacity:1!important;
+  transform:translate3d(calc(-50% + var(--cr16c-mark-side) + var(--cr10-pointer-x)),calc(-50% + var(--cr16c-mark-down) + var(--cr10-pointer-y)),0)
+    scale(var(--cr10-logo-scale))!important;
+  transform-style:preserve-3d;
+}
+.cr11-layout .cr11-story .cr16b-mark-reveal {
+  opacity:1!important;
+  animation:none!important;
+  clip-path:none!important;
+  transform:rotateY(var(--cr16c-mark-rotate-y)) rotateX(var(--cr16c-mark-rotate-x))!important;
+  transform-style:preserve-3d;
+  backface-visibility:visible;
+  will-change:transform;
+}
+.cr11-layout .cr11-story .cr16b-mark-reveal img {backface-visibility:visible;}
+/* O início utiliza uma única entrada breve; depois tudo responde só ao scroll. */
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-mark-reveal {animation:none!important;}
+/* Fim de cada ato: os elementos saem de cena pelo topo, sem blend entre telas. */
+@media (max-width:760px) {
+  .cr11-layout .cr11-story .cr10-chapter {will-change:auto;}
+  .cr11-layout .cr11-story .cr10-sculpture {--cr16c-mark-side:var(--cr16c-mark-side-mobile);}
+  .cr11-layout .cr11-story .cr16c-fog--far {left:-34%;width:90%;opacity:.38;}
+  .cr11-layout .cr11-story .cr16c-fog--near {right:-39%;width:105%;opacity:.44;}
+}
+@media (max-width:420px) {
+  .cr11-layout .cr11-story .cr16c-fog {filter:blur(18px);}
+  .cr11-layout .cr11-story .cr16b-workflow {top:clamp(175px,22svh,220px);}
+  .cr11-layout .cr11-story .cr16b-stage-frame {font-size:7px;}
+}
+/* A redução de movimento é instantânea, sem objetos ocultos inacessíveis:
+   capítulos 2-4 são ocultados, a marca e os CTAs ficam estáveis. */
+@media (prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr10-chapter--one,
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr10-sculpture {
+    transform:translate3d(-50%,0,0)!important;
+  }
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr16b-mark-reveal {
+    transform:none!important;animation:none!important;
+  }
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story :is(.cr10-chapter--two,.cr10-chapter--three,.cr10-chapter--four) {display:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story :is(.cr16b-timeline,.cr16b-sound,.cr16b-workflow) {opacity:0!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr16c-fog {transform:none!important;}
+}
+/* A escolha explícita por movimento completo prevalece sobre os hotfixes antigos. */
+:root[data-cr-motion='full'] .cr11-layout .cr11-story .cr10-sculpture {
+  transform:translate3d(calc(-50% + var(--cr16c-mark-side) + var(--cr10-pointer-x)),calc(-50% + var(--cr16c-mark-down) + var(--cr10-pointer-y)),0)
+    scale(var(--cr10-logo-scale))!important;
+}
+:root[data-cr-motion='full'] .cr11-layout .cr11-story .cr10-chapter--one {
+  transform:translate3d(-50%,var(--cr16c-intro-y),0)!important;
+}
+/* END DA/UI-06B.1 */
+
+
+/* DA/UI-06B.2 — ENTREGAS DE CAMADA E MARCA VOLUMÉTRICA (sem bibliotecas novas)
+   Entradas breves de fade-up+blur; após a entrada, o parallax continua somente
+   por transform. A logo usa o SVG original e uma extrusão leve por CSS mask. */
+.cr11-layout .cr11-story {
+  --cr16d-mark-z:0px;
+  --cr16d-time-entry:0;--cr16d-sound-entry:0;--cr16d-action-entry:0;
+  --cr16d-time-blur:6px;--cr16d-sound-blur:6px;--cr16d-action-blur:6px;
+  --cr16d-logo-edge:rgba(110,122,138,.66);--cr16d-logo-edge-far:rgba(71,82,96,.42);
+}
+:root[data-theme='light'] .cr11-layout .cr11-story {
+  --cr16d-logo-edge:rgba(66,70,78,.58);--cr16d-logo-edge-far:rgba(118,121,126,.36);
+}
+/* O deslocamento inicial usa a propriedade individual translate, sem brigar
+   com transform utilizado para o scroll e a rotação 3D. */
+@keyframes cr16d-arrive {
+  0% {opacity:0;translate:0 23px;filter:blur(7px)}
+  100% {opacity:1;translate:0 0;filter:blur(0)}
+}
+@keyframes cr16d-ambient-arrive {
+  0% {opacity:0;translate:0 18px;filter:blur(5px)}
+  100% {opacity:var(--cr16d-ambient-opacity,1);translate:0 0;filter:blur(var(--cr18-ambient-blur,0px))}
+}
+.cr11-layout .cr11-story .cr16d-mark-arrival {
+  position:absolute;inset:0;transform-style:preserve-3d;opacity:1;
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr16d-mark-arrival {
+  animation:cr16d-arrive .94s cubic-bezier(.2,.73,.21,1) both;
+}
+.cr11-layout .cr11-story .cr10-sculpture {
+  transform:translate3d(calc(-50% + var(--cr16c-mark-side) + var(--cr10-pointer-x)),calc(-50% + var(--cr16c-mark-down) + var(--cr10-pointer-y)),var(--cr16d-mark-z))
+    scale(var(--cr10-logo-scale))!important;
+  z-index:2;
+}
+/* Profundidade real e leve: duas lâminas mascaradas pelo MESMO SVG oficial.
+   Não altera a marca nem acrescenta arquivos ou downloads. */
+@supports (mask-image:url('/cronossom-logo.svg')) {
+  .cr11-layout .cr11-story .cr16b-mark-reveal::before,
+  .cr11-layout .cr11-story .cr16b-mark-reveal::after {
+    content:'';position:absolute;inset:0;pointer-events:none;
+    mask:url('/cronossom-logo.svg') center/contain no-repeat;
+    -webkit-mask:url('/cronossom-logo.svg') center/contain no-repeat;
+    backface-visibility:visible;
+  }
+  .cr11-layout .cr11-story .cr16b-mark-reveal::before {
+    background:var(--cr16d-logo-edge-far);
+    transform:translate3d(2.5px,1.8px,-10px);
+  }
+  .cr11-layout .cr11-story .cr16b-mark-reveal::after {
+    background:var(--cr16d-logo-edge);
+    transform:translate3d(1.2px,1px,-5px);
+  }
+}
+.cr11-layout .cr11-story .cr16b-mark-reveal img {
+  position:relative;z-index:1;
+  filter:brightness(0) invert(1) drop-shadow(0 9px 11px rgba(0,0,0,.15));
+}
+:root[data-theme='light'] .cr11-layout .cr11-story .cr16b-mark-reveal img {
+  filter:brightness(0) drop-shadow(0 9px 10px rgba(0,0,0,.12));
+}
+/* Os elementos atmosféricos também chegam com a mesma linguagem de entrada.
+   Eles não são reiniciados em cada troca de capítulo. */
+.cr11-layout .cr11-story .cr16b-fine-grid {--cr16d-ambient-opacity:.11;}
+.cr11-layout .cr11-story .cr16b-stage-frame {--cr16d-ambient-opacity:var(--cr18-frame-alpha,1);--cr18-ambient-blur:var(--cr18-frame-blur,0px);}
+.cr11-layout .cr11-story .cr11-editorial-details {--cr16d-ambient-opacity:1;}
+.cr11-layout .cr11-story .cr10-hud {--cr16d-ambient-opacity:var(--cr18-frame-alpha,1);--cr18-ambient-blur:var(--cr18-frame-blur,0px);}
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-glow {
+  animation:cr16d-ambient-arrive 1.05s .08s ease-out both;
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-fine-grid {
+  animation:cr16d-ambient-arrive 1.04s .16s ease-out both;
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr16b-stage-frame {
+  animation:cr16d-ambient-arrive .83s .22s ease-out both;
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr11-editorial-details {
+  animation:cr16d-ambient-arrive .78s .3s ease-out both;
+}
+.cr11-layout .cr11-story[data-ready='true'] .cr10-hud {
+  animation:cr16d-ambient-arrive .82s .4s ease-out both;
+}
+/* Entradas dos objetos de fundo ocorrem embaixo do palco, SEM desvanecimento
+   quando saem por cima. O movimento dos grupos continua vindo das vars Y. */
+.cr11-layout .cr11-story .cr16b-timeline > *,
+.cr11-layout .cr11-story .cr16b-sound > *,
+.cr11-layout .cr11-story .cr16b-workflow > * {
+  transition:none;
+}
+.cr11-layout .cr11-story .cr16b-timeline > * {
+  opacity:var(--cr16d-time-entry);filter:blur(var(--cr16d-time-blur));
+}
+.cr11-layout .cr11-story .cr16b-sound > * {
+  opacity:var(--cr16d-sound-entry);filter:blur(var(--cr16d-sound-blur));
+}
+.cr11-layout .cr11-story .cr16b-workflow > * {
+  opacity:var(--cr16d-action-entry);filter:blur(var(--cr16d-action-blur));
+}
+.cr11-layout .cr11-story .cr16b-track-item span {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+/* Mais espaço livre entre a marca e a informação funcional; o sinal continua
+   em profundidade, mas não encobre títulos nem ações. */
+.cr11-layout .cr11-story .cr16b-timeline,
+.cr11-layout .cr11-story .cr16b-sound,
+.cr11-layout .cr11-story .cr16b-workflow {z-index:3;}
+.cr11-layout .cr11-story .cr10-chapter {z-index:4;}
+@media(max-width:760px) {
+  .cr11-layout .cr11-story .cr16b-fine-grid {--cr16d-ambient-opacity:.08;}
+  .cr11-layout .cr11-story .cr16b-mark-reveal::before,
+  .cr11-layout .cr11-story .cr16b-mark-reveal::after {opacity:.68;}
+  .cr11-layout .cr11-story .cr16b-timeline,
+  .cr11-layout .cr11-story .cr16b-sound,
+  .cr11-layout .cr11-story .cr16b-workflow {max-width:90vw;}
+}
+@media(max-width:420px) {
+  .cr11-layout .cr11-story .cr16b-timeline {max-width:87vw;}
+  .cr11-layout .cr11-story .cr16b-track-item em {font-size:8px;}
+  .cr11-layout .cr11-story .cr16b-track-item span {font-size:10px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story :is(.cr16d-mark-arrival,.cr16b-glow,.cr16b-fine-grid,.cr16b-stage-frame,.cr11-editorial-details,.cr10-hud) {
+    animation:none!important;translate:none!important;filter:none!important;opacity:1;
+  }
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr16b-fine-grid {opacity:.08;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr16b-mark-reveal img {filter:brightness(0) invert(1);}
+  :root[data-theme='light']:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr16b-mark-reveal img {filter:brightness(0);}
+}
+:root[data-cr-motion='full'] .cr11-layout .cr11-story .cr10-sculpture {
+  transform:translate3d(calc(-50% + var(--cr16c-mark-side) + var(--cr10-pointer-x)),calc(-50% + var(--cr16c-mark-down) + var(--cr10-pointer-y)),var(--cr16d-mark-z)) scale(var(--cr10-logo-scale))!important;
+}
+/* Limpeza da cena: os antigos cartões desenhados no SVG de background
+   cortavam a trajetória física da marca. A linha do tempo é o cenário agora. */
+.cr11-layout .cr11-story .cr10-stage {background-image:none!important;}
+/* Faixa de leitura separada da trajetória da marca. Não é cartão novo:
+   é um trilho de informação leve, nas áreas laterais livres. */
+@media(max-width:1000px) {
+  .cr11-layout .cr11-story .cr16b-timeline,
+  .cr11-layout .cr11-story .cr16b-sound,
+  .cr11-layout .cr11-story .cr16b-workflow {
+    left:37%;width:min(62vw,540px);max-width:none;
+  }
+}
+@media(max-width:560px) {
+  .cr11-layout .cr11-story .cr16b-timeline,
+  .cr11-layout .cr11-story .cr16b-sound,
+  .cr11-layout .cr11-story .cr16b-workflow {left:35%;width:62vw;}
+  .cr11-layout .cr11-story .cr16b-track-item {
+    grid-template-columns:14px 7px minmax(0,1fr);gap:6px;
+  }
+  .cr11-layout .cr11-story .cr16b-track-item em {display:none;}
+  .cr11-layout .cr11-story .cr16b-workflow-steps {
+    flex-direction:column;gap:7px;padding-block:12px;
+  }
+  .cr11-layout .cr11-story .cr16b-workflow-steps b {
+    width:1px;min-width:1px;height:9px;flex:0 0 auto;
+  }
+  .cr11-layout .cr11-story .cr16b-workflow-steps span {white-space:normal;text-align:center;}
+}
+/* END DA/UI-06B.2 */
+
+
+/* ======================================================================
+   CRONOSSOM DA/UI-06C — MORPH REAL ENTRE PÁGINAS, SEM DEPENDÊNCIAS
+   27/11/2026 — Só V11 e somente durante navegação nativa.
+   ====================================================================== */
+.cr11-layout .cr11-link .cr17-link-text {
+  position:relative;z-index:1;pointer-events:none;
+}
+.cr11-layout .cr17-active-indicator {
+  position:absolute;inset:2px 1px;z-index:0;pointer-events:none;
+  border-radius:10px;
+  background:var(--cr9-surface-hover);
+  border:1px solid color-mix(in srgb,var(--cr9-stroke) 28%,transparent);
+  box-shadow:inset 0 1px 0 #ffffff0c;
+}
+.cr11-layout .cr11-link--active {background:transparent;}
+.cr11-layout .cr11-link--active:hover {background:transparent;}
+/* DA/UI-06D: indicador persistente, sem snapshot independente. */
+/* Só o CTA da Home e o H1 Criar compartilham a âncora; em demais rotas
+   o heading mantém o tratamento de título já aprovado na DA/UI-05. */
+html[data-cr11-route-motion='native'][data-cr17-morph='hero-create'] .cr11-layout.cr9-page-home .cr10-chapter--one .cr10-primary {
+  view-transition-name:cr17-create-anchor;
+}
+html[data-cr11-route-motion='native'][data-cr17-morph='hero-create'] .cr11-layout.cr9-page-create .page-heading h1 {
+  view-transition-name:cr17-create-anchor;
+}
+html[data-cr11-route-motion='native']::view-transition-group(cr17-create-anchor) {
+  animation-duration:560ms;
+  animation-timing-function:cubic-bezier(.18,.77,.18,1);
+}
+html[data-cr11-route-motion='native']::view-transition-old(cr17-create-anchor) {
+  animation:cr17-morph-dissolve 220ms ease-in both;
+}
+html[data-cr11-route-motion='native']::view-transition-new(cr17-create-anchor) {
+  animation:cr17-morph-emerge 420ms 60ms cubic-bezier(.2,.73,.2,1) both;
+}
+html[data-cr11-route-motion='native']::view-transition-group(cr17-page-kicker) {
+  animation-duration:340ms;
+  animation-timing-function:cubic-bezier(.22,.78,.22,1);
+}
+html[data-cr11-route-motion='native']::view-transition-old(cr17-page-kicker) {animation:cr17-morph-dissolve 120ms ease-in both;}
+html[data-cr11-route-motion='native']::view-transition-new(cr17-page-kicker) {animation:cr17-morph-emerge 300ms ease-out both;}
+@keyframes cr17-morph-dissolve {from {opacity:1;}to {opacity:0;}}
+@keyframes cr17-morph-emerge {from {opacity:0;}to {opacity:1;}}
+/* No reduzido, nenhum grupo compartilhado causa movimento residual. */
+@media (prefers-reduced-motion:reduce) {
+  :root:not([data-cr-motion='full']) .cr11-layout :is(.cr17-active-indicator,.cr17-link-text) {transition:none!important;}
+  :root:not([data-cr-motion='full'])::view-transition-group(cr17-create-anchor),
+  :root:not([data-cr-motion='full'])::view-transition-group(cr17-page-kicker),
+  :root:not([data-cr-motion='full'])::view-transition-old(cr17-create-anchor),
+  :root:not([data-cr-motion='full'])::view-transition-new(cr17-create-anchor),
+  :root:not([data-cr-motion='full'])::view-transition-old(cr17-page-kicker),
+  :root:not([data-cr-motion='full'])::view-transition-new(cr17-page-kicker) {animation-duration:.01ms!important;}
+}
+/* END DA/UI-06C */
+
+
+/* DA/UI-06D — linguagem de movimento unificada. Dimensões e composição preservadas. */
+.cr11-layout .cr11-nav {
+  --cr11-nav-p:1;--cr11-nav-scale:1;--cr11-nav-clip:0%;--cr11-nav-opacity:1;
+  opacity:1;clip-path:none;visibility:visible;pointer-events:auto;
+}
+.cr11-layout .cr11-story .cr10-hud {top:calc(var(--cr18-nav-bottom,110px) + 10px);}
+.cr11-layout .cr11-story .cr16b-stage-frame {top:max(12%,calc(var(--cr18-nav-bottom,110px) + 32px));}
+.cr11-layout .cr11-story .cr11-motion-choice,
+.cr11-layout .cr11-story[data-motion='reduced'] .cr11-motion-choice {top:calc(var(--cr18-nav-bottom,110px) + 8px);}
+.cr11-layout .cr11-story:has(.cr11-motion-choice) .cr10-hud span:last-child {display:none;}
+.cr11-layout .cr18-nav-arrival {
+  animation:cr18-nav-arrive 720ms cubic-bezier(.22,.76,.18,1) both;
+}
+@keyframes cr18-nav-arrive {
+  0% {clip-path:inset(50% 50% 50% 50% round 17px);opacity:0;}
+  24% {clip-path:inset(42% 45% 42% 45% round 17px);opacity:.85;}
+  60% {clip-path:inset(15% 10% 15% 10% round 17px);opacity:1;}
+  100% {clip-path:inset(0 0 0 0 round 17px);opacity:1;}
+}
+/* O evento de foco encerra a entrada, sem reiniciá-la. Dimensões finais intactas. */
+
+.cr11-layout .cr11-links {position:relative;isolation:isolate;}
+.cr11-layout .cr11-links > .cr17-active-indicator {
+  inset:var(--cr18-indicator-y,2px) auto auto 0;
+  height:var(--cr18-indicator-height,0px);z-index:0;
+  width:var(--cr18-indicator-width,0px);
+  transform:translateX(var(--cr18-indicator-x,0px));
+  background:color-mix(in srgb,var(--cr9-ink) 9%,transparent);
+  border:1px solid color-mix(in srgb,var(--cr9-ink) 12%,transparent);
+  box-sizing:border-box;view-transition-name:none;
+  transition:transform 310ms cubic-bezier(.22,.76,.18,1),width 310ms cubic-bezier(.22,.76,.18,1);
+}
+.cr11-layout .cr11-links > .cr17-active-indicator:not([data-positioned='true']) {transition:none;opacity:0;}
+.cr11-layout .cr11-link {z-index:1;transform:none!important;}
+.cr11-layout .cr11-link[aria-current='page'],.cr11-layout .cr11-link[aria-current='page']:hover {background:transparent;}
+.cr11-layout .cr11-link::after {display:none;}
+/* A barra inteira fica acima dos snapshots de conteúdo; o snapshot novo é
+   renderizado sem crossfade, sem deslocamento e sem destacar o indicador. */
+html[data-cr11-route-motion='native'] .cr11-layout .cr11-nav {view-transition-name:cr18-navigation;}
+html[data-cr11-route-motion='native']::view-transition {pointer-events:none;}
+html[data-cr11-route-motion='native']::view-transition-group(cr18-navigation) {animation:none;z-index:100;}
+html[data-cr11-route-motion='native']::view-transition-old(cr18-navigation) {animation:none;display:none;}
+html[data-cr11-route-motion='native']::view-transition-new(cr18-navigation) {animation:none;mix-blend-mode:normal;}
+html[data-cr11-route-motion='native']::view-transition-old(root) {animation:cr18-route-out 180ms ease-in both;}
+html[data-cr11-route-motion='native']::view-transition-new(root) {animation:cr18-route-in 360ms 70ms var(--cr11-route-ease) both;mix-blend-mode:normal;}
+html[data-cr11-route-motion='native']::view-transition-old(cr11-page-heading),
+html[data-cr11-route-motion='native']::view-transition-old(cr17-page-kicker) {animation:cr18-route-out 180ms ease-in both;}
+html[data-cr11-route-motion='native']::view-transition-new(cr11-page-heading),
+html[data-cr11-route-motion='native']::view-transition-new(cr17-page-kicker) {animation:cr18-route-in 360ms 70ms var(--cr11-route-ease) both;}
+@keyframes cr18-route-out {from {opacity:1;transform:translateY(0);filter:blur(0);}to {opacity:0;transform:translateY(-10px);filter:blur(4px);}}
+@keyframes cr18-route-in {from {opacity:0;transform:translateY(14px);filter:blur(4px);}to {opacity:1;transform:translateY(0);filter:blur(0);}}
+/* Evita duas animações de entrada concorrentes com o fallback WAAPI. */
+.cr11-layout .cr9-page-body:not(.cr9-page-body--home),
+.cr11-layout .main-content:not(.cr9-page-body--home) .page-heading {animation:none;}
+/* Seções reais: envelopes por interseção, sem empilhar filtros em descendentes. */
+.cr11-layout .cr11-observed {opacity:.18;translate:0 12px;transform:none;filter:blur(3px);transition:opacity 300ms var(--cr11-ease),translate 300ms var(--cr11-ease),filter 300ms var(--cr11-ease);}
+.cr11-layout .cr11-observed.cr18-above {translate:0 -12px;}
+.cr11-layout .cr11-observed.cr11-inview {opacity:1;translate:none;filter:none;}
+/* O foco revela o controle sem alterar a geometria durante o clique. */
+.cr11-layout .cr11-observed:focus-within {opacity:1;filter:none;transition:translate 300ms var(--cr11-ease)!important;}
+/* A rotação não recebe filtro: preserve-3d não deve ser achatado por blur. */
+.cr11-layout .cr11-story .cr10-chapter--one {opacity:var(--cr10-intro-opacity,1)!important;filter:blur(var(--cr18-intro-blur,0px));}
+.cr11-layout .cr11-story .cr10-chapter--two {opacity:var(--cr10-ch2-opacity,0)!important;filter:blur(var(--cr16d-time-blur,4px));}
+.cr11-layout .cr11-story .cr10-chapter--three {opacity:var(--cr10-ch3-opacity,0)!important;filter:blur(var(--cr16d-sound-blur,4px));}
+.cr11-layout .cr11-story .cr10-chapter--four {opacity:var(--cr10-ch4-opacity,0)!important;filter:blur(var(--cr16d-action-blur,4px));}
+.cr11-layout .cr11-story .cr10-chapter:focus-within {opacity:1!important;filter:none;}
+/* Um filtro por grupo, em vez de um por item de trilha. */
+.cr11-layout .cr11-story :is(.cr16b-timeline,.cr16b-sound,.cr16b-workflow) > * {opacity:1;filter:none;}
+.cr11-layout .cr11-story .cr16b-timeline {opacity:var(--cr16d-time-entry,0)!important;filter:blur(var(--cr16d-time-blur,4px));}
+.cr11-layout .cr11-story .cr16b-sound {opacity:var(--cr16d-sound-entry,0)!important;filter:blur(var(--cr16d-sound-blur,4px));}
+.cr11-layout .cr11-story .cr16b-workflow {opacity:var(--cr16d-action-entry,0)!important;filter:blur(var(--cr16d-action-blur,4px));}
+/* O último ato e a marca saem quando o palco sticky deixa o viewport. */
+.cr11-layout .cr11-story[data-departing='true'] .cr10-sculpture {opacity:var(--cr18-stage-alpha,1)!important;}
+.cr11-layout .cr11-story[data-departing='true'] .cr16d-mark-arrival {filter:blur(var(--cr18-stage-blur,0px))!important;}
+.cr11-layout .cr11-story[data-departing='true'] .cr11-editorial-details {opacity:var(--cr18-stage-alpha,1)!important;filter:blur(var(--cr18-stage-blur,0px))!important;}
+.cr11-layout .cr11-story[data-departing='true'] :is(.cr16b-glow,.cr16b-fine-grid) {opacity:calc(var(--cr16d-ambient-opacity,1) * var(--cr18-stage-alpha,1))!important;}
+.cr11-layout .cr11-story[data-departing='true'] .cr16c-fog--far {opacity:calc(.55 * var(--cr18-stage-alpha,1))!important;}
+.cr11-layout .cr11-story[data-departing='true'] .cr16c-fog--near {opacity:calc(.62 * var(--cr18-stage-alpha,1))!important;}
+@media (max-width:760px) {
+  .cr11-layout .cr11-story .cr10-chapter--one {filter:blur(min(2px,var(--cr18-intro-blur,0px)));}
+  .cr11-layout .cr11-story .cr10-chapter--two {filter:blur(min(2px,var(--cr16d-time-blur,0px)));}
+  .cr11-layout .cr11-story .cr10-chapter--three {filter:blur(min(2px,var(--cr16d-sound-blur,0px)));}
+  .cr11-layout .cr11-story .cr10-chapter--four {filter:blur(min(2px,var(--cr16d-action-blur,0px)));}
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-cr-motion='full'] .cr11-layout .cr11-observed {transition:opacity 300ms var(--cr11-ease),translate 300ms var(--cr11-ease),filter 300ms var(--cr11-ease)!important;}
+  :root[data-cr-motion='full'] .cr11-layout .cr11-observed:focus-within {transition:translate 300ms var(--cr11-ease)!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr18-nav-arrival {animation:none!important;clip-path:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr17-active-indicator {transition:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-observed {opacity:1!important;translate:none!important;filter:none!important;transition:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr10-chapter--one {opacity:1!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr10-chapter,
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story .cr10-chapter > * {filter:none!important;}
+  :root:not([data-cr-motion='full']) .cr11-layout .cr11-story :is(.cr16b-timeline,.cr16b-sound,.cr16b-workflow) {opacity:0!important;filter:none!important;}
+}
+/* END DA/UI-06D */
+
+/* QA-G.05: foco por teclado revela a faixa sem disputar o scroll-snap.
+   A rolagem por toque e o Morph de seleção continuam inalterados. */
+@media (max-width:920px) {
+  .cr11-layout .cr11-links:has(.cr11-link:focus-visible) {scroll-snap-type:none;}
+  .cr11-layout .cr11-links .cr11-link:focus-visible {outline-offset:-3px;}
+}
+
+/* Conteúdo operacional deve permanecer legível antes de entrar no viewport.
+   A entrada conserva o deslocamento, sem atenuar textos e controles. */
+.cr11-layout:not(.cr9-page-home) .cr11-observed {
+  opacity:1;filter:none;
+  transition-property:translate;
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-cr-motion='full'] .cr11-layout:not(.cr9-page-home) .cr11-observed {
+    transition:translate 300ms var(--cr11-ease)!important;
+  }
+}

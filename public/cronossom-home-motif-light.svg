@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" fill="none"><g stroke="#484B54" stroke-opacity="0.13" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+<!-- 1. Discrete vertical time axis: left third; no symbols in central focus area -->
+<path d="M150 160 V750" stroke-dasharray="2 15"/>
+<path d="M150 160 H260 M150 330 H238 M150 512 H295 M150 750 H240"/>
+<circle cx="150" cy="160" r="5"/><circle cx="150" cy="330" r="5"/><circle cx="150" cy="512" r="5"/><circle cx="150" cy="750" r="5"/>
+<path d="M260 149 V171 M238 320 V340 M295 501 V523 M240 739 V761"/>
+<!-- 2. Chronogram, upper right; silent UI grammar rather than a fake screenshot -->
+<rect x="1172" y="156" width="273" height="181" rx="15"/>
+<path d="M1193 195 H1424"/>
+<circle cx="1208" cy="176" r="3"/><circle cx="1224" cy="176" r="3"/>
+<rect x="1198" y="219" width="58" height="18" rx="5"/>
+<path d="M1270 228 H1394 M1405 228 H1418"/>
+<rect x="1198" y="258" width="58" height="18" rx="5"/>
+<path d="M1270 267 H1357 M1368 267 H1418"/>
+<rect x="1198" y="297" width="58" height="18" rx="5"/>
+<path d="M1270 306 H1386"/>
+<!-- 3. Sound strip, lower right, only one wave, no repeated grid -->
+<path d="M1110 708 H1185 l11 -20 16 42 14 -83 15 122 18 -68 12 24 15 -11 H1498"/>
+<path d="M1110 744 H1498" stroke-dasharray="1 13"/>
+<!-- quiet connection curve -->
+<path d="M1345 337 C1360 395 1330 419 1390 468 S1464 540 1430 595" stroke-dasharray="3 16"/>
+</g></svg>

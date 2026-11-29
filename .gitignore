@@ -29,3 +29,10 @@ backups/
 # Playwright local artifacts
 /playwright-report/
 /test-results/
+
+# Temporary intervention backups and QA artifacts
+/.cronossom-backups/
+/test-results-warm/
+*.backup-*
+*.bak
+*.bak-*

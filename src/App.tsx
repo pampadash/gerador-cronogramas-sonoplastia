@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './App.css'
+import { useTheme } from './theme/useTheme.ts'
+import { CinematicHero } from './cinematic/CinematicHero.tsx'
+import { ExperienceV8 } from './experience/ExperienceV8.tsx'
+import { HomeExperienceV9 } from './experience/HomeExperienceV9.tsx'
+import { SiteNavigationV9 } from './experience/SiteNavigationV9.tsx'
+import { HomeExperienceV10 } from './experience/HomeExperienceV10.tsx'
+import { SiteNavigationV10 } from './experience/SiteNavigationV10.tsx'
+import { HomeExperienceV11 } from './experience/HomeExperienceV11.tsx'
+import { SiteNavigationV11 } from './experience/SiteNavigationV11.tsx'
+import { flushSync } from 'react-dom'
 import { createBackupDocument } from './backup/exportBackup.ts'
 import { createEncryptedBackupDownload } from './backup/exportEncryptedBackup.ts'
 import { BackupAnalysisPanel } from './BackupAnalysisPanel.tsx'
@@ -98,36 +108,54 @@ const navigation: { id: Page; label: string; icon: IconName }[] = [
   { id: 'settings', label: 'Configurações e backup', icon: 'settings' },
 ]
 
+const pageKickers: Record<Page, string> = {
+  home: 'VISÃO DA PROGRAMAÇÃO',
+  create: 'PREPARAÇÃO DO CULTO',
+  templates: 'ESTRUTURAS REUTILIZÁVEIS',
+  schedules: 'ARQUIVO DE PROGRAMAÇÕES',
+  trash: 'RECUPERAÇÃO E EXCLUSÃO',
+  settings: 'PRIVACIDADE E SEGURANÇA',
+}
+
 const pageTitles: Record<Page, { title: string; subtitle: string }> = {
   home: {
     title: 'Visão geral',
-    subtitle: 'Organize a sonoplastia das suas programações em um só lugar.',
+    subtitle: 'Uma visão clara das programações, dos modelos disponíveis e dos cronogramas que você acompanha.',
   },
   create: {
     title: 'Criar cronograma',
-    subtitle: 'Comece escolhendo a estrutura da programação.',
+    subtitle: 'Escolha a estrutura do culto, organize cada momento e prepare uma versão pronta para revisão.',
   },
   templates: {
     title: 'Meus modelos',
-    subtitle: 'Consulte as estruturas que vão orientar seus cronogramas.',
+    subtitle: 'Crie e aperfeiçoe estruturas reutilizáveis sem alterar os modelos oficiais.',
   },
   schedules: {
     title: 'Meus cronogramas',
-    subtitle: 'Consulte seus cronogramas e versões salvos neste dispositivo.',
+    subtitle: 'Encontre programações anteriores, compare versões e retome seu trabalho com segurança.',
   },
   trash: {
     title: 'Lixeira',
-    subtitle: 'Consulte e restaure cronogramas e versões excluídos.',
+    subtitle: 'Restaure registros quando necessário e revise cuidadosamente as exclusões definitivas.',
   },
   settings: {
     title: 'Configurações e backup',
-    subtitle: 'Preferências e ferramentas para proteger seus dados.',
+    subtitle: 'Cuide dos dados deste dispositivo: exporte, proteja e confira backups antes de importar.',
   },
 }
 
 function App() {
+  const { mode, setMode } = useTheme()
 
-const [page, setPage] = useState<Page>('home')
+const [page, setPage] = useState<Page>(() => {
+  // Os documentos legais vivem em URLs próprias; o retorno pode apontar a uma tela real da aplicação.
+  const destination = new URLSearchParams(window.location.search).get('pagina')
+  return destination === 'create' || destination === 'templates' || destination === 'schedules' || destination === 'trash' || destination === 'settings' ? destination : 'home'
+})
+const previewV8 = new URLSearchParams(window.location.search).get('cr-stage') === 'v8'
+const useV9 = !['v8', 'legacy'].includes(new URLSearchParams(window.location.search).get('cr-stage') ?? '')
+const useV10 = useV9 && new URLSearchParams(window.location.search).get('cr-stage') !== 'v9'
+const useV11 = useV10 && new URLSearchParams(window.location.search).get('cr-stage') !== 'v10'
 const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const focusAfterMenuNavigation = useRef(false)
 
@@ -170,12 +198,122 @@ const [sessionId, setSessionId] = useState(() => {
     }
   }, [sessionId, selectedTemplate])
 
-  function navigate(nextPage: Page) {
-    setPage(nextPage)
-    setMobileMenuOpen(false)
+  // DA/UI-06C: referência e geração garantem limpeza nas navegações repetidas.
+  const routeTransitionRef = useRef<ViewTransition | null>(null)
+  const routeEpochRef = useRef(0)
+  const routeFallbackRef = useRef<Animation | null>(null)
+
+  function navigate(nextPage: Page, intent: 'standard' | 'hero-create' = 'standard') {
+    const root = document.documentElement
+    const epoch = ++routeEpochRef.current
+    routeFallbackRef.current?.cancel()
+    routeFallbackRef.current = null
+    // Cancela apenas o snapshot anterior, sem alterar os dados da página.
+    if (routeTransitionRef.current) {
+      routeTransitionRef.current.skipTransition()
+      routeTransitionRef.current = null
+    }
+    delete root.dataset.cr11RouteMotion
+    delete root.dataset.cr17Morph
+
+    if (nextPage === page) {
+      setMobileMenuOpen(false)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+
+    const update = () => { setPage(nextPage); setMobileMenuOpen(false) }
+    const focusDestination = () => {
+      if (!useV11 || routeEpochRef.current !== epoch) return
+      document.querySelector<HTMLElement>(nextPage === 'home' ? '#cr10-hero-title' : '.main-content .page-heading h1')?.focus({ preventScroll: true })
+    }
+    const scrollTop = () => window.scrollTo({ top: 0, behavior: 'instant' })
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches && root.dataset.crMotion !== 'full'
+    // WebKit apresentou crashes ao compor snapshots de rotas consecutivas.
+    // Mantém o fallback WAAPI nesse motor até revalidar a transição nativa.
+    const ua = navigator.userAgent
+    const webkitEngine = /AppleWebKit/i.test(ua) && !/(Chrome|Chromium|Edg|OPR)\//i.test(ua)
+    const nativeTransition = typeof document.startViewTransition === 'function' && !webkitEngine
+
+    // Fallback V11: saída e entrada finitas, sem bloquear dados nem reaplicar rota obsoleta.
+    const fallback = () => {
+      const content = () => document.querySelector<HTMLElement>(
+        page === 'home' ? '.cr11-layout .cr10-stage' : '.cr11-layout .main-content')
+      const previous = content()
+      const commit = () => {
+        if (routeEpochRef.current !== epoch) return
+        routeFallbackRef.current = null
+        flushSync(update)
+        scrollTop()
+        const incoming = document.querySelector<HTMLElement>(nextPage === 'home'
+          ? '.cr11-layout .cr10-stage' : '.cr11-layout .main-content')
+        if (!incoming || typeof incoming.animate !== 'function') { focusDestination(); return }
+        const arrival = incoming.animate([
+          { opacity: 0, translate: '0 14px', filter: 'blur(4px)' },
+          { opacity: 1, translate: '0 0', filter: 'blur(0px)' },
+        ], { duration: 340, easing: 'cubic-bezier(.22,.76,.18,1)' })
+        routeFallbackRef.current = arrival
+        const finish = () => {
+          if (routeEpochRef.current !== epoch) return
+          routeFallbackRef.current = null
+          focusDestination()
+        }
+        void arrival.finished.then(finish, finish)
+      }
+      if (!previous || typeof previous.animate !== 'function') { commit(); return }
+      const exit = previous.animate([
+        { opacity: 1, translate: '0 0', filter: 'blur(0px)' },
+        { opacity: 0, translate: '0 -10px', filter: 'blur(4px)' },
+      ], { duration: 160, easing: 'ease-in', fill: 'forwards' })
+      routeFallbackRef.current = exit
+      void exit.finished.then(() => { exit.cancel(); commit() }, () => { /* navegação substituída */ })
+    }
+
+    if (useV9 && !reducedMotion && nativeTransition) {
+      // Somente a V11 ativa nomes compartilhados; as versões legadas mantêm o fluxo original.
+      if (useV11) {
+        const source = intent === 'hero-create' && page === 'home' && nextPage === 'create'
+          ? document.querySelector<HTMLElement>('.cr10-chapter--one:not([inert]) .cr10-primary')
+          : null
+        const visibleSource = source && source.getBoundingClientRect().width > 0
+        root.dataset.cr17Morph = visibleSource ? 'hero-create' : page !== 'home' && nextPage !== 'home' ? 'internal' : 'scene'
+        root.dataset.cr11RouteMotion = 'native'
+      }
+      let transition: ViewTransition
+      try {
+        transition = document.startViewTransition(() => {
+          if (useV11 && routeEpochRef.current !== epoch) return
+          flushSync(update)
+          scrollTop()
+        })
+      } catch {
+        delete root.dataset.cr11RouteMotion
+        delete root.dataset.cr17Morph
+        if (useV11) fallback()
+        else { update(); window.requestAnimationFrame(() => { scrollTop(); focusDestination() }) }
+        return
+      }
+      routeTransitionRef.current = transition
+      // O término pode ocorrer após outra navegação: nunca limpar a transição mais recente.
+      const finish = () => {
+        if (routeEpochRef.current !== epoch) return
+        if (routeTransitionRef.current === transition) routeTransitionRef.current = null
+        delete root.dataset.cr11RouteMotion
+        delete root.dataset.cr17Morph
+        focusDestination()
+      }
+      // ready pode rejeitar quando uma navegação substitui o snapshot.
+      if (useV11) void transition.ready.catch(() => undefined)
+      void transition.finished.then(finish, finish)
+    } else if (useV11 && !reducedMotion) {
+      fallback()
+    } else {
+      update()
+      window.requestAnimationFrame(() => { scrollTop(); focusDestination() })
+    }
   }
 
-function startNewSchedule(template: TemplateId | null = null) {
+function startNewSchedule(template: TemplateId | null = null, intent: 'standard' | 'hero-create' = 'standard') {
   const nextSessionId = crypto.randomUUID()
   setSelectedTemplate(template)
 
@@ -190,7 +328,7 @@ function startNewSchedule(template: TemplateId | null = null) {
     // A sessão permanece ativa em memória.
   }
 
-  navigate('create')
+  navigate('create', intent)
 }
 
 function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: string) {
@@ -233,7 +371,24 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
   }).format(new Date())
 
   return (
-    <div className="app-shell">
+    <div className={page === 'home' && previewV8 ? 'app-shell cr-preview-v8' : useV9 ? `app-shell cr9-layout${useV10 ? ' cr10-layout' : ''}${useV11 ? ' cr11-layout' : ''} cr9-page-${page}` : 'app-shell'}>
+      {useV9 && (useV11 ? (
+        <SiteNavigationV11 page={page} mode={mode} setMode={setMode} onNavigate={navigate} />
+      ) : useV10 ? (
+        <SiteNavigationV10
+          page={page}
+          mode={mode}
+          setMode={setMode}
+          onNavigate={navigate}
+        />
+      ) : (
+        <SiteNavigationV9
+          page={page}
+          mode={mode}
+          setMode={setMode}
+          onNavigate={navigate}
+        />
+      ))}
       <aside className="sidebar">
         <button className="brand" onClick={() => navigate('home')} title="Ir para o início">
           <img className="brand-mark" src="/cronossom-logo.svg" alt="" />
@@ -296,7 +451,17 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
             <Icon name="chevron-right" size={15} />
             <strong>{currentPage.title}</strong>
           </div>
-          <div className="topbar-date"><Icon name="calendar" size={16} /> {today}</div>
+          <div className="cr-topbar-actions">
+            <label className="cr-theme-control" htmlFor="cronossom-theme">
+              Tema
+              <select id="cronossom-theme" value={mode} onChange={(event) => setMode(event.target.value as typeof mode)}>
+                <option value="system">Automático</option>
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+              </select>
+            </label>
+            <div className="topbar-date"><Icon name="calendar" size={16} /> {today}</div>
+          </div>
         </header>
 
         {mobileMenuOpen && (
@@ -315,10 +480,10 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
           </nav>
         )}
 
-        <main className="main-content">
+        <main key={useV9 ? page : undefined} className={useV9 ? `main-content cr9-page-body${page === 'home' ? ' cr9-page-body--home' : ''}` : 'main-content'}>
           <div className="page-heading">
             <div>
-              <div className="eyebrow">ESPAÇO DE TRABALHO</div>
+              <div className="eyebrow">{pageKickers[page]}</div>
               <h1 tabIndex={-1}>{currentPage.title}</h1>
               <p>{currentPage.subtitle}</p>
             </div>
@@ -331,11 +496,44 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
           </div>
 
           {page === 'home' && (
-            <HomePage
-              onCreate={() => startNewSchedule()}
-              onTemplates={() => navigate('templates')}
-              onSchedules={() => navigate('schedules')}
-            />
+            <>
+              {previewV8 && (
+                <ExperienceV8
+                  onCreate={() => startNewSchedule()}
+                  onTemplates={() => navigate('templates')}
+                  onSchedules={() => navigate('schedules')}
+                  onTrash={() => navigate('trash')}
+                  onSettings={() => navigate('settings')}
+                  mode={mode}
+                  setMode={setMode}
+                />
+              )}
+              {useV9 && (useV11 ? (
+                <HomeExperienceV11
+                  onCreate={() => startNewSchedule(null, 'hero-create')}
+                  onSchedules={() => navigate('schedules')}
+                  onTemplates={() => navigate('templates')}
+                />
+              ) : useV10 ? (
+                <HomeExperienceV10
+                  onCreate={() => startNewSchedule()}
+                  onSchedules={() => navigate('schedules')}
+                  onTemplates={() => navigate('templates')}
+                />
+              ) : (
+                <HomeExperienceV9
+                  onCreate={() => startNewSchedule()}
+                  onSchedules={() => navigate('schedules')}
+                  onTemplates={() => navigate('templates')}
+                />
+              ))}
+              <HomePage
+                onCreate={() => startNewSchedule()}
+                onTemplates={() => navigate('templates')}
+                onSchedules={() => navigate('schedules')}
+                showHero={!previewV8 && !useV9}
+              />
+            </>
           )}
 
 {page === 'create' && (
@@ -367,9 +565,23 @@ function selectTemplateForNewSchedule(template: TemplateId, nextSessionId?: stri
           {page === 'settings' && <SettingsPage />}
         </main>
 
-        <footer className="app-footer">
-          <span>Gerador de Cronogramas para Sonoplastia</span>
-          <span>Projeto local · Versão inicial</span>
+        <footer className="legal-footer">
+          <div className="legal-footer-inner">
+            <div className="legal-footer-brand">
+              <img src="/cronossom-logo.svg" alt="" width="29" height="38" />
+              <span><strong>CRONOSSOM</strong><small>SONOPLASTIA</small></span>
+            </div>
+            {/* Outra aba mantém o editor e as operações de backup em andamento. */}
+            <nav aria-label="Documentos legais (abrem em nova aba)">
+              <a href="/termos/" target="_blank" rel="noopener noreferrer">Termos de Uso</a>
+              <a href="/privacidade/" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>
+              <a href="/cookies/" target="_blank" rel="noopener noreferrer">Cookies e armazenamento</a>
+            </nav>
+            <div className="legal-footer-meta">
+              <div className="legal-footer-brand legal-footer-credit"><span><strong>Yan William Veloso da Costa</strong><small>Amarath Pampadash</small></span></div>
+              <small className="legal-footer-note">Documentos abrem em nova aba.</small>
+            </div>
+          </div>
         </footer>
       </div>
 
@@ -401,10 +613,12 @@ function HomePage({
   onCreate,
   onTemplates,
   onSchedules,
+  showHero = true,
 }: {
   onCreate: () => void
   onTemplates: () => void
   onSchedules: () => void
+  showHero?: boolean
 }) {
   const [total, setTotal] = useState(0)
   const [recent, setRecent] = useState<HomeRecentItem[]>([])
@@ -469,46 +683,7 @@ function HomePage({
 
   return (
     <div className="page-stack">
-      <section className="welcome-banner">
-        <div className="welcome-copy">
-          <span className="banner-kicker">
-            <span className="banner-kicker-dot" /> ORGANIZAÇÃO SEM COMPLICAÇÃO
-          </span>
-          <h2>Uma programação bem organizada começa aqui.</h2>
-          <p>
-            Monte cronogramas de sonoplastia com uma estrutura clara,
-            pronta para revisar e compartilhar.
-          </p>
-          <button className="button button-white" onClick={onCreate}>
-            <Icon name="plus" size={18} />
-            Começar cronograma
-            <Icon name="arrow-up-right" size={17} />
-          </button>
-        </div>
-
-        <div className="welcome-graphic" aria-hidden="true">
-          <div className="graphic-ring ring-one" />
-          <div className="graphic-ring ring-two" />
-          <div className="graphic-sheet">
-            <div className="sheet-top"><span /><span /><span /></div>
-            <div className="sheet-title-line" />
-            <div className="sheet-line long" />
-            <div className="sheet-line medium" />
-            <div className="sheet-block">
-              <Icon name="music" size={22} /><span /><span />
-            </div>
-            <div className="sheet-line long" />
-            <div className="sheet-line short" />
-            <div className="sheet-check"><Icon name="check" size={16} /></div>
-          </div>
-          <div className="graphic-note note-top">
-            <Icon name="calendar" size={19} />
-          </div>
-          <div className="graphic-note note-bottom">
-            <Icon name="check" size={19} />
-          </div>
-        </div>
-      </section>
+      {showHero && <CinematicHero onCreate={onCreate} onSchedules={onSchedules} />}
 
       <section className="stats-grid" aria-label="Resumo do espaço de trabalho">
         <article className="stat-card">
@@ -538,7 +713,7 @@ function HomePage({
         <div className="section-heading">
           <div>
             <h2>Comece por aqui</h2>
-            <p>Escolha o próximo passo para organizar sua programação.</p>
+            <p>Da escolha do modelo à revisão final, cada etapa tem seu lugar.</p>
           </div>
         </div>
 
@@ -580,7 +755,7 @@ function HomePage({
         <div className="section-heading">
           <div>
             <h2>Atividade recente</h2>
-            <p>Seus últimos cronogramas salvos.</p>
+            <p>Acompanhe as programações recentes e retome o trabalho a partir do histórico.</p>
           </div>
           <button className="text-button" onClick={onSchedules}>
             Abrir histórico <Icon name="arrow-up-right" size={16} />
@@ -1238,7 +1413,7 @@ function CreatePage({
               <span className="notice-icon"><Icon name="clock" size={19} /></span>
               <div>
                 <strong>Escolha um modelo para começar</strong>
-                <p>O formulário será montado de acordo com a definição selecionada.</p>
+                <p>Após selecionar um modelo, os campos necessários aparecerão aqui, na ordem prevista.</p>
               </div>
             </div>
           )}
@@ -1502,7 +1677,7 @@ function SettingsPage() {
         <div className="settings-card-content">
           <h2>Exportação e backup</h2>
           <p>Exporte cronogramas ativos e excluídos, versões, modelos personalizados e rascunhos em um arquivo JSON completo.</p>
-          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A importação JSON exige revisão de conflitos e confirmação explícita no painel abaixo. Backups criptografados podem ser analisados e importados com senha pelo painel abaixo; a segurança ampla permanece em revisão.</p>
+          <p><strong>Atenção:</strong> este arquivo não é criptografado. Pode conter nomes, textos e links pessoais; guarde-o em local privado. A importação JSON exige revisão de conflitos e confirmação explícita no painel abaixo. Backups criptografados podem ser analisados e importados com a senha original pelo painel abaixo.</p>
           <button type="button" className="button button-primary" disabled={exporting || encrypting} onClick={() => void handleExportBackup()}>
             {exporting ? 'Preparando backup…' : 'Exportar backup JSON'}
           </button>
@@ -1516,8 +1691,8 @@ function SettingsPage() {
         <div className="settings-card-icon"><Icon name="lock" size={21} /></div>
         <div className="settings-card-content">
           <h2>Proteção dos backups</h2>
-          <p>Exportação criptografada disponível para testes locais. O arquivo protegido exige esta senha para recuperação; se esquecê-la, não há como restaurá-la. A importação de arquivos criptografados está disponível em validação local (05.08), pelo painel de análise.</p>
-          <div className="setting-status"><span className="status-dot status-dot-muted" /> Exportação e importação protegidas em testes; revisão de segurança pendente</div>
+          <p>O backup criptografado protege o arquivo exportado com uma senha. Sem ela, não será possível restaurá-lo. A importação está disponível no painel de análise de backup. A proteção não se estende ao armazenamento local do navegador.</p>
+          <div className="setting-status"><span className="status-dot status-dot-muted" /> Backup protegido por senha</div>
           <label htmlFor="backup-encrypted-password">Senha do backup criptografado</label>
           <input id="backup-encrypted-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} value={encryptedPassword} disabled={encrypting || exporting} onChange={event => setEncryptedPassword(event.target.value)} />
           <label htmlFor="backup-encrypted-confirm">Confirmar senha do backup criptografado</label>
@@ -1529,7 +1704,6 @@ function SettingsPage() {
           {encryptedSuccess && <p role="status" className="editor-feedback">{encryptedSuccess}</p>}
           {encryptedError && <p role="alert" className="editor-error">{encryptedError}</p>}
         </div>
-        <span className="coming-soon">EM DESENVOLVIMENTO</span>
       </section>
 
       <div className="settings-footnote">

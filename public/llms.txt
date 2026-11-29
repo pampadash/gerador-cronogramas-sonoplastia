@@ -1,0 +1,15 @@
+# CRONOSSOM
+
+> Aplicação web para criação, edição e organização de cronogramas de sonoplastia de programações da igreja.
+
+O CRONOSSOM permite usar modelos de sábado e domingo, criar modelos personalizados, trabalhar em um editor visual ou de texto livre e gerar textos para compartilhar pelo WhatsApp. A aplicação não envia mensagens automaticamente.
+
+Os cronogramas, versões, modelos personalizados e rascunhos são armazenados no navegador com IndexedDB. Há histórico, duplicação, lixeira, exportação e importação de backup JSON e opção de backup criptografado por senha. A criptografia do backup não criptografa o banco local. Não é necessário criar uma conta. A abertura do site requer acesso à rede; não há garantia de uso offline.
+
+A interface é responsiva, com opções de tema e movimento. Os dados pertencentes a cada sessão de uso não fazem parte do conteúdo público deste site.
+
+## Documentos públicos
+
+- [Termos de Uso](https://cronossom.pages.dev/termos/)
+- [Política de Privacidade](https://cronossom.pages.dev/privacidade/)
+- [Cookies e armazenamento](https://cronossom.pages.dev/cookies/)

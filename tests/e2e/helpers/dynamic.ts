@@ -1,9 +1,10 @@
 import { writeFile } from 'node:fs/promises'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { expect } from '../fixtures.ts'
-import { home } from './app.ts'
+import { home, expectDestination } from './app.ts'
 import { readDatabase } from './storage.ts'
 import { navigateResponsive } from './trash.ts'
+import { navigationMetrics, topGeometry, revealGeometryControl } from './visual.ts'
 
 export type DynamicViewport = { width: number; height: number }
 export type DynamicControl = { name: string; locator: Locator; disabled?: boolean }
@@ -19,23 +20,13 @@ export async function beginDynamic(page: Page) {
 export async function targetPage(page: Page, size: DynamicViewport, label: string) {
   await page.setViewportSize(size)
   await navigateResponsive(page,label)
-  await expect(page.getByRole('heading',{level:1,name:label==='Início'?'Visão geral':label,exact:true})).toBeVisible()
+  await expectDestination(page, label)
 }
-async function stable(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  })
-}
-async function top(page: Page) {
-  await page.evaluate(() => window.scrollTo({top:0,left:0,behavior:'instant'}))
-  await stable(page)
-}
+async function top(page: Page) { await topGeometry(page) }
 async function reveal(page: Page, locator: Locator) {
   await expect(locator).toHaveCount(1)
   await expect(locator).toBeVisible()
-  await locator.evaluate(el => el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}))
-  await stable(page)
+  await revealGeometryControl(page, locator)
 }
 async function regionMetrics(locator: Locator) {
   return locator.evaluate(el=>{const r=el.getBoundingClientRect(), style=getComputedStyle(el);return {tag:el.tagName,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,clientHeight:el.clientHeight,scrollHeight:el.scrollHeight,viewportWidth:document.documentElement.clientWidth,viewportHeight:innerHeight,overflowX:style.overflowX,overflowY:style.overflowY,whiteSpace:style.whiteSpace,overflowWrap:style.overflowWrap}})
@@ -46,14 +37,14 @@ async function measure(page: Page, size: DynamicViewport, controls: DynamicContr
     const fontFaces: {family:string;status:FontFaceLoadStatus}[]=[]
     document.fonts.forEach(f=>{fontFaces.push({family:f.family,status:f.status})})
     return {width:innerWidth,height:innerHeight,clientWidth:root.clientWidth,scrollWidth:Math.max(root.scrollWidth,body.scrollWidth),scrollHeight:root.scrollHeight,
-      mainLeft:r.left,mainRight:r.right,mainWidth:r.width,devicePixelRatio,fontStack:getComputedStyle(body).fontFamily,fontFaces,
-      sidebarVisible:getComputedStyle(document.querySelector('.sidebar')!).display!=='none',bottomNavVisible:getComputedStyle(document.querySelector('.mobile-bottom-nav')!).display!=='none'}
+      mainLeft:r.left,mainRight:r.right,mainWidth:r.width,devicePixelRatio,fontStack:getComputedStyle(body).fontFamily,fontFaces}
   })
+  const navigation=await page.evaluate(navigationMetrics)
   const issues:string[]=[]
   if(documentMetrics.width!==size.width||documentMetrics.height!==size.height) issues.push('viewport divergente')
   if(documentMetrics.scrollWidth>documentMetrics.clientWidth+1) issues.push('overflow horizontal do documento')
   if(documentMetrics.mainLeft< -1||documentMetrics.mainRight>documentMetrics.clientWidth+1||documentMetrics.mainWidth<=0) issues.push('main fora dos limites')
-  if(documentMetrics.sidebarVisible!==(size.width>760)||documentMetrics.bottomNavVisible!==(size.width<=760)) issues.push('breakpoint de navegação divergente')
+  if(navigation.count!==1||!navigation.visible||!navigation.fixed||navigation.destinations!==6||navigation.sidebarVisible||navigation.bottomNavVisible||navigation.left< -1||navigation.right>size.width+1||navigation.top< -1||navigation.bottom>size.height+1||navigation.stripWidth<=0||(navigation.stripScrollWidth>navigation.stripWidth+2&&!['auto','scroll'].includes(navigation.stripOverflow))) issues.push('navegação V11 fora do contrato')
   const measured=[]
   for(const c of controls) {
     if(await c.locator.count()!==1||!(await c.locator.isVisible())) {issues.push(`${c.name}: ausente, ambíguo ou invisível`);continue}
@@ -71,7 +62,7 @@ async function measure(page: Page, size: DynamicViewport, controls: DynamicContr
     if(!disabled&&!rect.hit) issues.push(`${c.name}: centro obstruído`)
   }
   await top(page)
-  return {viewport:size,document:documentMetrics,controls:measured,issues}
+  return {viewport:size,document:documentMetrics,navigation,controls:measured,issues}
 }
 export async function focusRecord(page: Page) {
   return page.evaluate(()=>{const e=document.activeElement;return {tag:e?.tagName??null,text:e?.textContent?.trim().slice(0,160)??null,label:e?.getAttribute('aria-label')??null,inDialog:!!e?.closest('dialog[open]')}})

@@ -12,13 +12,8 @@ export const modes = { selected: 'Selecionar itens manualmente', schedules: 'Tod
 export const purgeButton = (page: Page) => page.getByRole('button', { name: 'Excluir selecionados definitivamente', exact: true })
 export const cancelButton = (dialog: Locator) => dialog.getByRole('button', { name: 'Cancelar', exact: true })
 export async function navigateResponsive(page: Page, label: string) {
-  const desktop = page.getByRole('navigation', { name: 'Navegação principal', exact: true })
-  if (await desktop.isVisible()) await navigate(page, label)
-  else {
-    await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
-    await page.getByRole('navigation', { name: 'Menu móvel', exact: true }).getByRole('button', { name: label, exact: true }).click()
-    await expect(page.getByRole('heading', { level: 1, name: label === 'Início' ? 'Visão geral' : label, exact: true })).toBeVisible()
-  }
+  // A mesma navegação V11 funciona em todas as larguras.
+  await navigate(page, label)
 }
 export async function expectSelectionCount(page: Page, schedules: number, versions: number) {
   await expect(page.getByRole('group', { name: 'O que deseja excluir definitivamente?', exact: true }).getByRole('status')).toHaveText(`${schedules} cronograma(s) e ${versions} versão(ões) selecionados.`)

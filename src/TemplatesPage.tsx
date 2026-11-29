@@ -158,9 +158,9 @@ export function TemplatesPage({ onSelectTemplate }: { onSelectTemplate: (id: str
           <label className="editor-field"><span>Cabeçalho (opcional)</span><input value={draft.headerName ?? ''} disabled={busy} onChange={e => setDraft({ ...draft, headerName: e.target.value || undefined })} /></label>
           <label className="editor-field"><span>Descrição</span><textarea value={draft.description} disabled={busy} onChange={e => setDraft({ ...draft, description: e.target.value })} /></label>
         </div>
-        <div className="managed-template-actions">
+        <div className="managed-template-actions managed-template-add-row">
           <label className="editor-field"><span>Tipo do novo bloco</span><select value={newKind} disabled={busy} onChange={e => setNewKind(e.target.value as BlockKind)}>{BLOCK_KINDS.map(kind => <option key={kind.kind} value={kind.kind}>{kind.label}</option>)}</select></label>
-          <button className="button button-outline" disabled={busy} onClick={() => setDraft({ ...draft, blocks: [...draft.blocks, createBlock(newKind)] })}>Adicionar bloco</button>
+          <button className="button button-outline managed-template-add-button" disabled={busy} onClick={() => setDraft({ ...draft, blocks: [...draft.blocks, createBlock(newKind)] })}>Adicionar bloco</button>
         </div>
       </section>
       <div className="managed-template-list">{draft.blocks.map((block, index) => <section className="editor-panel" key={block.id}>

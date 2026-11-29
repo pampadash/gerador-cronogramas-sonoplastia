@@ -19,7 +19,9 @@ for (const size of visualViewports) {
       document.fonts.forEach(f => { faces.push({ family: f.family, status: f.status, weight: f.weight }) })
       return faces
     })
-    const brandSelector = size.width <= 760 ? '.mobile-brand span' : '.brand-copy strong'
+    const brandSelector = '.cr11-brand-type strong'
+    const heroSelector = '#cr10-hero-title'
+    const legacyBrandSelector = size.width <= 760 ? '.mobile-brand span' : '.brand-copy strong'
     await expect(page.locator(brandSelector)).toBeVisible()
     const cdp = await page.context().newCDPSession(page)
     const real: Array<{ selector: string; fonts: Array<{
@@ -29,7 +31,7 @@ for (const size of visualViewports) {
       await cdp.send('DOM.enable')
       await cdp.send('CSS.enable')
       const { root } = await cdp.send('DOM.getDocument', { depth: 1 })
-      for (const selector of ['main h1', brandSelector]) {
+      for (const selector of [heroSelector, brandSelector]) {
         const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector })
         const fonts = nodeId ? (await cdp.send('CSS.getPlatformFontsForNode', { nodeId })).fonts : []
         real.push({ selector, fonts: fonts.map(f => ({
@@ -37,15 +39,25 @@ for (const size of visualViewports) {
           isCustomFont: f.isCustomFont, glyphCount: f.glyphCount,
         })) })
       }
+      // Anton permanece no bundle para o modo legado. Verificar os glifos
+      // nessa experiência explícita, sem substituir a auditoria da V11.
+      await page.goto('/?cr-stage=legacy')
+      await expect(page.locator(legacyBrandSelector)).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const legacyRoot = (await cdp.send('DOM.getDocument', { depth: 1 })).root
+      const legacyId = (await cdp.send('DOM.querySelector', { nodeId: legacyRoot.nodeId, selector: legacyBrandSelector })).nodeId
+      const legacyFonts = legacyId ? (await cdp.send('CSS.getPlatformFontsForNode', { nodeId: legacyId })).fonts : []
+      real.push({ selector: legacyBrandSelector, fonts: legacyFonts.map(f => ({ familyName: f.familyName, postScriptName: f.postScriptName, isCustomFont: f.isCustomFont, glyphCount: f.glyphCount })) })
     } finally {
       await cdp.detach()
     }
-    const h1 = real.find(r => r.selector === 'main h1')
+    const h1 = real.find(r => r.selector === heroSelector)
     const brand = real.find(r => r.selector === brandSelector)
     const inter = h1?.fonts.some(f => f.isCustomFont && /Inter/i.test(f.familyName + ' ' + f.postScriptName) && f.glyphCount > 0)
-    const anton = brand?.fonts.some(f => f.isCustomFont && /Anton/i.test(f.familyName + ' ' + f.postScriptName) && f.glyphCount > 0)
+    const interBrand = brand?.fonts.some(f => f.isCustomFont && /Inter/i.test(f.familyName + ' ' + f.postScriptName) && f.glyphCount > 0)
+    const anton = real.find(r => r.selector === legacyBrandSelector)?.fonts.some(f => f.isCustomFont && /Anton/i.test(f.familyName + ' ' + f.postScriptName) && f.glyphCount > 0)
     const report = { stage: '027-D5D', viewport: size, faces, real,
-      pageErrors, externalRequests, inter, anton }
+      pageErrors, externalRequests, inter, interBrand, anton }
     const path = info.outputPath('d5d-fonts.json')
     await writeFile(path, JSON.stringify(report, null, 2) + '\n', 'utf8')
     await info.attach('d5d-fonts', { path, contentType: 'application/json' })
@@ -55,6 +67,7 @@ for (const size of visualViewports) {
     expect(faces.some(f => f.status === 'loaded' && /Inter Variable/.test(f.family)), 'Inter local nao carregou').toBe(true)
     expect(faces.some(f => f.status === 'loaded' && /Anton/.test(f.family)), 'Anton local nao carregou').toBe(true)
     expect(inter, 'Titulo principal nao usa Inter customizada').toBe(true)
-    expect(anton, 'Marca nao usa Anton customizada').toBe(true)
+    expect(interBrand, 'Marca V11 nao usa Inter customizada').toBe(true)
+    expect(anton, 'Marca legacy nao usa Anton customizada').toBe(true)
   })
 }

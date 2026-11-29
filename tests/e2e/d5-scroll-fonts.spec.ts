@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { expect, test } from './fixtures.ts'
-import { openVisualPage, visualPages } from './helpers/visual.ts'
+import { openVisualPage, visualPages, topGeometry } from './helpers/visual.ts'
 
 // 027-D5C: auditoria complementar nao destrutiva, sem atualizar snapshots D5.
 // Usar Chromium porque a leitura da fonte real requer Chrome DevTools Protocol.
@@ -13,6 +13,7 @@ for (const target of visualPages) {
     const pageErrors: string[] = []
     page.on('pageerror', error => pageErrors.push(error.message))
     await openVisualPage(page, target, mobile)
+    await topGeometry(page)
     const report = await page.evaluate(async () => {
       const main = document.querySelector('main')
       if (!main) throw new Error('Elemento main ausente')
@@ -43,7 +44,7 @@ for (const target of visualPages) {
         const name = (control.getAttribute('aria-label') || control.textContent ||
           control.getAttribute('placeholder') || control.getAttribute('value') || kind)
           .trim().replace(/\s+/g, ' ').slice(0, 100)
-        control.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+        if (!control.closest('.cr11-story') || initial.top < 0 || initial.bottom > innerHeight) control.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
         await paint()
         const r = control.getBoundingClientRect()
         const left = Math.max(0, r.left) + 1
@@ -68,7 +69,7 @@ for (const target of visualPages) {
       }
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
       await paint()
-      const fixedNav = document.querySelector('.mobile-bottom-nav')
+      const fixedNav = document.querySelector('.cr11-nav')
       const navRect = fixedNav?.getBoundingClientRect()
       return {
         url: location.pathname, viewport: { width: innerWidth, height: innerHeight },
@@ -76,7 +77,7 @@ for (const target of visualPages) {
         scrollYAtBottom: window.scrollY,
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
-        bottomNav: navRect ? {top: navRect.top, bottom: navRect.bottom, height: navRect.height} : null,
+        navigation: navRect ? {top: navRect.top, bottom: navRect.bottom, height: navRect.height} : null,
         checked, skipped, blocked,
       }
     })
@@ -91,6 +92,9 @@ for (const target of visualPages) {
     expect(report.viewport).toEqual(mobile)
     expect(report.checked.length, 'Deve haver ao menos um controle inspecionavel').toBeGreaterThan(0)
     expect(report.scrollWidth - report.clientWidth, 'Overflow horizontal inesperado').toBeLessThanOrEqual(1)
+    expect(report.navigation, 'Navbar V11 presente ao fim do scroll').not.toBeNull()
+    expect(report.navigation?.top).toBeGreaterThanOrEqual(0)
+    expect(report.navigation?.bottom).toBeLessThanOrEqual(mobile.height + 1)
     expect(report.blocked, 'Controles sem ponto acionavel apos rolagem').toEqual([])
   })
 }
@@ -103,7 +107,7 @@ for (const size of sizes) {
     await openVisualPage(page, visualPages[0], size)
     const computed = await page.evaluate(async () => {
       await document.fonts.ready
-      const selectors = ['.brand-copy strong', 'main h1', 'main p', 'main button']
+      const selectors = ['.cr11-brand-type strong', '#cr10-hero-title', '.cr10-chapter--one p', '.cr10-chapter--one button']
       const styles = selectors.map(selector => {
         const node = document.querySelector<HTMLElement>(selector)
         const style = node ? getComputedStyle(node) : null
@@ -139,7 +143,7 @@ for (const size of sizes) {
     await writeFile(path, JSON.stringify({stage: '027-D5C', viewport: size, computed,
       actual, pageErrors, note: 'CDP informa fonte usada pelos glifos; computed style nao prova fonte efetiva.'}, null, 2) + '\n', 'utf8')
     await info.attach('d5c-fonts', {path, contentType: 'application/json'})
-    const heading = actual.find(item => item.selector === 'main h1')
+    const heading = actual.find(item => item.selector === '#cr10-hero-title')
     console.log(`D5C FONTES ${size.width}: h1 = ${heading?.fonts.map(f => f.familyName).join(', ') || 'sem dados'}; faces declaradas ${computed.fontFaces.length}`)
     expect(pageErrors).toEqual([])
     expect(computed.locale).toBe('pt-BR')
