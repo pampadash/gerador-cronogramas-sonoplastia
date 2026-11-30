@@ -10,6 +10,6 @@ A interface é responsiva, com opções de tema e movimento. Os dados pertencent
 
 ## Documentos públicos
 
-- [Termos de Uso](https://cronossom.pages.dev/termos/)
-- [Política de Privacidade](https://cronossom.pages.dev/privacidade/)
-- [Cookies e armazenamento](https://cronossom.pages.dev/cookies/)
+- [Termos de Uso](https://cronossom.on.deploybase.dev/termos/)
+- [Política de Privacidade](https://cronossom.on.deploybase.dev/privacidade/)
+- [Cookies e armazenamento](https://cronossom.on.deploybase.dev/cookies/)

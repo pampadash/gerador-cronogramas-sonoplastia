@@ -1,6 +1,21 @@
 # CRONOSSOM — Registro de pré-lançamento
 
-## Checkpoint vigente — PRE-12 (29/11/2026)
+## Checkpoint vigente — PRE-12E (30/11/2026)
+
+**Responsável e autor do projeto:** Yan William Veloso da Costa (Amarath Pampadash).
+
+- Base anterior homologada: `0a5fcc8f95b8e21d64d4fa3d0ad1c682b88c76c1`, main e feature sincronizadas, CI [#14](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46337528709) e [#15](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46338180950) aprovadas. A CI é seletiva; resultados anteriores não homologam automaticamente a adaptação de hospedagem.
+- PRE-12D: revisão humana relatada 16/16 favorável, teclado favorável com confirmação complementar da visibilidade responsiva e semântica de Rolagem suave. Contraste não integralmente medido e cold-start DEV aceitos como ressalvas; manter verificações em produção e corrigir violações efetivamente identificadas. Não há certificação WCAG. Sete diretrizes de suporte e privacidade aprovadas.
+- PRE-11C / PRE-12E: Deploybase Free priorizada em substituição à preferência anterior por Cloudflare Pages (DEC-031), condicionada às verificações jurídicas, financeiras e técnicas. Formulário mostrou Free (0/1), repo privado, main, raiz, Vite 8, npm, `npm run build`, `dist` e slug disponível `https://cronossom.on.deploybase.dev/`. Disponibilidade não equivale a reserva ou deploy. Cadastro via GitHub; acesso efetivo da instalação deve se restringir ao repositório selecionado. Não clicar Deploy nesta fase: o primeiro build publica e pushes posteriores na main podem publicar automaticamente.
+- PRE-12E adapta apenas sete arquivos públicos/entrada e sete documentos de referência; preserva versão 1.0.0, especificação funcional v1.24, implementação, dependências, dados, identidade visual e `_headers`. PRE-12F deve validar alterações; PRE-12G exige autorização de Git, seguida de CI e integração protegida. PRE-13/14 (tag, release, deploy) permanecem separados e não autorizados. PRE-15 inclui verificações reais de HTTPS, 404, cabeçalhos, cookies/rede, acessibilidade, armazenamento e backup. Parecer técnico anterior favorável com ressalvas; publicação condicionada ao fechamento jurídico e operacional. Não confundir adaptação com aceite de publicação.
+
+O checkpoint de 29/11 e as referências históricas abaixo são preservados como evidências de fases anteriores; este checkpoint prevalece para a hospedagem pretendida e o estado vigente. Nenhuma migração de dados é executada: o armazenamento do navegador é segregado por origem.
+
+**Gate jurídico e de configuração:** DPA da Deploybase (17/10/2026) inclui Free e é aceito com a criação da conta/equipe; preços consultados em 30/11 indicam €0, 100 GB e 200 min de build por mês, sem excedentes cobrados. A entrega HTTP padrão no EEE em condições normais, logs CDN por três dias na Alemanha, logs de servidor por sete dias, DNS global e cópias de arquivos públicos na Alemanha, Nova York, Singapura e São Paulo devem ser distinguidos. Adequação UE/EEE (Res. ANPD 32/2026, art. 33 I LGPD) só para fluxos abrangidos; analisar demais fluxos e divulgação de créditos/contatos, papéis, finalidade, minimização, direitos e deveres de guarda aplicáveis. Não presumir conformidade integral. Verificar ausência de método de pagamento e escopo do GitHub App, desativação de analytics antes do primeiro acesso público, ausência de recursos adicionais, política de privacidade coerente e endereço real. Caso o wizard não permita desativar analytics antes de publicar, avaliar configuração pré-publicação ou fluxo de projeto vazio, sem ultrapassar o limite de um site. A decisão pública continua pendente.
+
+Fontes consultadas em 30/11/2026: https://deploybase.eu/pricing ; https://deploybase.eu/dpa ; https://deploybase.eu/privacy ; https://docs.deploybase.eu/concepts/edge-delivery/ ; https://docs.deploybase.eu/guides/site-analytics/ ; https://bibliotecadigital.mj.gov.br/bitstream/1/16638/1/RES_ANPD_2026_32.html .
+
+## Checkpoint histórico — PRE-12 (29/11/2026)
 
 **Responsável e autor do projeto:** Yan William Veloso da Costa (Amarath Pampadash).
 

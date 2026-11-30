@@ -13,7 +13,7 @@
 
 O Cronossom é uma aplicação web para preparar programações de sonoplastia, acompanhar alterações e transformar cronogramas em texto formatado para copiar ao WhatsApp. A experiência combina uma interface responsiva com armazenamento local e recursos de recuperação.
 
-> **Estado (29/11/2026):** candidato 1.0.0 homologado tecnicamente no escopo testado, integrado à `main`, com CI aprovada. Fechamento jurídico, tag `v1.0.0`, release, deploy e homologação pública pendentes. Endereço pretendido: `https://cronossom.pages.dev` (não confirmado como publicado).
+> **Estado (30/11/2026):** candidato 1.0.0 homologado no escopo anterior, com CI #14/#15 aprovada na base `0a5fcc8`. PRE-12D encerrada com ressalvas aceitas. Hospedagem prioritária: Deploybase Free; endereço pretendido `https://cronossom.on.deploybase.dev/`, disponível no formulário, não reservado nem publicado. Adaptação PRE-12E em revisão; validação dirigida, fechamento jurídico e de privacidade, integração, tag `v1.0.0`, release, deploy e homologação pública pendentes.
 
 ## O que você pode fazer
 
