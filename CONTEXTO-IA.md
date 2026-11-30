@@ -1,5 +1,23 @@
 # CONTEXTO-IA — CRONOSSOM | Gerador de Cronogramas para Sonoplastia
 
+## Checkpoint vigente — PRE-12 (29/11/2026)
+
+**Responsável e autor do projeto:** Yan William Veloso da Costa (Amarath Pampadash).
+
+- Candidato 1.0.0, base homologada `a39bb0335cfeb963726528c807fe9f41c9cd71c7`; integração fast-forward concluída, preservando 68 commits e a branch de trabalho. CI [feature #12](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46326243975) e [main #13](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46328020334) aprovadas (build, Node, ESLint e 9 E2E Chromium seletivos em cada execução).
+- PRE-07A: 258/258 Node, 219/224 E2E, cinco timeouts; PRE-07B: os cinco retestes passaram sem alteração do candidato. Cobertura consolidada de 482 casos aprovados (258 Node + 224 E2E em duas execuções), não uma única rodada sem falhas. D5 18/18, sem atualização de snapshots na regressão final. Build, lint e auditorias npm completa e de produção aprovados nas execuções registradas.
+- PRE-08 REV2: duas correções de whitespace antes dos commits; build preservou os 41 hashes do dist homologado. Aceite visual V11 Royal e rebaseline protegido PRE-05E já concluídos.
+- Etapas 01–05 encerradas; 06 encerrada por DEC-049 (site convencional, sem garantia offline); 07.01–07.08 concluídas no escopo técnico, 07.03/07.05 com ressalvas, 07.09 em fechamento.
+- Acessibilidade: inconclusivos axe permanecem para revisão/decisão explícita; nenhuma certificação WCAG. Cold-start DEV: ressalva registrada, causa não comprovada; não equivale a falha em produção.
+- PRE-11: DPA geral aplicável ao self-service, mecanismo brasileiro de transferência internacional e retenção interna do Pages Free ainda não esclarecidos; consulta à equipe de privacidade enviada conforme relato do responsável. Práticas operacionais de suporte/conservação e aceite de riscos residuais aguardam confirmação. Nenhuma declaração de conformidade LGPD.
+- PRE-12: consolidação documental autorizada; tag, release, deploy e homologação em produção continuam pendentes. Cloudflare Pages Free, `cronossom.pages.dev` pretendido, ainda sem comprovação de reserva ou disponibilidade. Não clicar Save and Deploy antes dos gates e autorização específica.
+
+Próximo gate: revisão do diff documental e autorização própria de commit/push/CI; posteriormente fechamento PRE-11, tag/release, deploy e homologação pública. Não confundir versão do package.json com versão oficialmente lançada. Preservar os arquivos históricos, backups e alterações locais. Registro complementar: [Notion — continuidade técnica](https://app.notion.com/p/41e272055e228196b349c25ec71eed33).
+
+Os registros abaixo permanecem como histórico dos respectivos checkpoints; em caso de divergência temporal, consultar este resumo vigente e o registro de pré-lançamento. Nenhum resultado histórico foi reclassificado como nova execução.
+
+---
+
 > Documento operacional para continuidade do desenvolvimento com ChatGPT.
 > Atualizar ao concluir cada etapa, mediante autorização de escrita. Consultar antes de modificar o projeto.
 > Consolidação remota confirmada em 22/11/2026: 05.09 publicada na feature `feature/backup-criptografado` pelo commit `2a811a7` (7 arquivos, 3 capturas D5 de settings), CI #45093674143 `completed/success` (build, Node, ESLint e 9 E2E Chromium). 05.10 em revisão documental; sem deploy ou merge.

@@ -1,5 +1,31 @@
 # CRONOSSOM — Registro de pré-lançamento
 
+## Checkpoint vigente — PRE-12 (29/11/2026)
+
+**Responsável e autor do projeto:** Yan William Veloso da Costa (Amarath Pampadash).
+
+- Candidato 1.0.0, base homologada `a39bb0335cfeb963726528c807fe9f41c9cd71c7`; integração fast-forward concluída, preservando 68 commits e a branch de trabalho. CI [feature #12](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46326243975) e [main #13](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46328020334) aprovadas (build, Node, ESLint e 9 E2E Chromium seletivos em cada execução).
+- PRE-07A: 258/258 Node, 219/224 E2E, cinco timeouts; PRE-07B: os cinco retestes passaram sem alteração do candidato. Cobertura consolidada de 482 casos aprovados (258 Node + 224 E2E em duas execuções), não uma única rodada sem falhas. D5 18/18, sem atualização de snapshots na regressão final. Build, lint e auditorias npm completa e de produção aprovados nas execuções registradas.
+- PRE-08 REV2: duas correções de whitespace antes dos commits; build preservou os 41 hashes do dist homologado. Aceite visual V11 Royal e rebaseline protegido PRE-05E já concluídos.
+- Acessibilidade: inconclusivos axe permanecem para revisão/decisão explícita; nenhuma certificação WCAG. Cold-start DEV: ressalva registrada, causa não comprovada; não equivale a falha em produção.
+- PRE-11: DPA geral aplicável ao self-service, mecanismo brasileiro de transferência internacional e retenção interna do Pages Free ainda não esclarecidos; consulta à equipe de privacidade enviada conforme relato do responsável. Práticas operacionais de suporte/conservação e aceite de riscos residuais aguardam confirmação. Nenhuma declaração de conformidade LGPD.
+- PRE-12: consolidação documental autorizada; tag, release, deploy e homologação em produção continuam pendentes. Cloudflare Pages Free, `cronossom.pages.dev` pretendido, ainda sem comprovação de reserva ou disponibilidade. Não clicar Save and Deploy antes dos gates e autorização específica.
+
+### Roteiro restante
+
+1. PRE-11: esclarecer tratamento internacional e retenção, confirmar práticas de suporte e conservação; obter avaliação jurídica competente se necessário.
+2. PRE-12: revisar atualização documental, autorizar separadamente commit/push e confirmar CI; decisão expressa quanto a riscos residuais e parecer final.
+3. PRE-13: verificar refs/tags/releases e criar tag anotada `v1.0.0` somente no SHA final aprovado; release privada conforme visibilidade do repositório.
+4. PRE-14: deploy autorizado do SHA oficial na Cloudflare Pages Free, main, Node 24, `npm run build`, `dist`, sem Analytics/Zaraz/Functions ou serviços pagos.
+5. PRE-15: verificar hostname, HTTPS, status 200/404, canonical/sitemap/robots/OG/X/favicon, cabeçalhos/CSP reais, cookies/rede, console, páginas legais, edição, persistência e backups com dados fictícios; responsividade, temas, teclado e smoke em navegadores previstos.
+6. PRE-16: registrar URL, SHA, tag, deployment, resultados e aceite de produção; em caso de falha crítica suspender divulgação e avaliar retirada/correção. Não presumir rollback para uma versão anterior no primeiro deploy.
+
+Créditos das notas de release: idealização, autoria, desenvolvimento e design — Yan William Veloso da Costa (Amarath Pampadash). Canal Stable proposto, condicionado ao parecer final.
+
+Os registros abaixo permanecem como histórico dos respectivos checkpoints; em caso de divergência temporal, consultar este resumo vigente e o registro de pré-lançamento. Nenhum resultado histórico foi reclassificado como nova execução.
+
+---
+
 **Checkpoint de 28/11/2026.** Este documento complementa os registros históricos existentes. Não substitui a especificação funcional v1.24, DEC-049, arquitetura, decisões nem o plano de testes. O README histórico foi preservado integralmente em [historico/README-ATE-2026-11-28.md](historico/README-ATE-2026-11-28.md).
 
 ## Escopo e decisões

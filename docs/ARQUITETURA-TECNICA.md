@@ -1,5 +1,22 @@
 # Arquitetura Técnica — Gerador de Cronogramas para Sonoplastia
 
+## Checkpoint vigente — PRE-12 (29/11/2026)
+
+**Responsável e autor do projeto:** Yan William Veloso da Costa (Amarath Pampadash).
+
+- Site estático React/Vite/TypeScript, V11 Royal, IndexedDB v6, backup schema 5, envelope/formato 1; sem backend, login obrigatório, sincronização automática ou PWA/offline garantido. Nenhum contrato técnico alterado.
+- Páginas legais estáticas, 404, SEO e `_headers` integram o candidato 1.0.0. CSP e cookies efetivos serão verificados em hospedagem real; IndexedDB não é criptografado pela opção de backup protegido.
+- Candidato 1.0.0, base homologada `a39bb0335cfeb963726528c807fe9f41c9cd71c7`; integração fast-forward concluída, preservando 68 commits e a branch de trabalho. CI [feature #12](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46326243975) e [main #13](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46328020334) aprovadas (build, Node, ESLint e 9 E2E Chromium seletivos em cada execução).
+- PRE-07A: 258/258 Node, 219/224 E2E, cinco timeouts; PRE-07B: os cinco retestes passaram sem alteração do candidato. Cobertura consolidada de 482 casos aprovados (258 Node + 224 E2E em duas execuções), não uma única rodada sem falhas. D5 18/18, sem atualização de snapshots na regressão final. Build, lint e auditorias npm completa e de produção aprovados nas execuções registradas.
+- PRE-08 REV2: duas correções de whitespace antes dos commits; build preservou os 41 hashes do dist homologado. Aceite visual V11 Royal e rebaseline protegido PRE-05E já concluídos.
+- Acessibilidade: inconclusivos axe permanecem para revisão/decisão explícita; nenhuma certificação WCAG. Cold-start DEV: ressalva registrada, causa não comprovada; não equivale a falha em produção.
+- PRE-11: DPA geral aplicável ao self-service, mecanismo brasileiro de transferência internacional e retenção interna do Pages Free ainda não esclarecidos; consulta à equipe de privacidade enviada conforme relato do responsável. Práticas operacionais de suporte/conservação e aceite de riscos residuais aguardam confirmação. Nenhuma declaração de conformidade LGPD.
+- PRE-12: consolidação documental autorizada; tag, release, deploy e homologação em produção continuam pendentes. Cloudflare Pages Free, `cronossom.pages.dev` pretendido, ainda sem comprovação de reserva ou disponibilidade. Não clicar Save and Deploy antes dos gates e autorização específica.
+
+Os registros abaixo permanecem como histórico dos respectivos checkpoints; em caso de divergência temporal, consultar este resumo vigente e o registro de pré-lançamento. Nenhum resultado histórico foi reclassificado como nova execução.
+
+---
+
 - **Estado (checkpoint 22/11/2026):** site React/Vite/TypeScript, armazenamento local IndexedDB v6 e backup schema 5 implementados. Exportação/importação JSON e backup protegido por senha integrados; branch feature consolidada ate 05.09 (`2a811a7`), CI verde. Sem deploy, sincronização remota, PWA/offline validado ou auditoria formal de segurança.
 - **Especificação funcional de referência:** v1.24 / DEC-049 (v1.23 e DEC-048 preservadas no histórico).
 - **Stack implementada:** React, Vite e TypeScript.

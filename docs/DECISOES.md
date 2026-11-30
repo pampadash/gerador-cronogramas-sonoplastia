@@ -1,8 +1,27 @@
 # Registro de Decisões — Gerador de Cronogramas para Sonoplastia
 
+## Checkpoint vigente — PRE-12 (29/11/2026)
+
+**Responsável e autor do projeto:** Yan William Veloso da Costa (Amarath Pampadash).
+
+- Especificação v1.24 / DEC-049 preservadas; versão de produto 1.0.0 e tag prevista v1.0.0 aprovadas, sem lançamento efetivo. Etapas 01–05 encerradas e 06 encerrada por decisão de escopo; etapa 07 em fechamento.
+- Cloudflare Pages Free permanece a hospedagem escolhida; formulário com hostname pretendido, sem prova de publicação. Sem nova DEC, mudança de licença ou alteração de arquitetura.
+- Candidato 1.0.0, base homologada `a39bb0335cfeb963726528c807fe9f41c9cd71c7`; integração fast-forward concluída, preservando 68 commits e a branch de trabalho. CI [feature #12](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46326243975) e [main #13](https://github.com/pampadash/gerador-cronogramas-sonoplastia/actions/runs/46328020334) aprovadas (build, Node, ESLint e 9 E2E Chromium seletivos em cada execução).
+- PRE-07A: 258/258 Node, 219/224 E2E, cinco timeouts; PRE-07B: os cinco retestes passaram sem alteração do candidato. Cobertura consolidada de 482 casos aprovados (258 Node + 224 E2E em duas execuções), não uma única rodada sem falhas. D5 18/18, sem atualização de snapshots na regressão final. Build, lint e auditorias npm completa e de produção aprovados nas execuções registradas.
+- PRE-08 REV2: duas correções de whitespace antes dos commits; build preservou os 41 hashes do dist homologado. Aceite visual V11 Royal e rebaseline protegido PRE-05E já concluídos.
+- Acessibilidade: inconclusivos axe permanecem para revisão/decisão explícita; nenhuma certificação WCAG. Cold-start DEV: ressalva registrada, causa não comprovada; não equivale a falha em produção.
+- PRE-11: DPA geral aplicável ao self-service, mecanismo brasileiro de transferência internacional e retenção interna do Pages Free ainda não esclarecidos; consulta à equipe de privacidade enviada conforme relato do responsável. Práticas operacionais de suporte/conservação e aceite de riscos residuais aguardam confirmação. Nenhuma declaração de conformidade LGPD.
+- PRE-12: consolidação documental autorizada; tag, release, deploy e homologação em produção continuam pendentes. Cloudflare Pages Free, `cronossom.pages.dev` pretendido, ainda sem comprovação de reserva ou disponibilidade. Não clicar Save and Deploy antes dos gates e autorização específica.
+
+A proposta de práticas de suporte/conservação e o canal Stable não são decisões aprovadas nesta consolidação. As decisões normativas originais permanecem intactas.
+
+Os registros abaixo permanecem como histórico dos respectivos checkpoints; em caso de divergência temporal, consultar este resumo vigente e o registro de pré-lançamento. Nenhum resultado histórico foi reclassificado como nova execução.
+
+---
+
 Este documento registra decisões de produto e implementação. Uma decisão só deve ser alterada com registro explícito de sua revisão, motivo e impacto.
 
-## Estado do projeto
+## Estado histórico do projeto — checkpoint de 22/11/2026
 
 - **Especificação funcional vigente (DEC-049, 22/11/2026):** v1.24, revisão de escopo da v1.23; DEC-001 preservada como registro original, PWA/offline fora da primeira versão. 05.10 concluída no commit `6905b28`, CI #45096668083 aprovada; etapa 07 ainda pendente.
 - **Repositório:** privado, `pampadash/gerador-cronogramas-sonoplastia`.

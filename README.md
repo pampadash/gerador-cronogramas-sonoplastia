@@ -13,7 +13,7 @@
 
 O Cronossom é uma aplicação web para preparar programações de sonoplastia, acompanhar alterações e transformar cronogramas em texto formatado para copiar ao WhatsApp. A experiência combina uma interface responsiva com armazenamento local e recursos de recuperação.
 
-> **Estado:** candidato em homologação pré-lançamento. A versão oficial, a tag Git e o endereço de produção serão registrados após a validação do lançamento.
+> **Estado (29/11/2026):** candidato 1.0.0 homologado tecnicamente no escopo testado, integrado à `main`, com CI aprovada. Fechamento jurídico, tag `v1.0.0`, release, deploy e homologação pública pendentes. Endereço pretendido: `https://cronossom.pages.dev` (não confirmado como publicado).
 
 ## O que você pode fazer
 
@@ -33,7 +33,7 @@ O Cronossom é uma aplicação web para preparar programações de sonoplastia, 
   <img src="tests/e2e/visual-regression-d5.spec.ts-snapshots/d5-v11-reduced-home-390x844-win32.png" alt="Página inicial do Cronossom em celular" width="21%" />
 </div>
 
-*Capturas da V11 em contexto de teste, com tema claro e movimento reduzido. Referências aprovadas pelo responsável em 28/11/2026; comparação automatizada final pendente.*
+*Capturas da V11 em contexto de teste, com tema claro e movimento reduzido. Aceite visual e rebaseline PRE-05E concluídos; comparação final D5 18/18 aprovada na PRE-07A, sem atualizar snapshots.*
 
 ## Dados, privacidade e backups
 
@@ -61,6 +61,8 @@ npm run preview
 ```
 
 ## Qualidade e testes
+
+Checkpoint de 29/11/2026: 258/258 Node; 219/224 E2E na PRE-07A e 5/5 retestes PRE-07B sem alterações; 18/18 D5; build, lint e auditorias npm aprovados. A CI seletiva da feature e da main passou. Acessibilidade não certificada e cold-start DEV com ressalva. Consulte o registro de pré-lançamento para os gates jurídicos e de produção.
 
 ```bash
 npm run lint
@@ -97,6 +99,10 @@ docs/                Especificação, decisões, arquitetura e qualidade
 
 - [Registro de pré-lançamento](docs/PRE-LANCAMENTO.md)
 - [Histórico do README anterior](docs/historico/README-ATE-2026-11-28.md)
+
+## Créditos
+
+**Idealização, autoria, desenvolvimento e design:** Yan William Veloso da Costa (Amarath Pampadash).
 
 ## Versões e manutenção
 
